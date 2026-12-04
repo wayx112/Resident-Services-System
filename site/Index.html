@@ -164,7 +164,8 @@ textarea{min-height:88px}
 .chip:hover{border-color:var(--accent)}
 .chip.mic{display:inline-flex;align-items:center;gap:6px;color:var(--accent);border-color:var(--accent);background:var(--bg);font-weight:700}
 .chip.mic.on{background:var(--accent);color:var(--bg)}
-.mic-hint{flex:1 1 100%;margin:0;font-size:13px;color:var(--mute)}
+.mic-hint{flex:1 1 100%;margin:0;font-size:15px;color:var(--ink);background:var(--lime);border-radius:6px;padding:8px 10px}
+.mic-hint:empty{display:none}
 @media(pointer:coarse){.chip{min-height:44px;font-size:15px}}
 @media print{.assist{display:none}}
 @media print{header.band,.actions,.bar,.toc{display:none}.sheet{break-inside:avoid}}
@@ -510,7 +511,7 @@ const phKey=name=>/^p\d+\./.test(name)?"prob."+name.split(".")[1]:/\.note$/.test
 const MIC='<svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"></rect><path d="M5 11a7 7 0 0 0 14 0M12 18v3"></path></svg>';
 function assist(name){
  const list=PH[phKey(name)]||[];
- return `<div class="assist"><button type="button" class="chip mic" data-mic="${esc(name)}">${MIC}<span>語音輸入</span></button>${list.map(t=>`<button type="button" class="chip" data-phrase="${esc(name)}" data-t="${esc(t)}">＋ ${esc(t)}</button>`).join("")}</div>`;
+ return `<div class="assist"><button type="button" class="chip mic" data-mic="${esc(name)}">${MIC}<span>${micBlocked?"語音輸入說明":"語音輸入"}</span></button>${list.map(t=>`<button type="button" class="chip" data-phrase="${esc(name)}" data-t="${esc(t)}">＋ ${esc(t)}</button>`).join("")}</div>`;
 }
 function addText(name,t){
  const el=document.querySelector(`textarea[data-k="${CSS.escape(name)}"]`);if(!el||el.disabled)return;
@@ -519,19 +520,35 @@ function addText(name,t){
  el.dispatchEvent(new Event("input",{bubbles:true}));el.dispatchEvent(new Event("change",{bubbles:true}));
 }
 let recog=null;
+const UA=navigator.userAgent||"";
+const DICT=/iPad|iPhone|Android/.test(UA)||(/Macintosh/.test(UA)&&navigator.maxTouchPoints>1)?"請點文字框，再按鍵盤上的麥克風鍵說話。"
+ :/Windows/.test(UA)?"請點文字框，再按鍵盤的「Windows 鍵 + H」，用 Windows 內建的語音輸入說話。"
+ :/Mac/.test(UA)?"請點文字框，再按兩下 Fn（或 Control）鍵，用 Mac 內建的聽寫說話。"
+ :"請點文字框，改用裝置內建的語音輸入（鍵盤上的麥克風）。";
+let micBlocked=false;try{micBlocked=localStorage.getItem("micBlocked")==="1"}catch(e){}
+function micHint(btn,m){let h=btn.parentNode.querySelector(".mic-hint");if(!h){h=document.createElement("p");h.className="mic-hint";h.setAttribute("role","status");btn.parentNode.insertBefore(h,btn.nextSibling)}h.textContent=m}
+function blockMic(btn,why){micBlocked=true;try{localStorage.setItem("micBlocked","1")}catch(e){}
+ document.querySelectorAll("[data-mic] span").forEach(x=>x.textContent="語音輸入說明");micHint(btn,why+DICT)}
 function startMic(name,btn){
  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
- const hint=m=>{let h=btn.parentNode.querySelector(".mic-hint");if(!h){h=document.createElement("p");h.className="mic-hint";btn.parentNode.appendChild(h)}h.textContent=m};
- const kb="請點文字框，再按平板鍵盤上的麥克風鍵說話。";
  if(recog){recog.stop();return}
- if(!SR){hint("這個瀏覽器不支援直接語音輸入。"+kb);return}
- try{recog=new SR()}catch(e){hint("無法啟動語音輸入。"+kb);return}
+ if(micBlocked){micHint(btn,"這個頁面不能直接使用麥克風。"+DICT);document.querySelector(`textarea[data-k="${CSS.escape(name)}"]`)?.focus();return}
+ if(!SR){blockMic(btn,"這個瀏覽器不支援網頁語音輸入。");return}
+ try{recog=new SR()}catch(e){blockMic(btn,"無法啟動語音輸入。");return}
+ const t0=Date.now();let got=false,err="";
  recog.lang="zh-TW";recog.interimResults=false;recog.continuous=false;
- btn.classList.add("on");btn.querySelector("span").textContent="聆聽中…再點一下停止";
- recog.onresult=e=>{const t=[...e.results].map(r=>r[0].transcript).join("");if(t)addText(name,t)};
- recog.onerror=e=>hint(e.error==="not-allowed"||e.error==="service-not-allowed"?"沒有麥克風權限。"+kb:e.error==="no-speech"?"沒有聽到聲音，請再試一次。":"語音輸入失敗。"+kb);
- recog.onend=()=>{recog=null;btn.classList.remove("on");btn.querySelector("span").textContent="語音輸入"};
- try{recog.start()}catch(e){recog=null;hint("無法啟動語音輸入。"+kb)}
+ btn.classList.add("on");btn.querySelector("span").textContent="聆聽中…再點一下停止";micHint(btn,"請開始說話。");
+ recog.onresult=e=>{const t=[...e.results].map(r=>r[0].transcript).join("");if(t){got=true;addText(name,t)}};
+ recog.onerror=e=>{err=err||e.error||"error"};
+ let heard=false;recog.onaudiostart=()=>{heard=true};
+ const rc=recog;setTimeout(()=>{if(recog===rc&&!heard&&!got){err="not-allowed";try{rc.abort()}catch(e){}}},3000);
+ recog.onend=()=>{recog=null;btn.classList.remove("on");btn.querySelector("span").textContent="語音輸入";
+  if(got){micHint(btn,"已加入文字，可以再點一次繼續說。");return}
+  if(err==="no-speech"){micHint(btn,"沒有聽到聲音，請再點一次並開始說話。");return}
+  if(err==="not-allowed"||err==="service-not-allowed"||err==="audio-capture"||err==="network"||!err&&Date.now()-t0<1500||!heard&&err!=="aborted"){blockMic(btn,"這個頁面不能直接使用麥克風。");return}
+  if(err==="aborted"){micHint(btn,"");return}
+  micHint(btn,"語音輸入沒有成功。"+DICT)};
+ try{recog.start()}catch(e){recog=null;btn.classList.remove("on");btn.querySelector("span").textContent="語音輸入";blockMic(btn,"無法啟動語音輸入。")}
 }
 document.addEventListener("click",e=>{
  const p=e.target.closest("[data-phrase]");if(p){addText(p.dataset.phrase,p.dataset.t);return}
