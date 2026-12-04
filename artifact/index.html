@@ -580,7 +580,7 @@ document.getElementById("home")?.addEventListener("click",()=>document.querySele
 try{const h=NAV.H();if(h)h.setChangeHandler(e=>NAV.go(e.state));else addEventListener("popstate",e=>NAV.go(e.state))}catch(e){}
 // ---------- 畫面 ----------
 function tabs(){
- const t=[];if(S.owner)t.push(["admin","管理總覽"],["daily","每日紀錄總覽"]);t.push(["mine",S.owner?"我填的表單":"第一部 服務計畫"]);if(!S.owner)t.push(["part2","第二部 24小時執行表"]);t.push(["weekly","表A 每週檢核"],["behavior","表B 情緒行為"]);if(!S.owner)t.push(["part3","第三部 季評值"]);if(S.owner&&window.SITE)t.push(["roster","住民名冊"]);
+ const t=[];if(S.owner)t.push(["admin","管理總覽"],["daily","每日紀錄總覽"]);t.push(["mine",S.owner?"我填的表單":"第一部 服務計畫"]);t.push(["part2","第二部 24小時執行表"]);t.push(["weekly","表A 每週檢核"],["behavior","表B 情緒行為"]);t.push(["part3","第三部 季評值"]);if(S.owner&&window.SITE)t.push(["roster","住民名冊"]);
  const cur=S.view==="edit"?({p2:"part2",p3:"part3"}[S.editPart]||"mine"):S.view==="detail"?(S.detail?.from||"admin"):S.view==="wkEdit"?"weekly":S.view==="bhEdit"?"behavior":S.view;
  $("#tabs").innerHTML=t.map(([v,l])=>`<button class="tab" role="tab" data-tab="${v}" aria-selected="${cur===v}">${l}</button>`).join("");
  // 選中分頁的橙色底線：從上一個分頁滑到新分頁
@@ -642,7 +642,8 @@ function viewMine(){
 // 第一部、第二部、第三部分開成三個分頁，資料都存在同一份服務計畫（Word 匯出三部合一）
 const PART_TITLE={p1:"第一部　個別化服務計畫",p2:"第二部　24 小時日常照顧執行表",p3:"第三部　PDCA 季評值彙整"};
 const partSecs=part=>SECTIONS.filter(s=>part==="p2"?s.id.startsWith("p2"):part==="p3"?s.id==="p3":s.id.startsWith("s"));
-function openPart(part){const f=Object.values(S.mine).sort((a,b)=>(b.header?.planDate||"").localeCompare(a.header?.planDate||""))[0];
+function openPart(part){if(S.owner&&window.SITE&&!window.SITE.resident){S.view="mine";S.msg="要填第二部、第三部，請先按上方「選擇住民」。";render();document.getElementById("rsSwitch")?.click();return}
+const f=Object.values(S.mine).sort((a,b)=>(b.header?.planDate||"").localeCompare(a.header?.planDate||""))[0];
  if(f&&!S.canWrite){S.detail={form:f,uid:S.uid,from:"mine"};S.view="detail";render();return}
  S.editPart=part;openForm(f?.id)}
 function viewEdit(){
