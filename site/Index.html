@@ -514,92 +514,82 @@ const LOGO=[
 // ---------- 表單定義（第一部 十五項）。選項標 * 為推測，待機構確認 ----------
 const NOTE={k:"note",l:"異動／專業補強備註",t:"textarea"};
 const GOAL={k:"goal",l:"照護目標",t:"textarea"};
-const AS=["自理","部分協助","全面協助"];
+const AS=["獨立","部分","全面協助"],AS2=["自理","協助"];
 const SECTIONS=[
  {id:"s1",title:"一、基本資訊",fields:[
   {k:"height",l:"身高",t:"number",u:"公分"},{k:"weight",l:"體重",t:"number",u:"公斤"},
   {k:"welfare",l:"福利身份",t:"text"},{k:"barthel",l:"失能程度：巴氏量表",t:"number",u:"分"},
-  {k:"cms",l:"CMS 等級",t:"number",u:"級"},{k:"diseases",l:"疾病史",t:"text"},
+  {k:"cms",l:"CMS 等級",t:"number",u:"級"},{k:"diseases",l:"疾病史",t:"text",h:"例：高血壓、糖尿病、心臟病、腦中風、失智症、腎臟病"},
   {k:"contact",l:"主要連絡人",t:"text"},{k:"phone",l:"聯絡電話",t:"text"},
-  {k:"family",l:"家庭狀況與支持系統",t:"textarea",h:"主要決策家屬、居住地及探訪支援情形"}]},
+  {k:"family",l:"家庭狀況與支持系統",t:"textarea",h:"主要決策家屬、關係、居住地、經濟支持及探訪／聯繫頻率"}]},
  {id:"s2",title:"二、服務目標",sub:"個案、家屬、機構共同討論：阿公阿嬤會想怎麼過？",fields:[
-  {k:"goal",l:"服務目標",t:"textarea"},{k:"focus",l:"季評值追蹤重點",t:"textarea"},NOTE]},
- {id:"s3",title:"三、照護風險警示",sub:"過敏、藥物反應、跌倒、慢性病、吞嚥與情緒行為風險",fields:[
-  {k:"risks",l:"風險項目（一行一項）",t:"textarea"},{k:"allergy",l:"過敏史／藥物反應",t:"radio",o:["無","有"]},
+  {k:"wish",l:"長者意願與家屬期待",t:"textarea"},
+  {k:"goal",l:"整體照護目標（SMART）：於計畫期間內維持／改善",t:"textarea",h:"例：日常活動參與與營養狀態"},
+  {k:"wMin",l:"季評值指標：體重維持（下限）",t:"number",u:"公斤"},{k:"wMax",l:"體重維持（上限）",t:"number",u:"公斤"},
+  {k:"focus",l:"其他季評值指標",t:"text"},NOTE]},
+ {id:"s3",title:"三、照護風險警示",sub:"全體照護人員必讀紅線：過敏、藥物反應、跌倒、慢性病、吞嚥與情緒行為風險",fields:[
+  {k:"cats",l:"高風險類別",t:"checks",o:["跌倒","壓傷","噎嗆／吞嚥困難","走失／遊走","情緒行為／自傷","血糖／血壓波動","管路滑脫","過敏／藥物反應"]},
+  {k:"risks",l:"風險說明與處置（一行一項：主要、次要、其他紅線）",t:"textarea"},{k:"allergy",l:"過敏史／藥物反應",t:"radio",o:["無","有"]},
   {k:"allergyNote",l:"過敏說明",t:"text"},NOTE]},
  {id:"s4",title:"四、意識及溝通評估",sub:"SPMSQ & 身體評估",fields:[GOAL,
-  {k:"dementia",l:"失智程度（SPMSQ）",t:"radio",o:["無","輕度","中度","重度"]},
-  {k:"spmsq",l:"SPMSQ 錯題數",t:"number",u:"題"},{k:"spmsqDate",l:"SPMSQ 評估日",t:"date"},
-  {k:"conscious",l:"意識狀態",t:"radio",o:["清醒","嗜睡","混亂","昏迷"]},
-  {k:"vision",l:"視力",t:"radio",o:["良好","模糊","失明"]},{k:"hearing",l:"聽力",t:"radio",o:["良好","重聽","失聰"]},
-  {k:"speech",l:"說話",t:"radio",o:["有意願","無意願","無法言語"]},
-  {k:"lang",l:"使用語言",t:"checks",o:["國語","台語","客語","原住民語","其他"]},
-  {k:"express",l:"表達能力",t:"radio",o:["有","部分","無"]},
-  {k:"aid",l:"使用輔具",t:"radio",o:["無","眼鏡","助聽器","溝通板","其他"]},NOTE]},
+  {k:"dementia",l:"失智程度（SPMSQ）",t:"radio",o:["正常","輕度","中度","重度"]},{k:"spmsq",l:"SPMSQ 錯題數",t:"number",u:"題"},
+  {k:"spmsqDate",l:"SPMSQ 評估日",t:"date"},{k:"conscious",l:"意識",t:"radio",o:["清醒","嗜睡","混亂"]},
+  {k:"vision",l:"視力",t:"radio",o:["良","差"]},{k:"hearing",l:"聽力",t:"radio",o:["良","差"]},
+  {k:"speech",l:"說話",t:"radio",o:["有意願","無"]},{k:"lang",l:"語言",t:"checks",o:["國語","台語","客語","原住民語","其他"]},
+  {k:"express",l:"表達",t:"radio",o:["有","無"]},{k:"aid",l:"輔具",t:"radio",o:["無","眼鏡","助聽器"]},NOTE]},
  {id:"s5",title:"五、移動及位移評估",sub:"ADLs & IADLs & 大小肌肉控制評估",fields:[GOAL,
-  {k:"activity",l:"活動型態",t:"checks",o:["獨立行走","他人攙扶","監督移動","鼓勵活動能力","臥床"]},
-  {k:"mobAid",l:"使用輔具",t:"checks",o:["無","拐杖","助行器","輪椅"]},
-  {k:"knee",l:"膝關節",t:"radio",o:["正常","異常"]},
+  {k:"activity",l:"活動型態",t:"checks",o:["獨立","他人攙扶","監督移動","臥床"]},
+  {k:"mobAid",l:"輔具",t:"checks",o:["無","助行器","輪椅"]},{k:"knee",l:"膝關節",t:"radio",o:["正常","攣縮"]},
   {k:"ru",l:"右上肢肌力（0–5）",t:"number",u:"分"},{k:"lu",l:"左上肢肌力（0–5）",t:"number",u:"分"},
   {k:"rl",l:"右下肢肌力（0–5）",t:"number",u:"分"},{k:"ll",l:"左下肢肌力（0–5）",t:"number",u:"分"},
-  {k:"transfer",l:"移位輔助",t:"checks",o:["獨立","部分協助","全面協助","協助上下床"]},
-  {k:"side",l:"協助側",t:"radio",o:["左側","右側"]},NOTE]},
- {id:"s6",title:"六、營養及水分評估",sub:"營養評估 & 飲食規劃 & 營養計畫",fields:[GOAL,
-  {k:"oral",l:"口腔狀況",t:"radio",o:["正常","異常"]},{k:"chew",l:"咀嚼能力",t:"radio",o:["良好","普通","不佳"]},
-  {k:"intake",l:"進食量",t:"radio",o:["全量","3/4","1/2","1/4 以下"]},
-  {k:"speed",l:"進食時間",t:"radio",o:["正常","比同儕慢"]},
-  {k:"form",l:"飲食型態",t:"radio",o:["普通餐","軟質餐","剁碎餐","攪打餐","管灌"]},
-  {k:"freq",l:"進食頻率",t:"radio",o:["正常","異常"]},
-  {k:"tools",l:"用餐協助工具",t:"checks",o:["易握餐具","用餐圍巾","餐桌板"]},
-  {k:"diet",l:"特殊飲食",t:"checks",o:["無","控糖／糖尿病飲食","低鹽","低蛋白","其他"]},
-  {k:"kcal",l:"一日目標熱量",t:"number",u:"大卡"},
-  {k:"drink",l:"喝水習慣",t:"radio",o:["主動喝","需提醒","需餵食"]},
-  {k:"drinkTool",l:"喝水協助工具",t:"checks",o:["杯子","吸管","湯匙"]},
-  {k:"water",l:"一日平均飲水量",t:"number",u:"C.C."},
-  {k:"thick",l:"輔助物",t:"radio",o:["無","增稠劑"]},NOTE]},
+  {k:"transfer",l:"移位輔助",t:"radio",o:["獨立","部分協助","全面協助"]},{k:"crew",l:"全面協助人力",t:"radio",o:["單人","雙人／移位機"]},
+  {k:"side",l:"上下床方向",t:"radio",o:["左側","右側"]},NOTE]},
+ {id:"s6",title:"六、營養及水分評估",sub:"營養評估 & 飲食規劃通知單 & 住民營養（設定）計畫",fields:[GOAL,
+  {k:"oral",l:"口腔",t:"radio",o:["正常","異常"]},{k:"chew",l:"咀嚼",t:"radio",o:["佳","不佳"]},
+  {k:"eat10",l:"吞嚥篩檢（EAT-10）",t:"number",u:"分"},{k:"eat10r",l:"吞嚥篩檢結果",t:"radio",o:["正常","嗆咳風險"]},
+  {k:"intake",l:"進食量",t:"radio",o:["全","3/4","1/2"]},{k:"speed",l:"速度",t:"radio",o:["正常","慢"]},
+  {k:"form",l:"飲食型態",t:"radio",o:["普食","細碎","攪打","管灌"]},{k:"freq",l:"頻率",t:"number",u:"餐/日"},
+  {k:"tools",l:"用餐工具",t:"checks",o:["易握餐具","圍巾","餐桌板"]},
+  {k:"diet",l:"特殊飲食",t:"checks",o:["無","糖尿病","低鈉","低普林","腎臟"]},{k:"kcal",l:"一日目標熱量",t:"number",u:"大卡"},
+  {k:"drink",l:"喝水習慣",t:"radio",o:["主動","提醒餵食"]},{k:"drinkTool",l:"喝水工具",t:"checks",o:["杯子","吸管","斜口杯"]},
+  {k:"water",l:"一日目標總量",t:"number",u:"C.C."},{k:"thick",l:"增稠劑",t:"radio",o:["無","有"]},NOTE]},
  {id:"s7",title:"七、排泄評估",sub:"身體評估及排泄照護計畫",fields:[GOAL,
-  {k:"urine",l:"排尿型態",t:"radio",o:["正常","頻尿","失禁","存留導尿"]},
-  {k:"diaper",l:"尿布使用",t:"radio",o:["無","夜間","全日"]},
-  {k:"toiletAid",l:"如廁輔助設備",t:"radio",o:["無","便盆椅","扶手"]},
-  {k:"toiletHelp",l:"如廁協助",t:"radio",o:["自理","部分協助","尿布全日使用"]},
-  {k:"bowelFreq",l:"排便次數",t:"text",h:"例：每天 1 次"},
-  {k:"bowelAmt",l:"排便量",t:"radio",o:["正常","偶爾多偶爾少","少"]},
-  {k:"bowelType",l:"排便型態",t:"radio",o:["正常","便秘","腹瀉"]},
-  {k:"bowelAid",l:"輔助方式",t:"checks",o:["正常","腹部按摩","補水","軟便劑","灌腸"]},NOTE]},
+  {k:"urine",l:"排尿",t:"radio",o:["正常","導尿管"]},{k:"diaper",l:"尿布",t:"radio",o:["無","夜間","全日"]},
+  {k:"toiletHelp",l:"如廁協助",t:"radio",o:["獨立","定時如廁","尿布更換"]},
+  {k:"bowelDays",l:"排便頻率：每幾天",t:"number",u:"天"},{k:"bowelTimes",l:"排便頻率：幾次",t:"number",u:"次"},
+  {k:"bowelType",l:"性狀",t:"radio",o:["正常","便秘","腹瀉"]},{k:"bowelAid",l:"輔助",t:"checks",o:["自然","腹部按摩","軟便劑／塞劑"]},NOTE]},
  {id:"s8",title:"八、皮膚照護評估",sub:"壓力性損傷危險評估 & 傷口紀錄",fields:[GOAL,
-  {k:"risk",l:"壓瘡風險",t:"radio",o:["低風險","中風險","高風險"]},
-  {k:"braden",l:"Braden Scale 評分",t:"number",u:"分"},{k:"bradenDate",l:"Braden 評估日",t:"date"},
-  {k:"aids",l:"減壓輔具",t:"checks",o:["氣墊床","輪椅減壓坐墊"]},
-  {k:"relief",l:"減壓處置",t:"checks",o:["床上翻身","椅子上減壓"]},
-  {k:"reliefMin",l:"椅上減壓頻率（每幾分鐘一次）",t:"number",u:"分鐘"},
-  {k:"skin",l:"皮膚狀況",t:"checks",o:["完整","易尿布疹","皮膚乾燥","有傷口"]},
-  {k:"products",l:"輔助品",t:"checks",o:["潤膚乳","皮膚乳膏"]},
-  {k:"lotionFreq",l:"潤膚乳使用頻率",t:"text",h:"例：每天 1 次"},{k:"creamFreq",l:"皮膚乳膏使用頻率",t:"text",h:"例：依需要塗抹"},NOTE]},
+  {k:"risk",l:"壓瘡風險",t:"radio",o:["低風險","中風險","高風險"]},{k:"braden",l:"Braden Scale 評分",t:"number",u:"分"},
+  {k:"bradenDate",l:"Braden 評估日",t:"date"},{k:"aids",l:"輔具",t:"checks",o:["氣墊床","減壓坐墊"]},
+  {k:"relief",l:"減壓處置",t:"checks",o:["床上翻身","椅上減壓"]},{k:"turnHr",l:"床上翻身（每幾小時）",t:"number",u:"小時"},
+  {k:"reliefMin",l:"椅上減壓（每幾分鐘一次）",t:"number",u:"分鐘"},
+  {k:"skin",l:"皮膚狀況",t:"checks",o:["完整","乾燥","易尿布疹","傷口"]},{k:"woundSite",l:"傷口部位",t:"text"},
+  {k:"products",l:"輔助品",t:"checks",o:["潤膚乳","隔離防護乳膏"]},{k:"lotionFreq",l:"潤膚乳（每日幾次）",t:"number",u:"次/日"},NOTE]},
  {id:"s9",title:"九、個人衛生清潔評估",sub:"日常生活清潔與尊嚴維護",fields:[GOAL,
-  {k:"bath",l:"洗澡模式",t:"radio",o:AS},{k:"bathWay",l:"洗澡方式",t:"radio",o:["坐式淋浴","站立淋浴","床上擦澡","盆浴"]},
-  {k:"bathFreq",l:"洗澡頻率",t:"radio",o:["一天一次","兩天一次","一週兩次"]},
-  {k:"bathItems",l:"洗澡輔助品",t:"checks",o:["沐浴乳","乳液"]},
-  {k:"dress",l:"穿衣與脫衣：模式",t:"radio",o:AS},{k:"dressHelp",l:"穿衣與脫衣：協助",t:"radio",o:AS},{k:"dressReq",l:"著裝要求",t:"checks",o:["透氣","寬鬆","保暖"]},
-  {k:"hair",l:"頭髮",t:"radio",o:AS},{k:"nails",l:"指甲／足部護理",t:"radio",o:AS},
-  {k:"teeth",l:"牙齒",t:"radio",o:AS},{k:"denture",l:"假牙",t:"radio",o:[...AS,"無假牙"]},NOTE]},
+  {k:"bath",l:"洗澡模式",t:"radio",o:AS},{k:"bathWay",l:"洗澡方式",t:"radio",o:["淋浴","坐式淋浴","床上擦澡"]},
+  {k:"bathFreq",l:"洗澡頻率",t:"text",h:"例：一天一次"},{k:"bathItems",l:"用品",t:"checks",o:["沐浴乳","乳液"]},
+  {k:"dress",l:"穿脫衣物：模式",t:"radio",o:AS},{k:"dressReq",l:"著裝要求",t:"checks",o:["透氣","寬鬆","保暖","易穿脫"]},
+  {k:"hair",l:"頭髮",t:"radio",o:AS2},{k:"nails",l:"指甲／足部護理",t:"radio",o:AS2},
+  {k:"teeth",l:"牙齒／假牙",t:"radio",o:AS2},NOTE]},
  {id:"s10",title:"十、日常作息及睡眠評估",sub:"生活節律與夜間安全維護",fields:[GOAL,
-  {k:"wake",l:"起床時間",t:"time"},{k:"nap",l:"午休時間",t:"text",h:"例：12:00～14:00"},
-  {k:"sleep",l:"睡覺時間",t:"time"},{k:"pillow",l:"寢具",t:"radio",o:["需要枕頭","不需要枕頭"]},
-  {k:"sleepAid",l:"助眠",t:"radio",o:["無","有"]},{k:"rail",l:"床欄／保護",t:"radio",o:["無","單側","雙側"]},
-  {k:"night",l:"夜間模式",t:"checks",o:["安穩","頻繁醒來","難入睡"]},
-  {k:"pref",l:"其他偏好",t:"text"},{k:"round",l:"夜間巡查",t:"radio",o:["每 2 小時","每 4 小時"]},NOTE]},
+  {k:"wake",l:"起床",t:"time"},{k:"nap",l:"午休",t:"text",h:"例：12:00～14:00"},
+  {k:"sleep",l:"就寢",t:"time"},{k:"pillow",l:"寢具偏好",t:"checks",o:["枕頭"]},{k:"quilt",l:"棉被厚度",t:"text"},
+  {k:"sleepAid",l:"助眠",t:"radio",o:["無","藥物"]},{k:"rail",l:"床欄保護",t:"radio",o:["無","單側","雙側"]},
+  {k:"night",l:"夜間型態",t:"checks",o:["良好","難入睡","頻醒","夜遊"]},
+  {k:"round",l:"夜間巡查（每幾小時）",t:"number",u:"小時"},{k:"pref",l:"其他偏好",t:"text"},NOTE]},
  {id:"s11",title:"十一、心靈及活動評估",sub:"社會功能評估 & 個別化活動評估",fields:[GOAL,
-  {k:"willing",l:"參與活動",t:"radio",o:["有意願","無意願"]},
-  {k:"visit",l:"家人／朋友探訪聯繫頻率",t:"text"},{k:"faith",l:"宗教信仰／文化習俗",t:"text"},
-  {k:"hobby",l:"愛好／興趣",t:"text"},{k:"work",l:"工作經歷",t:"text"},
-  {k:"acts",l:"活動參與",t:"checks",o:["體能活動","認知促進","手作料理","人際互動","宗教活動"]},NOTE]},
+  {k:"willing",l:"參與意願",t:"radio",o:["有","被動","抗拒"]},
+  {k:"visit",l:"家屬探訪／聯繫頻率",t:"text"},{k:"faith",l:"宗教信仰／習俗",t:"text"},
+  {k:"hobby",l:"愛好興趣",t:"text"},{k:"work",l:"過往職涯／專長",t:"text"},
+  {k:"acts",l:"參與類別",t:"checks",o:["體能","認知","手作","懷舊","人際","宗教"]},NOTE]},
  {id:"s12",title:"十二、情緒及行為評估",sub:"BSRS-5 & GDS-15",fields:[GOAL,
   {k:"bsrs",l:"BSRS-5",t:"number",u:"分"},{k:"gds",l:"GDS-15",t:"number",u:"分"},
-  {k:"scaleDate",l:"量表評估日",t:"date"},{k:"abnormal",l:"異常行為",t:"radio",o:["無","有"]},
-  {k:"emotion",l:"情緒",t:"checks",o:["不斷哭泣","焦慮","憂鬱","易怒"]},
-  {k:"verbal",l:"言語",t:"checks",o:["無","謾罵","重複言語","吵鬧"]},
-  {k:"body",l:"身體",t:"checks",o:["無","躁動不安","遊走","攻擊"]},
-  {k:"strategy",l:"情緒協助策略",t:"checks",o:["人員安撫","外出散步","音樂／宗教","活動轉移"]},NOTE]},
+  {k:"scaleDate",l:"量表評估日",t:"date"},{k:"abnormal",l:"行為評估",t:"radio",o:["無","有"]},
+  {k:"emotion",l:"情緒",t:"checks",o:["哭泣","低落","易怒"]},
+  {k:"verbal",l:"言語",t:"checks",o:["無","喊叫","謾罵"]},
+  {k:"body",l:"身體",t:"checks",o:["躁動","游走","抗拒照護"]},
+  {k:"strategy",l:"安撫策略",t:"checks",o:["人員陪伴安撫","外出散步","音樂／宗教","家屬視訊","活動轉移"]},
+  {k:"reduce",l:"目標：異常行為頻率較基線降低",t:"number",u:"%"},NOTE]},
  {id:"s13",title:"十三、附加備註",sub:"特殊需求、約束確認、疼痛、熱敷／輔助治療、心律調節器等",fields:[
   {k:"special",l:"特殊事項",t:"radio",o:["無特殊事項","有"]},{k:"detail",l:"說明",t:"textarea"},
   {k:"note",l:"評估備註",t:"textarea"}]},
@@ -641,13 +631,41 @@ const SECTIONS=[
   {k:"bhFrom",l:"週平均異常行為（季初）",t:"number",u:"次"},{k:"bhTo",l:"週平均異常行為（季末）",t:"number",u:"次"},
   {k:"events",l:"跌倒／壓傷事件",t:"number",u:"件"},{k:"next",l:"下季方向",t:"radio",o:["維持","修訂目標","醫師評估"]}]}
 ];
-const PROB=[{k:"title",l:"護理問題",t:"text"},{k:"steps",l:"具體介入措施",t:"textarea"},{k:"period",l:"預計期間",t:"text"},
- {k:"evalDate",l:"完成／評值日",t:"date"},{k:"result",l:"評值結果",t:"radio",o:["達成","部分達成","未達成（修訂）"]},{k:"evalNote",l:"評值結果與備註",t:"textarea"}];
+const PROB=[{k:"title",l:"護理問題",t:"text"},{k:"observe",l:"1. 觀察與追蹤項目",t:"textarea"},{k:"steps",l:"2. 具體介入措施與頻率",t:"textarea"},{k:"report",l:"3. 異常回報標準",t:"textarea"},{k:"period",l:"預計期間",t:"text"},
+ {k:"evalDate",l:"完成／評值日",t:"date"},{k:"result",l:"評值結果",t:"radio",o:["達成","部分達成","未達成（修訂）"]},{k:"evalNote",l:"數據佐證",t:"textarea"}];
 const RES=[{k:"name",l:"住民姓名",t:"text",req:1},{k:"gender",l:"性別",t:"radio",o:["女","男"]},{k:"birth",l:"出生日期",t:"date"},
  {k:"bedNo",l:"床號",t:"text"},{k:"residentNo",l:"住民編號",t:"text"},{k:"religion",l:"宗教",t:"text"},{k:"language",l:"主要語言",t:"text"}];
-const HEAD=[{k:"planType",l:"計畫類別",t:"radio",o:["定期修訂","新進初評"]},{k:"period",l:"計畫期間",t:"text"},
+const HEAD=[{k:"planType",l:"計畫類別",t:"radio",o:["新進初評","定期修訂","異動"]},{k:"period",l:"計畫期間",t:"text",h:"例：3個月"},
  {k:"planDate",l:"擬訂／修訂日期",t:"date"},{k:"nextReview",l:"下次評值日期",t:"date"}];
 
+// 新版範本（機構通用空白範本）調整了部分選項：舊資料讀進來時換成新選項
+const MIG={"s4.dementia":{"無":"正常"},"s4.conscious":{"昏迷":""},"s4.vision":{"良好":"良","模糊":"差","失明":"差"},"s4.hearing":{"良好":"良","重聽":"差","失聰":"差"},
+ "s4.speech":{"無意願":"無","無法言語":"無"},"s4.express":{"部分":"有"},"s4.aid":{"溝通板":"","其他":""},
+ "s5.activity":{"獨立行走":"獨立","鼓勵活動能力":""},"s5.mobAid":{"拐杖":""},"s5.knee":{"異常":"攣縮"},
+ "s6.chew":{"良好":"佳","普通":"佳"},"s6.intake":{"全量":"全","1/4 以下":""},"s6.speed":{"比同儕慢":"慢"},"s6.form":{"普通餐":"普食","軟質餐":"細碎","剁碎餐":"細碎","攪打餐":"攪打"},
+ "s6.freq":{"正常":"","異常":""},"s6.tools":{"用餐圍巾":"圍巾"},"s6.diet":{"控糖／糖尿病飲食":"糖尿病","低鹽":"低鈉","低蛋白":"腎臟","其他":""},
+ "s6.drink":{"主動喝":"主動","需提醒":"提醒餵食","需餵食":"提醒餵食"},"s6.drinkTool":{"湯匙":""},"s6.thick":{"增稠劑":"有"},
+ "s7.urine":{"存留導尿":"導尿管","頻尿":"","失禁":""},"s7.toiletHelp":{"自理":"獨立","部分協助":"定時如廁","尿布全日使用":"尿布更換"},
+ "s7.bowelAid":{"正常":"自然","軟便劑":"軟便劑／塞劑","灌腸":"軟便劑／塞劑","補水":""},
+ "s8.aids":{"輪椅減壓坐墊":"減壓坐墊"},"s8.relief":{"椅子上減壓":"椅上減壓"},"s8.skin":{"皮膚乾燥":"乾燥","有傷口":"傷口"},"s8.products":{"皮膚乳膏":"隔離防護乳膏"},
+ "s9.bath":{"自理":"獨立","部分協助":"部分"},"s9.bathWay":{"站立淋浴":"淋浴","盆浴":""},"s9.dress":{"自理":"獨立","部分協助":"部分"},
+ "s9.hair":{"部分協助":"協助","全面協助":"協助"},"s9.nails":{"部分協助":"協助","全面協助":"協助"},"s9.teeth":{"部分協助":"協助","全面協助":"協助"},
+ "s10.sleepAid":{"有":"藥物"},"s10.night":{"安穩":"良好","頻繁醒來":"頻醒"},
+ "s11.willing":{"有意願":"有","無意願":"被動"},"s11.acts":{"體能活動":"體能","認知促進":"認知","手作料理":"手作","人際互動":"人際","宗教活動":"宗教"},
+ "s12.emotion":{"不斷哭泣":"哭泣","憂鬱":"低落","焦慮":""},"s12.verbal":{"吵鬧":"喊叫","重複言語":""},"s12.body":{"躁動不安":"躁動","遊走":"游走","攻擊":"","無":""},
+ "s12.strategy":{"人員安撫":"人員陪伴安撫"}};
+function migForm(f){
+ if(!f||!f.data||f.data._v2)return f;const d={...f.data};
+ for(const [k,m] of Object.entries(MIG)){const v=d[k];if(v==null)continue;
+  if(Array.isArray(v))d[k]=[...new Set(v.map(x=>x in m?m[x]:x).filter(Boolean))];else if(v in m)d[k]=m[v]}
+ const tr=d["s5.transfer"];if(Array.isArray(tr))d["s5.transfer"]=tr.includes("全面協助")?"全面協助":tr.includes("部分協助")?"部分協助":tr.includes("獨立")?"獨立":"";
+ if(typeof d["s10.pillow"]==="string")d["s10.pillow"]=d["s10.pillow"]==="需要枕頭"?["枕頭"]:[];
+ const num=v=>(String(v||"").match(/\d+(\.\d+)?/)||[""])[0];
+ if(d["s10.round"]&&isNaN(+d["s10.round"]))d["s10.round"]=num(d["s10.round"]);
+ if(d["s8.lotionFreq"]&&isNaN(+d["s8.lotionFreq"]))d["s8.lotionFreq"]=num(d["s8.lotionFreq"]);
+ if(d["s7.bowelFreq"]&&!d["s7.bowelTimes"]){const n=num(d["s7.bowelFreq"]);if(n){d["s7.bowelDays"]=/週/.test(d["s7.bowelFreq"])?"7":"1";d["s7.bowelTimes"]=n}}
+ d._v2=1;return {...f,data:d};
+}
 // ---------- 工具 ----------
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -777,8 +795,8 @@ function collect(){
 }
 const filled=(form,s)=>s.fields.some(f=>{const v=form.data?.[s.id+"."+f.k];return Array.isArray(v)?v.length:v});
 // 每段完成度：異動備註、明細類、以及「有／其他」才需要的說明欄不算；全部填完才打勾
-const OPT_K=new Set(["note","problems","dietNote","senseAid","choke"]);
-const NEED_IF={allergyNote:d=>d["s3.allergy"]==="有",detail:d=>d["s13.special"]==="有",catOther:d=>(d["s14.cats"]||[]).includes("其它"),medNote:d=>(d["s14.cats"]||[]).includes("藥物治療"),alNote:d=>(d["p2.risk"]||[]).includes("過敏")};
+const OPT_K=new Set(["note","problems","dietNote","senseAid","choke","focus","quilt","pref","eat10","eat10r"]);
+const NEED_IF={allergyNote:d=>d["s3.allergy"]==="有",detail:d=>d["s13.special"]==="有",catOther:d=>(d["s14.cats"]||[]).includes("其它"),medNote:d=>(d["s14.cats"]||[]).includes("藥物治療"),alNote:d=>(d["p2.risk"]||[]).includes("過敏"),crew:d=>d["s5.transfer"]==="全面協助",woundSite:d=>(d["s8.skin"]||[]).includes("傷口"),turnHr:d=>(d["s8.relief"]||[]).includes("床上翻身"),reliefMin:d=>(d["s8.relief"]||[]).includes("椅上減壓"),lotionFreq:d=>(d["s8.products"]||[]).includes("潤膚乳")};
 function progress(form,s){const d=form.data||{};const fs=s.fields.filter(f=>!OPT_K.has(f.k)&&(!NEED_IF[f.k]||NEED_IF[f.k](d)));
  const done=fs.filter(f=>{const v=d[s.id+"."+f.k];return Array.isArray(v)?v.length:v!=null&&String(v).trim()!==""}).length;return[done,fs.length]}
 
@@ -1016,22 +1034,23 @@ function prefill(data,b){
  if(al){set("s3.allergy",alItems.length?"有":"無");if(alItems.length)set("s3.allergyNote",alItems.join("；"))}
  const tube=g("目前管路"),dial=/^是/.test(b["洗腎"]||"");
  set("s3.risks",[alItems.length?"過敏："+alItems.join("；"):"",tube?"管路："+tube:"",dial?"洗腎":"",g("跌倒風險分數")?"跌倒風險："+g("跌倒風險分數")+" 分"+(preDate(b["跌倒評估日"])?`（${preDate(b["跌倒評估日"])}）`:""):"",g("DNR")?"DNR："+g("DNR")+(g("DNR說明")?"（"+g("DNR說明")+"）":""):""].filter(Boolean).join("\n"));
+ set("s3.cats",[tube?"管路滑脫":"",alItems.length?"過敏／藥物反應":"",g("跌倒風險分數")&&+preNum(g("跌倒風險分數"))>=3?"跌倒":""].filter(Boolean));
  // 四、意識及溝通
  // 凱琳「失智程度」常是空的：有值就用它，沒有才看 SPMSQ 結果（輕度智力缺損／心智功能完好…；無法評估不帶）
- const lv=x=>/重度/.test(x)?"重度":/中度/.test(x)?"中度":/輕度/.test(x)?"輕度":/正常|完整|完好|^無/.test(x)?"無":"";
+ const lv=x=>/重度/.test(x)?"重度":/中度/.test(x)?"中度":/輕度/.test(x)?"輕度":/正常|完整|完好|^無/.test(x)?"正常":"";
  set("s4.dementia",lv(String(b["失智程度"]||""))||lv(String(b["SPMSQ結果"]||"")));
  set("s4.spmsq",preNum(b["SPMSQ錯題數"]));set("s4.spmsqDate",preDate(b["SPMSQ評估日"]));
  // 八、皮膚（Braden）
  set("s8.braden",preNum(b["Braden分數"]));set("s8.bradenDate",preDate(b["Braden評估日"]));
  const br=String(b["Braden風險"]||"");set("s8.risk",/高/.test(br)?"高風險":/中/.test(br)?"中風險":/低|無/.test(br)?"低風險":"");
- const com=b["溝通方式"]||"";set("s4.hearing",/重聽/.test(com)?"重聽":/失聰/.test(com)?"失聰":/正常/.test(com)?"良好":"");
+ const com=b["溝通方式"]||"";set("s4.hearing",/重聽|失聰/.test(com)?"差":/正常/.test(com)?"良":"");
  const langs=preSplit(b["語言"]);if(langs.length)set("s4.lang",[...new Set(langs.map(x=>opt("s4","lang").includes(x)?x:"其他"))]);
  // 五、移動
- const way=b["入住方式"]||"";set("s5.mobAid",/輪椅/.test(way)?["輪椅"]:/助行器/.test(way)?["助行器"]:/拐杖|柺杖/.test(way)?["拐杖"]:/步行|走/.test(way)?["無"]:[]);if(/推床/.test(way))set("s5.activity",["臥床"]);
- set("s5.transfer",/推床|臥床/.test(way)?["全面協助","協助上下床"]:/步行|走/.test(way)&&!/扶|協助|拐|柺|助行/.test(way)?["獨立"]:/拐|柺|助行|扶/.test(way)?["部分協助"]:[]);
+ const way=b["入住方式"]||"";set("s5.mobAid",/輪椅/.test(way)?["輪椅"]:/助行器/.test(way)?["助行器"]:/步行|走/.test(way)&&!/拐|柺/.test(way)?["無"]:[]);if(/推床/.test(way))set("s5.activity",["臥床"]);
+ set("s5.transfer",/推床|臥床/.test(way)?"全面協助":/步行|走/.test(way)&&!/扶|協助|拐|柺|助行/.test(way)?"獨立":/拐|柺|助行|扶/.test(way)?"部分協助":"");
  // 六、營養
  const df=String(b["飲食型態(營養師)"]||"");
- set("s6.form",/NG|管灌|鼻胃|胃造/i.test(df)?"管灌":/全流|攪打/.test(df)?"攪打餐":/細碎|剁碎/.test(df)?"剁碎餐":/軟質|半流/.test(df)?"軟質餐":/普通/.test(df)?"普通餐":"");
+ set("s6.form",/NG|管灌|鼻胃|胃造/i.test(df)?"管灌":/全流|攪打/.test(df)?"攪打":/細碎|剁碎|軟質|半流/.test(df)?"細碎":/普通|普食/.test(df)?"普食":"");
  if(/管灌/.test(b["服藥方式"]||"")||/NG|鼻胃管|胃造/i.test(tube))set("s6.form","管灌");
  set("s14.medNote",g("服藥方式")?"服藥方式："+g("服藥方式"):"");
  set("s10.pref",[["吸菸","吸菸"],["檳榔","嚼檳榔"],["飲酒","飲酒"]].map(([k,l])=>g(k)?l+"："+g(k):"").filter(Boolean).join("；"));
@@ -1049,32 +1068,32 @@ function prefill(data,b){
 function p2fill(d){
  let n=0;const set=(k,v)=>{const c=d[k];if(v==null||v===""||(Array.isArray(v)&&!v.length))return;if(c!=null&&c!==""&&!(Array.isArray(c)&&!c.length))return;d[k]=v;n++};
  const has=(k,o)=>(d[k]||[]).includes(o),txt=k=>String(d[k]||""),risks=txt("s3.risks");
- set("p2.risk",[/跌倒/.test(risks)||has("s5.mobAid","輪椅")||has("s5.mobAid","助行器")?"跌倒":"",/高|中/.test(txt("s8.risk"))?"壓傷":"",/走失|遊走/.test(risks)||has("s12.body","遊走")?"走失":"",d["s3.allergy"]==="有"?"過敏":""].filter(Boolean));
+ const c3=d["s3.cats"]||[];set("p2.risk",[c3.includes("跌倒")||/跌倒/.test(risks)||has("s5.mobAid","輪椅")||has("s5.mobAid","助行器")?"跌倒":"",c3.includes("壓傷")||/高|中/.test(txt("s8.risk"))?"壓傷":"",c3.includes("走失／遊走")||/走失|遊走/.test(risks)||has("s12.body","游走")?"走失":"",c3.includes("過敏／藥物反應")||d["s3.allergy"]==="有"?"過敏":""].filter(Boolean));
  set("p2.alNote",txt("s3.allergyNote"));
- const tr=d["s5.transfer"]||[];set("p2.move",tr.includes("獨立")?"獨立":tr.includes("全面協助")?"雙人":tr.length?"單人":"");set("p2.side",d["s5.side"]);
- const dis=txt("s1.diseases");set("p2.chronic",[/高血壓|血壓/.test(dis)?"血壓":"",/糖尿病|血糖/.test(dis)||has("s6.diet","控糖／糖尿病飲食")?"血糖":""].filter(Boolean));
- set("p2.diet",{"普通餐":"普","軟質餐":"細碎","剁碎餐":"細碎","攪打餐":"攪打","管灌":"管灌"}[d["s6.form"]]||"");
+ const tr=d["s5.transfer"]||"";set("p2.move",tr==="獨立"?"獨立":d["s5.crew"]==="雙人／移位機"?"雙人":tr?"單人":"");set("p2.side",d["s5.side"]);
+ const dis=txt("s1.diseases");set("p2.chronic",[/高血壓|血壓/.test(dis)?"血壓":"",/糖尿病|血糖/.test(dis)||has("s6.diet","糖尿病")?"血糖":""].filter(Boolean));
+ set("p2.diet",{"普食":"普","細碎":"細碎","攪打":"攪打","管灌":"管灌"}[d["s6.form"]]||"");
  set("p2.dietNote",(d["s6.diet"]||[]).filter(x=>x!=="無").join("、"));
  set("p2.aid",[...(d["s6.tools"]||[])].join("、"));set("p2.target",d["s6.intake"]);set("p2.kcal",d["s6.kcal"]);set("p2.water",d["s6.water"]);
- if(d["s6.thick"]==="增稠劑"||d["s6.chew"]==="不佳"||(d["s6.drinkTool"]||[]).includes("吸管"))set("p2.choke",["防嗆咳"]);
- set("p2.cog",d["s4.dementia"]?(d["s4.dementia"]==="無"?"無失智":d["s4.dementia"]+"失智")+(d["s4.spmsq"]?`（SPMSQ 錯 ${d["s4.spmsq"]} 題）`:""):"");
+ if(d["s6.thick"]==="有"||d["s6.chew"]==="不佳"||(d["s6.drinkTool"]||[]).includes("吸管"))set("p2.choke",["防嗆咳"]);
+ set("p2.cog",d["s4.dementia"]?(d["s4.dementia"]==="正常"?"認知正常":d["s4.dementia"]+"失智")+(d["s4.spmsq"]?`（SPMSQ 錯 ${d["s4.spmsq"]} 題）`:""):"");
  set("p2.lang",(d["s4.lang"]||[]).join("、"));
- set("p2.senseAid",[d["s4.vision"]&&d["s4.vision"]!=="良好"?"視力"+d["s4.vision"]:"",d["s4.hearing"]&&d["s4.hearing"]!=="良好"?"聽力"+d["s4.hearing"]:"",d["s4.aid"]&&d["s4.aid"]!=="無"?d["s4.aid"]:""].filter(Boolean).join("、")||(d["s4.vision"]||d["s4.hearing"]?"視聽良好":""));
+ set("p2.senseAid",[d["s4.vision"]==="差"?"視力差":"",d["s4.hearing"]==="差"?"聽力差":"",d["s4.aid"]&&d["s4.aid"]!=="無"?d["s4.aid"]:""].filter(Boolean).join("、")||(d["s4.vision"]||d["s4.hearing"]?"視聽良好":""));
  const beh=[...(d["s12.emotion"]||[]),...(d["s12.body"]||[]).filter(x=>x!=="無")],stg=d["s12.strategy"]||[];
  set("p2.calm",beh.length||stg.length?`${beh.join("、")||"情緒行為異常"}時：${stg.join("、")||"人員陪伴安撫"}`:"");
- set("p2t.wake",d["s10.wake"]);set("p2t.wakeMove",[tr.join("、"),(d["s5.mobAid"]||[]).filter(x=>x!=="無").join("、")].filter(Boolean).join("／"));
- set("p2t.morning",[d["s7.diaper"]&&d["s7.diaper"]!=="無"?"尿布"+d["s7.diaper"]:"",d["s9.teeth"]?"刷牙"+d["s9.teeth"]:"",d["s9.denture"]&&d["s9.denture"]!=="無假牙"?"假牙"+d["s9.denture"]:"",d["s9.dress"]?"更衣"+d["s9.dress"]:""].filter(Boolean).join("；"));
+ set("p2t.wake",d["s10.wake"]);set("p2t.wakeMove",[tr+(d["s5.crew"]&&tr==="全面協助"?"（"+d["s5.crew"]+"）":""),(d["s5.mobAid"]||[]).filter(x=>x!=="無").join("、")].filter(Boolean).join("／"));
+ set("p2t.morning",[d["s7.diaper"]&&d["s7.diaper"]!=="無"?"尿布"+d["s7.diaper"]:"",d["s9.teeth"]?"牙齒／假牙"+d["s9.teeth"]:"",d["s9.dress"]?"更衣"+d["s9.dress"]:""].filter(Boolean).join("；"));
  set("p2t.meal",[d["s6.form"],...(d["s6.tools"]||[])].filter(Boolean).join("、"));set("p2t.mealGoal",d["s6.intake"]);
  set("p2t.waterTool",[(d["s6.drinkTool"]||[]).join("、"),d["s6.water"]?`全日 ${d["s6.water"]} C.C.`:""].filter(Boolean).join("，"));
  set("p2t.bath",[d["s9.bathWay"],d["s9.bathFreq"]].filter(Boolean).join("／"));
- set("p2t.skin",(d["s8.products"]||[]).map(x=>x==="潤膚乳"&&d["s8.lotionFreq"]?`${x}（${d["s8.lotionFreq"]}）`:x==="皮膚乳膏"&&d["s8.creamFreq"]?`${x}（${d["s8.creamFreq"]}）`:x).join("、"));
+ set("p2t.skin",(d["s8.products"]||[]).map(x=>x==="潤膚乳"&&d["s8.lotionFreq"]?`${x}（${d["s8.lotionFreq"]} 次/日）`:x==="皮膚乳膏"&&d["s8.creamFreq"]?`${x}（${d["s8.creamFreq"]}）`:x).join("、"));
  set("p2t.spirit",[d["s11.faith"],d["s11.visit"]?"家屬探訪 "+d["s11.visit"]:""].filter(Boolean).join("；"));
  const nap=txt("s10.nap").match(/(\d{1,2}:\d{2}).*?(\d{1,2}:\d{2})/);if(nap){set("p2t.napFrom",nap[1].padStart(5,"0"));set("p2t.napTo",nap[2].padStart(5,"0"))}
- set("p2t.bed",[...(d["s8.aids"]||[]),d["s10.pillow"]==="需要枕頭"?"枕頭":"",d["s10.rail"]&&d["s10.rail"]!=="無"?"床欄（"+d["s10.rail"]+"）":""].filter(Boolean).join("、"));
+ set("p2t.bed",[...(d["s8.aids"]||[]),(d["s10.pillow"]||[]).includes("枕頭")?"枕頭":"",d["s10.rail"]&&d["s10.rail"]!=="無"?"床欄（"+d["s10.rail"]+"）":""].filter(Boolean).join("、"));
  set("p2t.turn",d["s8.reliefMin"]);set("p2t.rehab",(d["s11.acts"]||[]).join("、"));set("p2t.sleep",d["s10.sleep"]);
  set("p2t.nightCare",[d["s7.diaper"]&&d["s7.diaper"]!=="無"?"夜間尿布更換":"",(d["s8.products"]||[]).includes("皮膚乳膏")?"塗抹防護乳膏":"",d["s10.rail"]&&d["s10.rail"]!=="無"?"拉起床欄":""].filter(Boolean).join("、"));
  set("p2t.patrol",(String(d["s10.round"]||"").match(/\d+/)||[])[0]);
- set("p2t.nightRule",(d["s10.night"]||[]).filter(x=>x!=="安穩").length?`${(d["s10.night"]||[]).filter(x=>x!=="安穩").join("、")}：輕聲陪伴安撫，確認如廁、口渴、疼痛需求`:"");
+ set("p2t.nightRule",(d["s10.night"]||[]).filter(x=>x!=="良好").length?`${(d["s10.night"]||[]).filter(x=>x!=="良好").join("、")}：輕聲陪伴安撫，確認如廁、口渴、疼痛需求`:"");
  return n}
 // 第三部 PDCA：近 3 個月（到計畫日期或今天）的表A／表B
 function pdcaCalc(x){
@@ -1417,63 +1436,83 @@ function wordVals(x){
  const dYMD=(v,sp)=>{if(!v)return"";const [y,m,dd]=v.split("-");return sp?`${y} 年 ${m} 月 ${dd} 日`:`${y}年${m}月${dd}日`};
  const lines=v=>String(v||"").split("\n").map(s=>s.trim()).filter(Boolean);
  const V={},on=(k,v)=>{if(has(v))V[k]=String(v)};
- // 表頭、基本資訊
- V["h.planType"]=["定期修訂","新進初評"].map(o=>(h.planType===o?"■":"□")+o).join(" ");
- on("h.period",h.period);on("h.planDate",dYMD(h.planDate));on("h.nextReview",dYMD(h.nextReview));
- on("r.name",r.name);on("r.age",has(age(r.birth))?age(r.birth)+" 歲":"");
- V["r.gender"]=["女","男"].map(o=>(r.gender===o?"■":"□")+o).join(" ");
- on("r.bed",[r.bedNo,r.residentNo].filter(Boolean).join("／"));on("r.religion",r.religion);on("r.language",r.language);
+ // 表頭、基本資訊（版面：機構通用空白範本）
+ const bxo=(v,o,sep=" ")=>o.map(x=>((Array.isArray(v)?v:[v]).includes(x)?"■":"□")+x).join(sep);
+ V["h.type"]=bxo(h.planType,["新進初評","定期修訂","異動"]);
+ const M=(String(h.period||"").match(/\d+/)||[""])[0];on("h.months",M);
+ V["h.period"]=`${M==="3"?"■":"□"}3個月 ${M==="6"?"■":"□"}6個月（${M&&M!=="3"&&M!=="6"?M:"___"}個月）`;
+ on("h.planDate",dYMD(h.planDate));on("h.nextReview",dYMD(h.nextReview));
+ on("r.name",r.name);on("r.age",has(age(r.birth))?age(r.birth)+" 歲":"");V["r.gender"]=bxo(r.gender,["男","女"]);
+ on("r.bed",[r.bedNo,r.residentNo].filter(Boolean).join("／"));on("r.religion",r.religion||d("s11.faith"));
+ const lg=[r.language||"",...(d("s4.lang")||[])].join("、");
+ V["r.lang"]=bxo([/國/.test(lg)?"國":"",/台|臺|閩/.test(lg)?"台":"",/客/.test(lg)?"客":"",/原住民|其他|英|日|越|印/.test(lg)?"他":""],["國","台","客","他"]);
  const ht=+d("s1.height"),wt=+d("s1.weight");
  on("s1.height",has(d("s1.height"))?d("s1.height")+" 公分":"");on("s1.weight",has(d("s1.weight"))?d("s1.weight")+" 公斤":"");
  on("s1.bmi",ht>0&&wt>0?(wt/(ht/100)**2).toFixed(1):"");
- for(const k of["welfare","contact","diseases","phone","family"])on("s1."+k,d("s1."+k));
+ for(const k of["welfare","contact","phone","family"])on("s1."+k,d("s1."+k));
  V["s1.disab"]=`巴氏${tx("s1.barthel","___")}分／CMS第${tx("s1.cms","__")}級`;
+ const DIS=["高血壓","糖尿病","心臟病","腦中風","失智症","腎臟病"],dis=String(d("s1.diseases")||"");
+ const disOther=DIS.reduce((t,k)=>t.replace(k,""),dis).replace(/ICD10[:：].*$/s,"").split(/[、，,；;\s]+/).filter(Boolean).join("、");
+ V["s1.dis"]=bxo(DIS.filter(k=>dis.includes(k)||(k==="腦中風"&&/中風/.test(dis))||(k==="失智症"&&/失智/.test(dis))||(k==="腎臟病"&&/腎/.test(dis))||(k==="心臟病"&&/心臟/.test(dis))),DIS)+` ${disOther?"■":"□"}其他：${disOther||"______________________"}`;
+ const note=k=>lines(d(k+".note")).map(t=>"\n• "+t).join("");
  // 二、三
- on("s2.goal",d("s2.goal"));
- V.n3=[...(has(d("s2.focus"))?["季評值追蹤重點："+d("s2.focus")]:[]),...lines(d("s2.note"))].map(t=>({t}));
- V.risk=lines(d("s3.risks")).map((s,i)=>{s=s.replace(/^\d+[.、．]\s*/,"");const m=s.match(/^([^：:]{1,20})[：:](.*)$/);return m?{l:`${i+1}. ${m[1]}：`,v:m[2]}:{l:`${i+1}. `,v:s}});
- V["s3.allergy"]=`${bx("s3.allergy")}（${tx("s3.allergyNote","________")}）`;
- V.n4=lines(d("s3.note")).map(t=>({t}));
- // 四～十二
- for(let i=4;i<=12;i++){on(`s${i}.goal`,d(`s${i}.goal`));V["n"+(i+1)]=lines(d(`s${i}.note`)).map(t=>({t}))}
- V["s4.dementia"]=`${bx("s4.dementia")}（SPMSQ 錯 ${tx("s4.spmsq","___")} 題，評估日：${dSlash(d("s4.spmsqDate"))||"____/__/__"}）　　`;
- V["s4.conscious"]=bx("s4.conscious");
- V["s4.comm"]=`1.視力：${bx("s4.vision")}　2.聽力：${bx("s4.hearing")}　3.說話：${bx("s4.speech")}　4.使用語言：${bx("s4.lang")}　5.表達能力：${bx("s4.express")}　6.使用輔具：${bx("s4.aid")}`;
- V["s5.activity"]=bx("s5.activity")+"　　";V["s5.mobAid"]=bx("s5.mobAid")+"　　";V["s5.knee"]=bx("s5.knee");
- V["s5.strength"]=`右上肢：${tx("s5.ru","__")}分 ｜ 左上肢：${tx("s5.lu","__")}分 ｜ 右下肢：${tx("s5.rl","__")}分 ｜ 左下肢：${tx("s5.ll","__")}分`;
- V["s5.transfer"]=`${bx("s5.transfer")}　${bx("s5.side")}`;
- V["s6.l1"]=`口腔狀況：${bx("s6.oral")}　｜　咀嚼能力：${bx("s6.chew")}`;
- V["s6.l2"]=`1.進食量：${bx("s6.intake")}　2.時間：${bx("s6.speed")}　3.型態：${bx("s6.form")}　4.頻率：${bx("s6.freq")}`;
- V["s6.l3"]=`5.協助工具：${bx("s6.tools")}　6.特殊飲食：${bx("s6.diet")}　7.一日目標熱量：${tx("s6.kcal","____")} 大卡`;
- V["s6.l4"]=`1.喝水習慣：${bx("s6.drink")}　2.協助工具：${bx("s6.drinkTool")}　3.一日平均總量：${tx("s6.water","____")} C.C.　4.輔助物：${bx("s6.thick")}`;
- V["s7.l1"]=`排尿型態：${bx("s7.urine")}　｜　尿布使用：${bx("s7.diaper")}　｜　如廁輔助設備：${bx("s7.toiletAid")}　｜　如廁協助：${bx("s7.toiletHelp")}`;
- V["s7.l2"]=`${tx("s7.bowelFreq","每天 __ 次")}（量：${bx("s7.bowelAmt")}）　｜　排便型態：${bx("s7.bowelType")}　｜　輔助方式：${bx("s7.bowelAid")}`;
- V["s8.risk"]=`${bx("s8.risk")}（Braden Scale 評分：${tx("s8.braden","___")}分，評估日：${dSlash(d("s8.bradenDate"))||"____/__/__"}）　｜　`;
- V["s8.aids"]=bx("s8.aids");
- V["s8.relief"]=`${bx("s8.relief")}（頻率：每 ${tx("s8.reliefMin","__")} 分鐘一次）`;
- const prod=d("s8.products")||[],pf={潤膚乳:d("s8.lotionFreq"),皮膚乳膏:d("s8.creamFreq")};
- V["s8.skin"]=`${bx("s8.skin")}　｜　輔助品：${F("s8.products").o.map(o=>(prod.includes(o)?"■":"□")+o+(has(pf[o])?`（${pf[o]}）`:"")).join("　")}`;
- V["s9.l1"]=`1.模式：${bx("s9.bath")}　2.方式：${bx("s9.bathWay")}　3.頻率：${bx("s9.bathFreq")}　4.輔助品：${bx("s9.bathItems")}`;
- V["s9.l2"]=`1.模式：${bx("s9.dress")}　2.協助：${bx("s9.dressHelp")}　3.著裝要求：${bx("s9.dressReq")}`;
- V["s9.l3"]=`1.頭髮：${bx("s9.hair")}　2.指甲／足部護理：${bx("s9.nails")}　3.牙齒：${bx("s9.teeth")}　4.假牙：${bx("s9.denture")}`;
- V["s10.l1"]=`起床時間：${tx("s10.wake","__:__")}　｜　午休時間：${tx("s10.nap","__:__～__:__")}　｜　睡覺時間：${tx("s10.sleep","__:__")}　｜　寢具：${bx("s10.pillow")}`;
- const rail=d("s10.rail");
- V["s10.l2"]=`1.助眠：${bx("s10.sleepAid")}　2.房間：${rail&&rail!=="無"?"■":"□"}床欄／保護（${["單側","雙側"].map(o=>(rail===o?"■":"□")+o).join(" ")}）　3.夜間模式：${bx("s10.night")}　4.其他偏好：${tx("s10.pref","____")}　5.夜間巡查：${bx("s10.round")}`;
- V["s11.l1"]=`1.參與活動：${bx("s11.willing")}　2.家人／朋友探訪聯繫頻率：${tx("s11.visit","____")}　3.宗教信仰／文化習俗：${tx("s11.faith","____")}`;
- V["s11.l2"]=`4.愛好／興趣：${tx("s11.hobby","____")}　5.工作經歷：${tx("s11.work","____")}　6.活動參與：${bx("s11.acts")}`;
- V["s12.scale"]=`BSRS-5：${tx("s12.bsrs","___")}分　｜　GDS-15：${tx("s12.gds","___")}分（評估日：${dSlash(d("s12.scaleDate"))||"____/__/__"}）`;
- V["s12.abn"]=`${bx("s12.abnormal")}　→　1.情緒：${bx("s12.emotion")}　2.言語：${bx("s12.verbal")}　3.身體：${bx("s12.body")}`;
- V["s12.strat"]=`${bx("s12.strategy")}　（並連動填寫「第三部：情緒支持追蹤紀錄表」）`;
+ on("s2.wish",d("s2.wish"));on("s2.goal",d("s2.goal"));on("s2.wMin",d("s2.wMin"));on("s2.wMax",d("s2.wMax"));on("s2.focus",d("s2.focus"));V["n.s2"]=note("s2");
+ V["s3.cats"]=bxo(d("s3.cats")||[],F("s3.cats").o,"　");
+ const rl=lines(d("s3.risks")).map(t=>t.replace(/^\d+[.、．]\s*/,""));on("s3.r1",rl[0]);on("s3.r2",rl[1]);on("s3.r3",rl.slice(2).join("；"));
+ V["s3.allergy"]=`${bx("s3.allergy")}（${tx("s3.allergyNote","________")}）`;V["n.s3"]=note("s3");
+ // 四～十二：照護目標沒填就印範本的目標句（帶入計畫月數與數值）
+ const m=M||"___";
+ const GT={s4:`於 ${m} 個月內維持現有認知及溝通能力，透過適切語言互動與情緒陪伴，促進生活適應。`,
+  s5:`於 ${m} 個月內維持／提升四肢肌力與關節活動度，落實安全移位達零跌倒，並保留殘存自立能力。`,
+  s6:`於 ${m} 個月內維持每餐攝取量達 ${tx("s6.intake","___")} 以上、每日飲水量達 ${tx("s6.water","_____")} C.C.、體重維持於 ${tx("s2.wMin","___")}–${tx("s2.wMax","___")} 公斤且無嗆咳事件。`,
+  s7:`維持正常排尿與排便型態（每 ${tx("s7.bowelDays","___")} 日 1 次），保持會陰部清潔乾燥，預防失禁性皮膚炎與泌尿道感染。`,
+  s8:`維持全身皮膚完整性，於 ${m} 個月內達成壓傷與尿布疹零發生／零惡化。`,
+  s9:"維持個人衛生清潔、口腔健康與儀容整潔，兼顧保暖舒適與住民自主參與尊嚴。",
+  s10:"建立符合住民習慣且利於夜間熟睡之作息節律，落實夜間巡查與防跌保護。",
+  s11:"維持社交互動與活動參與意願，尊重宗教文化習俗並維繫家庭情感連結，提升心理幸福感。",
+  s12:`於 ${m} 個月內追蹤情緒行為誘因並執行個別化非藥物安撫策略，使異常行為頻率較基線降低 ${tx("s12.reduce","___")}% 以上。`};
+ for(let i=4;i<=12;i++){V[`s${i}.goal`]=tx(`s${i}.goal`,GT["s"+i]);V["n.s"+i]=note("s"+i)}
+ const dt=k=>dSlash(d(k))||"____/__/__";
+ V["s4.dem"]=`${bx("s4.dementia")}（錯${tx("s4.spmsq","___")}題，評估日：${dt("s4.spmsqDate")}）`;V["s4.conscious"]=bx("s4.conscious");
+ V["s4.comm"]=`1.視力：${bx("s4.vision")}　2.聽力：${bx("s4.hearing")}　3.說話：${bx("s4.speech")}　4.語言：${(d("s4.lang")||[]).join("、")||"____"}　5.表達：${bx("s4.express")}　6.輔具：${bx("s4.aid")}`;
+ V["s5.l1"]=`${bx("s5.activity")}　｜　輔具：${bx("s5.mobAid")}　｜　膝關節：${bx("s5.knee")}`;
+ for(const k of["ru","lu","rl","ll"])on("s5."+k,d("s5."+k));
+ V["s5.l2"]=`${bx("s5.transfer")}（${bx("s5.crew")}）　｜　上下床方向：${bx("s5.side")}`;
+ V["s6.l1"]=`口腔：${bx("s6.oral")}　｜　咀嚼：${bx("s6.chew")}　｜　吞嚥篩檢（EAT-10）：${tx("s6.eat10","___")}分（${bx("s6.eat10r")}）`;
+ V["s6.l2"]=`1.進食量：${bx("s6.intake")}　2.速度：${bx("s6.speed")}　3.型態：${bx("s6.form")}　4.頻率：${tx("s6.freq","___")}餐/日`;
+ V["s6.l3"]=`5.工具：${bx("s6.tools")}　6.特殊飲食：${bx("s6.diet")}　7.熱量：${tx("s6.kcal","_____")}大卡`;
+ V["s6.l4"]=`1.習慣：${bx("s6.drink")}　2.工具：${bx("s6.drinkTool")}　3.目標總量：${tx("s6.water","_____")}C.C.　4.增稠劑：${bx("s6.thick")}`;
+ V["s7.l1"]=`排尿：${bx("s7.urine")}　｜　尿布：${bx("s7.diaper")}　｜　如廁協助：${bx("s7.toiletHelp")}`;
+ V["s7.l2"]=`頻率：每${tx("s7.bowelDays","___")}天${tx("s7.bowelTimes","___")}次　｜　性狀：${bx("s7.bowelType")}　｜　輔助：${bx("s7.bowelAid")}`;
+ const rk8=d("s8.risk");
+ V["s8.l1"]=`${["低","中","高"].map(x=>(rk8===x+"風險"?"■":"□")+x).join(" ")}風險（Braden Scale：${tx("s8.braden","___")}分，日期：${dt("s8.bradenDate")}） ｜ 輔具：${bx("s8.aids")}`;
+ const rel=d("s8.relief")||[],sk=d("s8.skin")||[],pr=d("s8.products")||[],ck=(a,x)=>(a.includes(x)?"■":"□");
+ V["s8.l2"]=`${ck(rel,"床上翻身")}床上翻身（每${tx("s8.turnHr","___")}小時）　${ck(rel,"椅上減壓")}椅上減壓（每${tx("s8.reliefMin","___")}分鐘一次）`;
+ V["s8.l3"]=`${ck(sk,"完整")}完整 ${ck(sk,"乾燥")}乾燥 ${ck(sk,"易尿布疹")}易尿布疹 ${ck(sk,"傷口")}傷口（部位：${tx("s8.woundSite","______")}） ｜ 輔助品：${ck(pr,"潤膚乳")}潤膚乳（${tx("s8.lotionFreq","__")}次/日） ${ck(pr,"隔離防護乳膏")}隔離防護乳膏`;
+ V["s9.l1"]=`1.模式：${bx("s9.bath")}　2.方式：${bx("s9.bathWay")}　3.頻率：${tx("s9.bathFreq","____")}　4.用品：${bx("s9.bathItems")}`;
+ V["s9.l2"]=`1.模式：${bx("s9.dress")}　2.著裝要求：${bx("s9.dressReq")}`;
+ V["s9.l3"]=`1.頭髮：${bx("s9.hair")}　2.指甲／足部護理：${bx("s9.nails")}　3.牙齒／假牙：${bx("s9.teeth")}`;
+ const nap=String(d("s10.nap")||"").match(/(\d{1,2}:\d{2}).*?(\d{1,2}:\d{2})/);
+ V["s10.l1"]=`起床：${tx("s10.wake","____")}　｜　午休：${nap?nap[1]:"____"}～${nap?nap[2]:"____"}　｜　就寢：${tx("s10.sleep","____")}　｜　寢具偏好：${ck(d("s10.pillow")||[],"枕頭")}枕頭 ${has(d("s10.quilt"))?"■":"□"}棉被厚度：${tx("s10.quilt","____")}`;
+ V["s10.l2"]=`1.助眠：${bx("s10.sleepAid")}　2.床欄保護：${bx("s10.rail")}　3.夜間型態：${bx("s10.night")}　4.巡查：每${tx("s10.round","___")}小時`;
+ V["s11.l1"]=`1.參與意願：${bx("s11.willing")}　2.家屬探訪／聯繫頻率：${tx("s11.visit","________")}　3.宗教信仰／習俗：${tx("s11.faith","________")}`;
+ V["s11.l2"]=`4.愛好興趣：${tx("s11.hobby","________")}　5.過往職涯／專長：${tx("s11.work","________")}　6.參與類別：${bx("s11.acts")}`;
+ V["s12.scale"]=`BSRS-5：${tx("s12.bsrs","___")}分　｜　GDS-15：${tx("s12.gds","___")}分（評估日：${dt("s12.scaleDate")}）`;
+ V["s12.abn"]=`${bx("s12.abnormal")} → 1.情緒：${bx("s12.emotion")}　2.言語：${bx("s12.verbal")}　3.身體：${bx("s12.body")}`;
+ V["s12.strat"]=`${bx("s12.strategy")}（同步填寫第三部追蹤表）`;
  // 十三～十五
  const sp=d("s13.special");
  V["s13.special"]=`${sp==="無特殊事項"?"■":"□"}無特殊事項　${sp==="有"?"■":"□"}有，說明：${tx("s13.detail","________________________________________________________________")}`;
  on("s13.note",d("s13.note"));
  const cats=d("s14.cats")||[];
- F("s14.cats").o.forEach((o,i)=>{const lab=o==="藥物治療"&&has(d("s14.medNote"))?`${o}（${d("s14.medNote")}）`:o==="其它"?`其它：${tx("s14.catOther","________")}`:o;
-  if(cats.includes(o))V["cOn."+i]="☑ "+lab;else V["cOff."+i]="□ "+lab});
- V.p=(d("s14.problems")||[]).filter(p=>Object.values(p||{}).some(has)).map((p,i)=>({n:CN_NUM[i]||String(i+1),title:p.title||"",steps:p.steps?"\n"+p.steps:"",period:p.period||"",evalDate:dSlash(p.evalDate),
-  result:PROB[4].o.map(o=>(p.result===o?"■":"□")+o).join(" ")+(p.evalNote?"\n"+p.evalNote:"")}));
- if(!V.p.length)V.p=[{n:"一",title:"",steps:"",period:"",evalDate:"",result:PROB[4].o.map(o=>"□"+o).join(" ")}];
+ F("s14.cats").o.forEach((o,i)=>{V["c."+i]=(cats.includes(o)?"■ ":"□ ")+(o==="藥物治療"&&has(d("s14.medNote"))?`${o}（${d("s14.medNote")}）`:o==="其它"?`其它：${tx("s14.catOther","________________")}`:o)});
+ const probs=(d("s14.problems")||[]).filter(p=>Object.values(p||{}).some(has));
+ probs.slice(0,3).forEach((p,i)=>{const q=`p.${i}.`;on(q+"title",p.title);on(q+"observe",p.observe);on(q+"steps",p.steps);on(q+"report",p.report);
+  const per=String(p.period||"").replace(/\s*個月\s*$/,"");if(per)V[q+"period"]=per+" 個月";on(q+"eval",dSlash(p.evalDate));on(q+"ev",p.evalNote);
+  const R=o=>(p.result===o?"■":"□")+o;V[q+"r1"]=R("達成")+" "+R("部分達成");V[q+"r2"]=R("未達成（修訂）");
+  if(i===2){V[q+"more"]=[p.observe&&"\n1. 觀察與追蹤項目："+p.observe,p.steps&&"\n2. 具體介入措施與頻率："+p.steps,p.report&&"\n3. 異常回報標準："+p.report].filter(Boolean).join("");
+   V[q+"res"]=[R("達成")+" "+R("部分達成"),R("未達成（修訂）"),p.evalNote?"數據佐證："+p.evalNote:""].filter(Boolean).join("\n")}});
+ for(const i of[0,1])if(!V[`p.${i}.r1`]){V[`p.${i}.r1`]="□達成 □部分達成";V[`p.${i}.r2`]="□未達成（修訂）"}
  for(const k of["director","nurse","social","aide","diet","family","relation"])on("s15."+k,d("s15."+k));
  for(const k of["director","nurse","social","aide","diet","family"])on(`s15.${k}Date`,dYMD(d(`s15.${k}Date`),true));
  // 第二部：24 小時日常照顧執行表
@@ -1569,12 +1608,12 @@ async function start(hot){
  S.ready=true;render();
  if(!db||!S.uid)return;
  const timer=setTimeout(()=>{if(!S.mineLoaded){S.mineLoaded=true;render()}},10000);
- db.doc("plans/"+S.uid).onSnapshot(snap=>{clearTimeout(timer);S.mine={...(snap.data()?.forms||{})};S.mineLoaded=true;if(S.view==="mine")render()},()=>{S.mineLoaded=true;if(S.view==="mine")render()});
+ db.doc("plans/"+S.uid).onSnapshot(snap=>{clearTimeout(timer);S.mine=Object.fromEntries(Object.entries(snap.data()?.forms||{}).map(([k,f])=>[k,migForm(f)]));S.mineLoaded=true;if(S.view==="mine")render()},()=>{S.mineLoaded=true;if(S.view==="mine")render()});
  startDaily(db,user);
  if(S.owner){
   const t2=setTimeout(()=>{if(!S.allLoaded){S.allLoaded=true;S.msg="資料暫時讀不到，可能不是最新的。";if(S.view==="admin")render()}},10000);
   db.collection("plans").onSnapshot(async snap=>{clearTimeout(t2);
-   S.all=snap.docs.flatMap(d=>Object.values(d.data()?.forms||{}).map(f=>({...f,uid:d.id})));S.allLoaded=true;
+   S.all=snap.docs.flatMap(d=>Object.values(d.data()?.forms||{}).map(f=>({...migForm(f),uid:d.id})));S.allLoaded=true;
    try{const ids=[...new Set(S.all.map(x=>x.uid))];const ps=await user?.profiles?.(ids);ids.forEach(i=>S.names[i]=ps?.[i]?.name||(i.startsWith("sample")?"範例資料":""))}catch(e){}
    if(S.view==="admin"){const a=document.activeElement,q=a?.id==="q"?a.selectionStart:null;render();if(q!=null){const n=$("#q");if(n){n.focus();n.setSelectionRange(q,q)}}}},e=>{S.allLoaded=true;S.msg="讀取失敗（"+(e?.code||"error")+"）";if(S.view==="admin")render()});
  }
