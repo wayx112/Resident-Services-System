@@ -189,6 +189,7 @@ function setDoc(path, token, json) {
   } finally {
     lock.releaseLock();
   }
+  try { rebuildStats_(); } catch (e) { console.warn('統計更新失敗：' + e); }
   return true;
 }
 
@@ -213,4 +214,99 @@ function whoami() {
   } catch (e) {
     return { admin: false, noAccess: true, email: Session.getActiveUser().getEmail() };
   }
+}
+
+// ---------- 試算表裡的「統計」工作表 ----------
+// 每次有人存檔後自動重算；也可以從試算表上方選單「住民服務 → 更新統計」手動更新。
+var STATS = '統計';
+var STAT_PICK = [
+  ['s4.dementia', '四、失智程度（SPMSQ）'], ['s4.conscious', '四、意識狀態'], ['s5.mobAid', '五、使用輔具'],
+  ['s5.transfer', '五、移位輔助'], ['s6.form', '六、飲食型態'], ['s6.intake', '六、進食量'], ['s7.diaper', '七、尿布使用'],
+  ['s8.risk', '八、壓瘡風險'], ['s10.rail', '十、床欄／保護'], ['s12.abnormal', '十二、異常行為'],
+  ['s13.special', '十三、特殊事項'], ['s14.cats', '十四、啟用之特殊護理計畫類別']];
+var STAT_NUM = [['s1.barthel', '巴氏量表（分）'], ['s4.spmsq', 'SPMSQ 錯題數（題）'], ['s8.braden', 'Braden Scale（分）'],
+  ['s12.bsrs', 'BSRS-5（分）'], ['s12.gds', 'GDS-15（分）'], ['s6.water', '一日平均飲水量（C.C.）']];
+
+function onOpen() {
+  SpreadsheetApp.getUi().createMenu('住民服務').addItem('更新統計', 'refreshStats').addToUi();
+}
+function refreshStats() { rebuildStats_(); }
+
+function allForms_() {
+  var sh = docs_();
+  var last = sh.getLastRow();
+  if (last < 2) return { plans: [], weekly: 0, behavior: 0 };
+  var vals = sh.getRange(2, 1, last - 1, sh.getLastColumn()).getValues();
+  var plans = [], weekly = 0, behavior = 0;
+  vals.forEach(function (r) {
+    var obj; try { obj = JSON.parse(r.slice(4).join('') || '{}'); } catch (e) { return; }
+    if (r[1] === 'plans') { var f = obj.forms || {}; Object.keys(f).forEach(function (k) { plans.push(f[k]); }); }
+    if (r[1] === 'weekly') weekly += Object.keys(obj.entries || {}).length;
+    if (r[1] === 'behavior') behavior += Object.keys(obj.entries || {}).length;
+  });
+  return { plans: plans, weekly: weekly, behavior: behavior };
+}
+
+function daysTo_(s) {
+  if (!s) return null;
+  var p = String(s).split('-'); if (p.length !== 3) return null;
+  var t = new Date(); t.setHours(0, 0, 0, 0);
+  return Math.round((new Date(+p[0], +p[1] - 1, +p[2]) - t) / 864e5);
+}
+function age_(b) {
+  if (!b) return '';
+  var p = String(b).split('-'); if (p.length !== 3) return '';
+  var t = new Date(), a = t.getFullYear() - p[0];
+  if (t.getMonth() + 1 < +p[1] || (t.getMonth() + 1 === +p[1] && t.getDate() < +p[2])) a--;
+  return a >= 0 ? a : '';
+}
+function avg_(a) { return a.length ? Math.round(a.reduce(function (x, y) { return x + y; }, 0) / a.length * 10) / 10 : ''; }
+
+function rebuildStats_() {
+  var d = allForms_(), rows = d.plans;
+  var out = [];
+  var push = function (a, b, c) { out.push([a == null ? '' : a, b == null ? '' : b, c == null ? '' : c]); };
+  var tz = Session.getScriptTimeZone ? Session.getScriptTimeZone() : 'Asia/Taipei';
+  push('住民服務計畫統計', '', '');
+  push('更新時間', Utilities.formatDate(new Date(), tz, 'yyyy-MM-dd HH:mm'), '');
+  push('', '', '');
+  push('項目', '數量', '');
+  var res = {}; rows.forEach(function (x) { var r = x.resident || {}; res[(r.name || '') + '|' + (r.bedNo || '')] = 1; });
+  var due = 0, over = 0, sub = 0;
+  rows.forEach(function (x) { var n = daysTo_((x.header || {}).nextReview); if (n != null && n < 0) over++; else if (n != null && n <= 30) due++; if (x.status === 'submitted') sub++; });
+  push('住民人數', Object.keys(res).length); push('服務計畫份數', rows.length); push('已送出', sub); push('草稿', rows.length - sub);
+  push('30 天內需評值', due); push('評值已逾期', over);
+  push('平均年齡（歲）', avg_(rows.map(function (x) { return age_((x.resident || {}).birth); }).filter(function (a) { return a !== ''; })));
+  push('表A 每週檢核筆數', d.weekly); push('表B 情緒行為紀錄筆數', d.behavior);
+  var dist = function (title, get) {
+    var c = {}; rows.forEach(function (x) { var v = get(x); (Array.isArray(v) ? (v.length ? v : ['未填']) : [v || '未填']).forEach(function (o) { c[o] = (c[o] || 0) + 1; }); });
+    push('', '', ''); push(title, '份數', '');
+    Object.keys(c).sort(function (a, b) { return a === '未填' ? 1 : b === '未填' ? -1 : c[b] - c[a]; }).forEach(function (k) { push('　' + k, c[k]); });
+  };
+  dist('計畫類別', function (x) { return (x.header || {}).planType; });
+  STAT_PICK.forEach(function (p) { dist(p[1], function (x) { return (x.data || {})[p[0]]; }); });
+  push('', '', ''); push('數值項目平均（有填者）', '平均', '有填份數');
+  STAT_NUM.forEach(function (p) {
+    var v = rows.map(function (x) { return (x.data || {})[p[0]]; }).filter(function (v) { return v !== '' && v != null && !isNaN(+v); }).map(Number);
+    push(p[1], avg_(v), v.length);
+  });
+  // 評值到期清單
+  push('', '', ''); 
+  var list = rows.map(function (x) { var r = x.resident || {}, h = x.header || {}; return [r.bedNo || '', r.name || '', h.nextReview || '', daysTo_(h.nextReview), x.status === 'submitted' ? '已送出' : '草稿']; })
+    .sort(function (a, b) { return (a[3] == null ? 1e9 : a[3]) - (b[3] == null ? 1e9 : b[3]); });
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var sh = ss.getSheetByName(STATS) || ss.insertSheet(STATS, 0);
+  sh.clear();
+  sh.getRange(1, 1, out.length, 1).setNumberFormat('@');   // 避免「3/4」被當成日期
+  sh.getRange(1, 1, out.length, 3).setValues(out);
+  sh.getRange(1, 1).setFontSize(14).setFontWeight('bold');
+  var start = out.length + 1;
+  sh.getRange(start, 1, 1, 6).setValues([['評值到期清單（依剩餘天數排序）', '', '', '', '', '']]).setFontWeight('bold');
+  sh.getRange(start + 1, 1, 1, 6).setValues([['床號', '姓名', '下次評值日期', '剩餘天數', '狀態', '']]).setFontWeight('bold');
+  if (list.length) {
+    sh.getRange(start + 2, 1, list.length, 3).setNumberFormat('@');
+    sh.getRange(start + 2, 1, list.length, 6).setValues(list.map(function (r) { return [r[0], r[1], r[2], r[3] == null ? '' : r[3], r[4], r[3] != null && r[3] < 0 ? '已逾期' : r[3] != null && r[3] <= 30 ? '即將到期' : '']; }));
+  }
+  out.forEach(function (r, i) { if (r[1] === '份數' || r[1] === '數量' || r[1] === '平均') sh.getRange(i + 1, 1, 1, 3).setFontWeight('bold'); });
+  sh.setColumnWidth(1, 260);
 }
