@@ -230,7 +230,7 @@ const LOGO=[
 "Mi32kpgjbEVACwftdVjV44JGbii03mt7HfCf51R1o4v+pQj\/raMKkSU\/5N86lqu+fwtFRzYAw5sIj43hKy7+DUwOzCWNVi3jHi6CwQJAtGq1JIf9H8gA7JAP1S+Vpo\/25q11hbk5Nj+uv83PQ\/1lm\/wP\/FPpYV4ebJ+3MxRZbfod1Jo+kg4ubNPzkIm\/yJApTl6UBEOERYcpOnPstt807OGPrOr\/ZcD8K4wbmDcwb2DewLyNG5g3MG9g3sYNzBuYNzBvYN7GDcwbmDcwb+MG5g3MG5g3MG\/jBub\/kfE\/aauVTgltLGYAAAAASUVORK5CYII="
 ].join("");
 {const show=()=>{const l=document.getElementById("logo");if(l){l.src="data:image\/png;base64,"+LOGO;l.hidden=false}};document.readyState==="loading"?document.addEventListener("DOMContentLoaded",show):show()}
-// ---------- 表單定義（第一部 十五項）。選項標 * 為推測，待機構確認 ----------
+// ---------- 表單定義（第一部 十五項＋第二部＋第三部 PDCA）。選項標 * 為推測，待機構確認 ----------
 const NOTE={k:"note",l:"異動／專業補強備註",t:"textarea"};
 const GOAL={k:"goal",l:"照護目標",t:"textarea"};
 const AS=["獨立","部分","全面協助"],AS2=["自理","協助"];
@@ -510,6 +510,10 @@ function collect(){
  RES.forEach(f=>r[f.k]=readField(root,f,"r."+f.k));
  HEAD.forEach(f=>h[f.k]=readField(root,f,"h."+f.k));
  SECTIONS.forEach(s=>s.fields.forEach(f=>{const n=s.id+"."+f.k;d[n]=readField(root,f,n)}));
+ // 分頁只顯示部分段落：畫面上沒有的欄位沿用原本的值
+ const here=n=>n==="s14.problems"?!!root.querySelector("#probs"):!!root.querySelector(`[data-k="${CSS.escape(n)}"]`),e=S.edit||S.autoEdit||{};
+ RES.forEach(f=>{if(!here("r."+f.k))r[f.k]=e.resident?.[f.k]??""});HEAD.forEach(f=>{if(!here("h."+f.k))h[f.k]=e.header?.[f.k]??""});
+ Object.keys(d).forEach(n=>{if(!here(n))d[n]=e.data?.[n]??d[n]});
  return {resident:r,header:h,data:d};
 }
 const filled=(form,s)=>s.fields.some(f=>{const v=form.data?.[s.id+"."+f.k];return Array.isArray(v)?v.length:v});
@@ -555,8 +559,8 @@ document.getElementById("home")?.addEventListener("click",()=>document.querySele
 try{const h=NAV.H();if(h)h.setChangeHandler(e=>NAV.go(e.state));else addEventListener("popstate",e=>NAV.go(e.state))}catch(e){}
 // ---------- 畫面 ----------
 function tabs(){
- const t=[];if(S.owner)t.push(["admin","管理總覽"],["daily","每日紀錄總覽"]);t.push(["mine",S.owner?"我填的表單":"我的表單"],["weekly","表A 每週檢核"],["behavior","表B 情緒行為"]);if(S.owner&&window.SITE)t.push(["roster","住民名冊"]);
- const cur=S.view==="edit"?"mine":S.view==="detail"?(S.detail?.from||"admin"):S.view==="wkEdit"?"weekly":S.view==="bhEdit"?"behavior":S.view;
+ const t=[];if(S.owner)t.push(["admin","管理總覽"],["daily","每日紀錄總覽"]);t.push(["mine",S.owner?"我填的表單":"第一部 服務計畫"]);if(!S.owner)t.push(["part2","第二部 24小時執行表"]);t.push(["weekly","表A 每週檢核"],["behavior","表B 情緒行為"]);if(!S.owner)t.push(["part3","第三部 季評值"]);if(S.owner&&window.SITE)t.push(["roster","住民名冊"]);
+ const cur=S.view==="edit"?({p2:"part2",p3:"part3"}[S.editPart]||"mine"):S.view==="detail"?(S.detail?.from||"admin"):S.view==="wkEdit"?"weekly":S.view==="bhEdit"?"behavior":S.view;
  $("#tabs").innerHTML=t.map(([v,l])=>`<button class="tab" role="tab" data-tab="${v}" aria-selected="${cur===v}">${l}</button>`).join("");
  // 選中分頁的橙色底線：從上一個分頁滑到新分頁
  const nav=$("#tabs"),sel=nav.querySelector('[aria-selected="true"]'),bar=document.createElement("span");bar.className="tabbar";bar.setAttribute("aria-hidden","true");nav.appendChild(bar);
@@ -612,19 +616,25 @@ function viewMine(){
   <div class="note">床號 ${esc(x.resident?.bedNo||"—")}・${esc(x.header?.planType||"")}・擬訂 ${esc(x.header?.planDate||"—")}</div>
   <div>${x.status==="submitted"?'<span class="pill ok">已送出</span>':'<span class="pill">草稿</span>'} <span class="note">已完成 ${SECTIONS.filter(s=>{const[n,t]=progress(x,s);return t&&n>=t}).length}／15 項</span></div>
   <div class="row"><button class="btn ghost" data-edit="${esc(x.id)}">${S.canWrite?"編輯":"檢視"}</button><button class="btn ghost" data-view="${esc(x.id)}">檢視</button>${S.canWrite&&canDelPlan(x)?`<button class="btn danger" data-delmine="${esc(x.id)}">刪除</button>`:""}</div></div>`).join("")}</div>`
- :`<div class="empty"><b>你還沒有填寫任何服務計畫</b>按「新增服務計畫」開始，表單分十五項，可以先存草稿分次完成。</div>`}`;
+ :`<div class="empty"><b>你還沒有填寫任何服務計畫</b>按「新增服務計畫」開始。一份計畫包含第一部（個別化服務計畫十五項）、第二部（24 小時日常照顧執行表）、第三部（PDCA 季評值），可以先存草稿分次完成。</div>`}`;
 }
+// 第一部、第二部、第三部分開成三個分頁，資料都存在同一份服務計畫（Word 匯出三部合一）
+const PART_TITLE={p1:"第一部　個別化服務計畫",p2:"第二部　24 小時日常照顧執行表",p3:"第三部　PDCA 季評值彙整"};
+const partSecs=part=>SECTIONS.filter(s=>part==="p2"?s.id.startsWith("p2"):part==="p3"?s.id==="p3":s.id.startsWith("s"));
+function openPart(part){const f=Object.values(S.mine).sort((a,b)=>(b.header?.planDate||"").localeCompare(a.header?.planDate||""))[0];
+ if(f&&!S.canWrite){S.detail={form:f,uid:S.uid,from:"mine"};S.view="detail";render();return}
+ S.editPart=part;openForm(f?.id)}
 function viewEdit(){
- const x=S.edit,app=$("#app");probN=0;
+ const x=S.edit,app=$("#app"),part=S.editPart||"p1",p1=part==="p1",secs=partSecs(part);probN=0;
+ const latest=p1?"":`<div class="bar" style="margin:0 0 16px"><div class="grow"><b>${esc(PART_TITLE[part])}</b><br><span class="note">住民：${esc(resLabel(x.resident||{}))}　｜　對應服務計畫：${esc(x.header?.planDate||"（新計畫）")}　資料存在這份服務計畫裡，Word 匯出時三部合在同一份。</span></div></div>`;
  app.innerHTML=`<form id="planForm" novalidate><div class="formgrid"><nav class="toc" id="toc">
-  <button type="button" data-go="sec-res">住民與計畫資料</button>${SECTIONS.map(s=>`<button type="button" data-go="sec-${s.id}" data-toc="${s.id}">${esc(s.title)}</button>`).join("")}</nav><div>
-  ${S.prefilled?`<div class="alert" style="margin:0 0 16px">已從住民基本資料預填 ${S.prefilled} 個欄位，請逐項確認，有變動直接修改。</div>`:window.SITE?.resident?.basic&&S.canWrite?`<div class="bar" style="margin:0 0 16px"><span class="note grow">這份表單建立時還沒有住民基本資料。</span><button type="button" class="btn ghost" id="refill">帶入住民基本資料（只補空白欄位）</button></div>`:""}<section class="sheet" id="sec-res"><h2>住民與計畫資料</h2><div class="fields">${RES.map(f=>input(f,"r."+f.k,x.resident?.[f.k])).join("")}${HEAD.map(f=>input(f,"h."+f.k,x.header?.[f.k])).join("")}</div></section>
-  ${SECTIONS.map(s=>`<section class="sheet" id="sec-${s.id}"><h2>${esc(s.title)}${s.sub?`<small>${esc(s.sub)}</small>`:""}</h2>${s.id==="p2"&&S.canWrite?'<p><button type="button" class="btn ghost" id="p2fill">從服務計畫帶入（只補空白）</button></p>':""}${s.id==="p3"&&S.canWrite?'<p><button type="button" class="btn ghost" id="pdca">從表A／表B 計算</button> <span class="note" id="pdcaMsg"></span></p>':""}${s.id==="s15"?signRows(s,x):`<div class="fields">${s.fields.map(f=>input(f,s.id+"."+f.k,x.data?.[s.id+"."+f.k])).join("")}</div>`}</section>`).join("")}
-  <p class="note">標示「推測」的選項：原始紙本只印出已勾選項目，其餘選項為常見長照評估選項，機構可再調整。</p>
-  <div class="actions"><span class="msg" id="saveMsg">${x.status==="submitted"?"這份已送出。修改會自動儲存，按「送出」確認更新。":"填寫內容會自動儲存成草稿，填完按「送出」。"}</span>
+  ${p1?'<button type="button" data-go="sec-res">住民與計畫資料</button>':""}${secs.map(s=>`<button type="button" data-go="sec-${s.id}" data-toc="${s.id}">${esc(s.title)}</button>`).join("")}</nav><div>
+  ${latest}${p1&&S.prefilled?`<div class="alert" style="margin:0 0 16px">已從住民基本資料預填 ${S.prefilled} 個欄位，請逐項確認，有變動直接修改。</div>`:p1&&window.SITE?.resident?.basic&&S.canWrite?`<div class="bar" style="margin:0 0 16px"><span class="note grow">這份表單建立時還沒有住民基本資料。</span><button type="button" class="btn ghost" id="refill">帶入住民基本資料（只補空白欄位）</button></div>`:""}${p1?`<section class="sheet" id="sec-res"><h2>住民與計畫資料</h2><div class="fields">${RES.map(f=>input(f,"r."+f.k,x.resident?.[f.k])).join("")}${HEAD.map(f=>input(f,"h."+f.k,x.header?.[f.k])).join("")}</div></section>`:""}
+  ${secs.map(s=>`<section class="sheet" id="sec-${s.id}"><h2>${esc(s.title)}${s.sub?`<small>${esc(s.sub)}</small>`:""}</h2>${s.id==="p2"&&S.canWrite?'<p><button type="button" class="btn ghost" id="p2fill">從服務計畫帶入（只補空白）</button></p>':""}${s.id==="p3"&&S.canWrite?'<p><button type="button" class="btn ghost" id="pdca">從表A／表B 計算</button> <span class="note" id="pdcaMsg"></span></p>':""}${s.id==="s15"?signRows(s,x):`<div class="fields">${s.fields.map(f=>input(f,s.id+"."+f.k,x.data?.[s.id+"."+f.k])).join("")}</div>`}</section>`).join("")}
+  <div class="actions"><span class="msg" id="saveMsg">${!p1?"填寫內容會自動儲存。":x.status==="submitted"?"這份已送出。修改會自動儲存，按「送出」確認更新。":"填寫內容會自動儲存成草稿，填完按「送出」。"}</span>
    <button type="button" class="btn ghost" id="cancel">返回</button>
-   ${S.mine[x.id]&&canDelPlan(S.mine[x.id])?'<button type="button" class="btn danger" id="del">刪除</button>':""}
-   <button type="submit" class="btn" id="submit">送出</button></div>
+   ${p1&&S.mine[x.id]&&canDelPlan(S.mine[x.id])?'<button type="button" class="btn danger" id="del">刪除</button>':""}
+   <button type="submit" class="btn" id="submit">${p1?"送出":"儲存"}</button></div>
  </div></div></form>`;
  markToc();spyToc();
 }
@@ -654,7 +664,7 @@ function viewDetail(){
  const dl=pairs=>`<dl>${pairs.filter(([,v])=>v!=="").map(([l,v])=>`<dt>${esc(l)}</dt><dd>${esc(v)}</dd>`).join("")||"<dd class=note>（未填）</dd>"}</dl>`;
  app.innerHTML=`<div class="bar"><button class="btn ghost" id="back">← 返回</button><button class="btn" id="word">下載 Word</button><button class="btn ghost" type="button" onclick="window.print()">列印</button>${S.owner&&S.detail.from==="admin"?'<button class="btn danger" type="button" id="delAny">刪除</button>':S.detail.from==="mine"&&S.canWrite&&canDelPlan(x)?`<button class="btn danger" type="button" data-delmine="${esc(x.id)}">刪除</button>`:""}<div class="grow"><b style="font-size:22px">${esc(x.resident?.name||"")}</b> <span class="note">床號 ${esc(x.resident?.bedNo||"—")}・${esc(x.header?.planType||"")}・${x.status==="submitted"?"已送出":"草稿"}${S.names[S.detail.uid]?"・填表人 "+esc(S.names[S.detail.uid]):""}</span></div></div>
  ${S.msg?`<p class="note">${esc(S.msg)}</p>`:""}<div class="detail"><section class="sheet"><h2>住民與計畫資料</h2>${dl([...RES.map(f=>[f.l,show(f,x.resident?.[f.k])]),["年齡",String(age(x.resident?.birth))],...HEAD.map(f=>[f.l,show(f,x.header?.[f.k])])])}</section>
- ${SECTIONS.map(s=>`<section class="sheet"><h2>${esc(s.title)}</h2>${dl(s.fields.map(f=>[f.l,show(f,x.data?.[s.id+"."+f.k])]))}</section>`).join("")}</div>`;
+ ${SECTIONS.map(s=>`${s.id==="s1"||s.id==="p2"||s.id==="p3"?`<h2 class="sec">${PART_TITLE[s.id==="s1"?"p1":s.id]}</h2>`:""}<section class="sheet"><h2>${esc(s.title)}</h2>${dl(s.fields.map(f=>[f.l,show(f,x.data?.[s.id+"."+f.k])]))}</section>`).join("")}</div>`;
 }
 
 // ---------- 動作 ----------
@@ -829,9 +839,10 @@ function pdcaCalc(x){
 
 document.addEventListener("click",e=>{
  const t=e.target.closest("button,tr[data-open]");if(!t)return;
- if(t.dataset.tab){S.view=t.dataset.tab;S.msg="";render()}
- else if(t.id==="new")openForm();
- else if(t.dataset.edit)S.canWrite?openForm(t.dataset.edit):(S.detail={form:S.mine[t.dataset.edit],uid:S.uid,from:"mine"},S.view="detail",render());
+ if(t.dataset.tab==="part2"||t.dataset.tab==="part3"){S.msg="";openPart(t.dataset.tab==="part2"?"p2":"p3")}
+ else if(t.dataset.tab){S.view=t.dataset.tab;S.msg="";render()}
+ else if(t.id==="new"){S.editPart="p1";openForm()}
+ else if(t.dataset.edit)S.canWrite?(S.editPart="p1",openForm(t.dataset.edit)):(S.detail={form:S.mine[t.dataset.edit],uid:S.uid,from:"mine"},S.view="detail",render());
  else if(t.dataset.view){S.detail={form:S.mine[t.dataset.view],uid:S.uid,from:"mine"};S.view="detail";render()}
  else if(t.dataset.open){const [uid,id]=t.dataset.open.split("|");const f=S.all.find(x=>x.uid===uid&&x.id===id);if(f){S.msg="";S.detail={form:f,uid,from:"admin"};S.view="detail";render()}}
  else if(t.id==="back"){S.view=S.detail?.from||"mine";render()}
@@ -850,7 +861,7 @@ document.addEventListener("click",e=>{
  else if(t.id==="addProb"){$("#probs").insertAdjacentHTML("beforeend",probRow({}))}
  else if(t.hasAttribute("data-delprob")){const box=t.closest("[data-prob]");if(document.querySelectorAll("[data-prob]").length>1)box.remove();else box.querySelectorAll("input,textarea").forEach(i=>i.type==="radio"?i.checked=false:i.value="")}
 });
-document.addEventListener("submit",e=>{if(e.target.id==="planForm"){e.preventDefault();save(true)}});
+document.addEventListener("submit",e=>{if(e.target.id==="planForm"){e.preventDefault();save(!["p2","p3"].includes(S.editPart))}});
 document.addEventListener("change",e=>{
  if(e.target.dataset?.k==="h.planDate"){const n=$("[data-k='h.nextReview']");if(n&&e.target.value)n.value=addMonths(e.target.value,3)}
  if(S.view==="edit"&&S.edit){S.edit={...S.edit,...collect()};markToc()}
