@@ -193,6 +193,7 @@ h2.sec{font-size:24px;margin:32px 0 12px;color:var(--accent)}
    <details class="prefs" id="prefs"><summary class="chip"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3"></circle><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"></path></svg><span>顯示設定</span></summary>
     <div class="prefs-pop card">
      <div class="f"><span class="lab">外觀</span><div class="seg" data-pref="theme"><button type="button" data-v="light">亮色</button><button type="button" data-v="dark">暗色</button><button type="button" data-v="system">跟隨系統</button></div></div>
+     <div class="f"><span class="lab">語言</span><div class="seg" data-pref="lang" data-noi18n><button type="button" data-v="zh">中文</button><button type="button" data-v="en">English</button><button type="button" data-v="vi">Tiếng Việt</button></div></div>
      <div class="f"><span class="lab">字體大小</span><div class="seg" data-pref="size"><button type="button" data-v="1">標準</button><button type="button" data-v="1.12">大</button><button type="button" data-v="1.25">特大</button></div></div>
      <p class="note" style="margin:0">設定只記在這台裝置。</p>
     </div></details></div>
@@ -544,17 +545,637 @@ const NEED_IF={allergyNote:d=>d["s3.allergy"]==="有",detail:d=>d["s13.special"]
 function progress(form,s){const d=form.data||{};const fs=s.fields.filter(f=>!OPT_K.has(f.k)&&(!NEED_IF[f.k]||NEED_IF[f.k](d)));
  const done=fs.filter(f=>{const v=d[s.id+"."+f.k];return Array.isArray(v)?v.length:v!=null&&String(v).trim()!==""}).length;return[done,fs.length]}
 
+// ---------- 介面語言（中文／English／Tiếng Việt）：只翻譯畫面文字，存進試算表的資料與 Word／Excel 維持中文 ----------
+const I18N_T=`住民服務計畫|Resident Care Plan|Kế hoạch chăm sóc cư dân
+住民服務計畫暨 24 小時日常照顧整合手冊|Resident Care Plan & 24-Hour Daily Care Handbook|Kế hoạch chăm sóc & Sổ tay chăm sóc 24 giờ
+個別化住民服務計畫|Individualized Care Plan|Kế hoạch chăm sóc cá nhân hóa
+顯示設定|Display|Hiển thị
+外觀|Theme|Giao diện
+亮色|Light|Sáng
+暗色|Dark|Tối
+跟隨系統|System|Theo hệ thống
+字體大小|Text size|Cỡ chữ
+標準|Normal|Thường
+大|Large|Lớn
+特大|Extra large|Rất lớn
+語言|Language|Ngôn ngữ
+設定只記在這台裝置。|Settings are saved on this device only.|Cài đặt chỉ lưu trên thiết bị này.
+第一部 服務計畫|Part 1 Care Plan|Phần 1 Kế hoạch
+第二部 24小時執行表|Part 2 24-Hour Care|Phần 2 Chăm sóc 24 giờ
+第三部 表A|Part 3 Form A|Phần 3 Mẫu A
+第三部 表B|Part 3 Form B|Phần 3 Mẫu B
+第三部 季評值|Part 3 Quarterly Review|Phần 3 Đánh giá quý
+請先選擇住民。|Please select a resident first.|Vui lòng chọn cư dân trước.
+選擇住民|Select resident|Chọn cư dân
+載入中…|Loading…|Đang tải…
+請選擇住民|Select a resident|Chọn cư dân
+選好後，這台裝置會記住，下次打開直接進入。|This device will remember your choice next time.|Thiết bị sẽ ghi nhớ lựa chọn cho lần sau.
+填表人（你的名字）|Filled in by (your name)|Người điền (tên bạn)
+還沒填|Not started|Chưa điền
+草稿中|Draft|Bản nháp
+已送出|Submitted|Đã gửi
+填寫中|In progress|Đang điền
+已填完|Complete|Đã điền xong
+已填|Filled|Đã điền
+＋ 名冊上沒有？新增住民|＋ Not on the list? Add resident|＋ Không có trong danh sách? Thêm cư dân
+回到首頁|Home|Trang chủ
+回到頁面頂端|Back to top|Lên đầu trang
+點選或輸入你的名字|Tap or type your name|Chọn hoặc nhập tên bạn
+搜尋姓名或床號|Search name or bed|Tìm tên hoặc giường
+搜尋住民|Search residents|Tìm cư dân
+依房間篩選|Filter by room|Lọc theo phòng
+依填寫狀態篩選|Filter by status|Lọc theo trạng thái
+新增住民|Add resident|Thêm cư dân
+第一次填表、名冊上還沒有的住民，先在這裡建立基本資料。管理員會在名冊看到「填表端新增」的標示。|For a resident not yet on the list, create their basic details here first. Admins will see them marked as added from the form.|Với cư dân chưa có trong danh sách, hãy tạo thông tin cơ bản tại đây. Quản trị viên sẽ thấy đánh dấu "thêm từ biểu mẫu".
+姓名（必填）|Name (required)|Họ tên (bắt buộc)
+床號|Bed|Giường
+住民編號|Resident no.|Mã cư dân
+性別|Sex|Giới tính
+女|Female|Nữ
+男|Male|Nam
+出生日期|Date of birth|Ngày sinh
+宗教|Religion|Tôn giáo
+主要語言|Main language|Ngôn ngữ chính
+建立並開始填表|Create and start|Tạo và bắt đầu
+取消|Cancel|Hủy
+目前填寫的住民|Current resident|Cư dân hiện tại
+切換住民|Switch resident|Đổi cư dân
+每位住民每 3 個月評值修訂一次。填寫內容會自動儲存，送出後管理員即可看到。|Each resident is reviewed every 3 months. Your entries save automatically; admins see them after you submit.|Mỗi cư dân được đánh giá lại mỗi 3 tháng. Nội dung tự động lưu; quản trị viên thấy sau khi bạn gửi.
+＋ 新增服務計畫|＋ New care plan|＋ Kế hoạch mới
+你還沒有填寫任何服務計畫|No care plans yet|Chưa có kế hoạch nào
+按「新增服務計畫」開始。一份計畫包含第一部（個別化服務計畫十五項）、第二部（24 小時日常照顧執行表）、第三部（PDCA 季評值），可以先存草稿分次完成。|Tap "New care plan" to start. A plan has Part 1 (15 care items), Part 2 (24-hour care) and Part 3 (PDCA quarterly review). You can save a draft and finish later.|Nhấn "Kế hoạch mới" để bắt đầu. Kế hoạch gồm Phần 1 (15 mục), Phần 2 (chăm sóc 24 giờ) và Phần 3 (đánh giá quý PDCA). Có thể lưu nháp và hoàn thành sau.
+住民與計畫資料|Resident & plan|Cư dân & kế hoạch
+一、基本資訊|1. Basic information|1. Thông tin cơ bản
+二、服務目標|2. Care goals|2. Mục tiêu chăm sóc
+三、照護風險警示|3. Care risk alerts|3. Cảnh báo rủi ro
+四、意識及溝通評估|4. Consciousness & communication|4. Ý thức & giao tiếp
+五、移動及位移評估|5. Mobility & transfers|5. Di chuyển & chuyển tư thế
+六、營養及水分評估|6. Nutrition & fluids|6. Dinh dưỡng & nước
+七、排泄評估|7. Elimination|7. Bài tiết
+八、皮膚照護評估|8. Skin care|8. Chăm sóc da
+九、個人衛生清潔評估|9. Personal hygiene|9. Vệ sinh cá nhân
+十、日常作息及睡眠評估|10. Daily routine & sleep|10. Sinh hoạt & giấc ngủ
+十一、心靈及活動評估|11. Spiritual life & activities|11. Tinh thần & hoạt động
+十二、情緒及行為評估|12. Mood & behavior|12. Cảm xúc & hành vi
+十三、附加備註|13. Additional notes|13. Ghi chú thêm
+十四、特殊護理計畫|14. Special nursing plan|14. Kế hoạch điều dưỡng đặc biệt
+十五、跨專業團隊審查暨共同討論確認|15. Care team review & sign-off|15. Nhóm chăm sóc xem xét & xác nhận
+住民姓名 *|Resident name *|Tên cư dân *
+住民姓名|Resident name|Tên cư dân
+計畫類別|Plan type|Loại kế hoạch
+新進初評|New admission|Đánh giá ban đầu
+定期修訂|Regular review|Đánh giá định kỳ
+異動|Change|Thay đổi
+計畫期間|Plan period|Thời gian kế hoạch
+例：3個月|e.g. 3 months|VD: 3 tháng
+擬訂／修訂日期|Plan / revision date|Ngày lập / sửa
+下次評值日期|Next review date|Ngày đánh giá tiếp
+身高|Height|Chiều cao
+公分|cm|cm
+體重|Weight|Cân nặng
+公斤|kg|kg
+福利身份|Welfare status|Diện phúc lợi
+失能程度：巴氏量表|Disability: Barthel index|Mức khuyết tật: chỉ số Barthel
+分|pts|điểm
+CMS 等級|CMS level|Cấp CMS
+級|level|cấp
+疾病史|Medical history|Tiền sử bệnh
+例：高血壓、糖尿病、心臟病、腦中風、失智症、腎臟病|e.g. hypertension, diabetes, heart disease, stroke, dementia, kidney disease|VD: cao huyết áp, tiểu đường, tim, đột quỵ, sa sút trí tuệ, thận
+主要連絡人|Main contact|Người liên hệ chính
+聯絡電話|Phone|Điện thoại
+家庭狀況與支持系統|Family & support|Gia đình & hỗ trợ
+主要決策家屬、關係、居住地、經濟支持及探訪／聯繫頻率|Main decision-maker, relationship, residence, financial support, visit frequency|Người quyết định chính, quan hệ, nơi ở, hỗ trợ tài chính, tần suất thăm
+語音輸入|Voice input|Nhập bằng giọng nói
+個案、家屬、機構共同討論：阿公阿嬤會想怎麼過？|Resident, family and staff together: how would grandpa or grandma like to live?|Cư dân, gia đình và cơ sở cùng bàn: ông bà muốn sống thế nào?
+長者意願與家屬期待|Resident wishes & family expectations|Mong muốn của cụ & kỳ vọng gia đình
+整體照護目標（SMART）：於計畫期間內維持／改善|Overall goal (SMART): maintain / improve during the plan|Mục tiêu tổng (SMART): duy trì / cải thiện trong kỳ
+例：日常活動參與與營養狀態|e.g. activity participation and nutrition|VD: tham gia hoạt động và dinh dưỡng
+季評值指標：體重維持（下限）|Quarterly target: weight (min)|Chỉ tiêu quý: cân nặng (tối thiểu)
+體重維持（上限）|Weight (max)|Cân nặng (tối đa)
+其他季評值指標|Other quarterly targets|Chỉ tiêu quý khác
+異動／專業補強備註|Change / professional notes|Ghi chú thay đổi / chuyên môn
+全體照護人員必讀紅線：過敏、藥物反應、跌倒、慢性病、吞嚥與情緒行為風險|Red lines all staff must read: allergies, drug reactions, falls, chronic disease, swallowing and behavior risks|Lằn ranh đỏ mọi nhân viên phải đọc: dị ứng, phản ứng thuốc, té ngã, bệnh mãn tính, nuốt và hành vi
+高風險類別|High-risk categories|Nhóm nguy cơ cao
+跌倒|Falls|Té ngã
+壓傷|Pressure injury|Loét tì đè
+噎嗆／吞嚥困難|Choking / dysphagia|Sặc / khó nuốt
+走失／遊走|Wandering|Đi lạc
+情緒行為／自傷|Behavior / self-harm|Hành vi / tự hại
+血糖／血壓波動|Blood sugar / BP swings|Dao động đường huyết / huyết áp
+管路滑脫|Tube dislodgement|Tuột ống
+過敏／藥物反應|Allergy / drug reaction|Dị ứng / phản ứng thuốc
+風險說明與處置（一行一項：主要、次要、其他紅線）|Risks and actions (one per line: main, secondary, other)|Rủi ro & xử trí (mỗi dòng một mục: chính, phụ, khác)
+過敏史／藥物反應|Allergies / drug reactions|Dị ứng / phản ứng thuốc
+無|None|Không
+有|Yes|Có
+過敏說明|Allergy details|Chi tiết dị ứng
+SPMSQ & 身體評估|SPMSQ & physical assessment|SPMSQ & đánh giá thể chất
+照護目標|Care goal|Mục tiêu chăm sóc
+失智程度（SPMSQ）|Dementia level (SPMSQ)|Mức sa sút trí tuệ (SPMSQ)
+正常|Normal|Bình thường
+輕度|Mild|Nhẹ
+中度|Moderate|Trung bình
+重度|Severe|Nặng
+SPMSQ 錯題數|SPMSQ errors|Số câu sai SPMSQ
+題|items|câu
+SPMSQ 評估日|SPMSQ date|Ngày đánh giá SPMSQ
+意識|Consciousness|Ý thức
+清醒|Alert|Tỉnh táo
+嗜睡|Drowsy|Lơ mơ
+混亂|Confused|Lú lẫn
+視力|Vision|Thị lực
+良|Good|Tốt
+差|Poor|Kém
+聽力|Hearing|Thính lực
+說話|Speech|Nói
+有意願|Willing|Sẵn lòng
+國語|Mandarin|Tiếng Hoa
+台語|Taiwanese|Tiếng Đài
+客語|Hakka|Tiếng Khách Gia
+原住民語|Indigenous|Tiếng thổ dân
+其他|Other|Khác
+表達|Expression|Diễn đạt
+輔具|Aids|Dụng cụ hỗ trợ
+眼鏡|Glasses|Kính
+助聽器|Hearing aid|Máy trợ thính
+ADLs & IADLs & 大小肌肉控制評估|ADLs, IADLs & motor control|ADL, IADL & kiểm soát vận động
+活動型態|Mobility|Kiểu vận động
+獨立|Independent|Tự lập
+他人攙扶|Needs support|Cần dìu
+監督移動|Supervised|Có giám sát
+臥床|Bedbound|Nằm liệt giường
+助行器|Walker|Khung tập đi
+輪椅|Wheelchair|Xe lăn
+膝關節|Knee joint|Khớp gối
+攣縮|Contracture|Co rút
+右上肢肌力（0–5）|Right arm strength (0–5)|Sức cơ tay phải (0–5)
+左上肢肌力（0–5）|Left arm strength (0–5)|Sức cơ tay trái (0–5)
+右下肢肌力（0–5）|Right leg strength (0–5)|Sức cơ chân phải (0–5)
+左下肢肌力（0–5）|Left leg strength (0–5)|Sức cơ chân trái (0–5)
+移位輔助|Transfer help|Hỗ trợ chuyển tư thế
+部分協助|Partial help|Hỗ trợ một phần
+全面協助|Full help|Hỗ trợ hoàn toàn
+全面協助人力|Staff for full help|Nhân lực hỗ trợ
+單人|One person|Một người
+雙人／移位機|Two people / lift|Hai người / máy nâng
+上下床方向|Bed exit side|Bên lên xuống giường
+左側|Left|Bên trái
+右側|Right|Bên phải
+營養評估 & 飲食規劃通知單 & 住民營養（設定）計畫|Nutrition assessment & meal plan|Đánh giá dinh dưỡng & kế hoạch ăn
+口腔|Mouth|Khoang miệng
+異常|Abnormal|Bất thường
+咀嚼|Chewing|Nhai
+佳|Good|Tốt
+不佳|Poor|Kém
+吞嚥篩檢（EAT-10）|Swallow screen (EAT-10)|Sàng lọc nuốt (EAT-10)
+吞嚥篩檢結果|Swallow screen result|Kết quả sàng lọc nuốt
+嗆咳風險|Choking risk|Nguy cơ sặc
+進食量|Intake|Lượng ăn
+全|All|Hết
+速度|Speed|Tốc độ
+慢|Slow|Chậm
+飲食型態|Diet texture|Dạng thức ăn
+普食|Regular|Thường
+細碎|Minced|Băm nhỏ
+攪打|Pureed|Xay nhuyễn
+管灌|Tube feeding|Ăn qua ống
+頻率|Frequency|Tần suất
+餐/日|meals/day|bữa/ngày
+用餐工具|Eating tools|Dụng cụ ăn
+易握餐具|Easy-grip utensils|Muỗng nĩa dễ cầm
+圍巾|Bib|Yếm
+餐桌板|Tray table|Bàn ăn
+特殊飲食|Special diet|Chế độ ăn đặc biệt
+糖尿病|Diabetic|Tiểu đường
+低鈉|Low sodium|Ít muối
+低普林|Low purine|Ít purin
+腎臟|Renal|Thận
+一日目標熱量|Daily calories|Năng lượng mỗi ngày
+大卡|kcal|kcal
+喝水習慣|Drinking habit|Thói quen uống nước
+主動|On own|Tự uống
+提醒餵食|Needs prompting|Cần nhắc
+喝水工具|Drinking tools|Dụng cụ uống
+杯子|Cup|Cốc
+吸管|Straw|Ống hút
+斜口杯|Cut-out cup|Cốc miệng nghiêng
+一日目標總量|Daily target|Tổng lượng mỗi ngày
+增稠劑|Thickener|Chất làm đặc
+身體評估及排泄照護計畫|Physical assessment & continence plan|Đánh giá thể chất & kế hoạch bài tiết
+排尿|Urination|Tiểu tiện
+導尿管|Catheter|Ống thông tiểu
+尿布|Diaper|Tã
+夜間|Night|Ban đêm
+全日|All day|Cả ngày
+如廁協助|Toilet help|Hỗ trợ đi vệ sinh
+定時如廁|Scheduled toileting|Đi vệ sinh theo giờ
+尿布更換|Diaper change|Thay tã
+排便頻率：每幾天|Bowel: every N days|Đại tiện: mỗi N ngày
+天|days|ngày
+排便頻率：幾次|Bowel: times|Đại tiện: số lần
+次|times|lần
+性狀|Consistency|Tính chất
+便秘|Constipation|Táo bón
+腹瀉|Diarrhea|Tiêu chảy
+輔助|Aid|Hỗ trợ
+自然|Natural|Tự nhiên
+腹部按摩|Abdominal massage|Xoa bụng
+軟便劑／塞劑|Laxative / suppository|Thuốc nhuận tràng / thuốc đặt
+壓力性損傷危險評估 & 傷口紀錄|Pressure injury risk & wound record|Nguy cơ loét tì đè & ghi chép vết thương
+壓瘡風險|Pressure sore risk|Nguy cơ loét
+低風險|Low risk|Nguy cơ thấp
+中風險|Medium risk|Nguy cơ trung bình
+高風險|High risk|Nguy cơ cao
+Braden Scale 評分|Braden score|Điểm Braden
+Braden 評估日|Braden date|Ngày đánh giá Braden
+氣墊床|Air mattress|Nệm hơi
+減壓坐墊|Pressure cushion|Đệm giảm áp
+減壓處置|Pressure relief|Giảm áp
+床上翻身|Turning in bed|Trở mình trên giường
+椅上減壓|Seat relief|Giảm áp trên ghế
+床上翻身（每幾小時）|Turn in bed (every N hours)|Trở mình (mỗi N giờ)
+小時|hours|giờ
+椅上減壓（每幾分鐘一次）|Seat relief (every N minutes)|Giảm áp trên ghế (mỗi N phút)
+分鐘|minutes|phút
+皮膚狀況|Skin|Tình trạng da
+完整|Intact|Nguyên vẹn
+乾燥|Dry|Khô
+易尿布疹|Prone to diaper rash|Dễ hăm tã
+傷口|Wound|Vết thương
+傷口部位|Wound site|Vị trí vết thương
+輔助品|Products|Sản phẩm
+潤膚乳|Moisturizer|Kem dưỡng ẩm
+隔離防護乳膏|Barrier cream|Kem bảo vệ da
+潤膚乳（每日幾次）|Moisturizer (times/day)|Kem dưỡng (lần/ngày)
+次/日|times/day|lần/ngày
+日常生活清潔與尊嚴維護|Hygiene & dignity|Vệ sinh & phẩm giá
+洗澡模式|Bathing help|Mức hỗ trợ tắm
+部分|Partial|Một phần
+洗澡方式|Bathing method|Cách tắm
+淋浴|Shower|Tắm vòi sen
+坐式淋浴|Seated shower|Tắm ngồi
+床上擦澡|Bed bath|Lau người trên giường
+洗澡頻率|Bathing frequency|Tần suất tắm
+例：一天一次|e.g. once a day|VD: mỗi ngày một lần
+用品|Products|Đồ dùng
+沐浴乳|Body wash|Sữa tắm
+乳液|Lotion|Kem dưỡng
+穿脫衣物：模式|Dressing|Mặc cởi đồ
+著裝要求|Clothing needs|Yêu cầu trang phục
+透氣|Breathable|Thoáng khí
+寬鬆|Loose|Rộng rãi
+保暖|Warm|Giữ ấm
+易穿脫|Easy on/off|Dễ mặc cởi
+頭髮|Hair|Tóc
+自理|Self-care|Tự làm
+協助|Help|Hỗ trợ
+指甲／足部護理|Nails / foot care|Móng / chăm sóc chân
+牙齒／假牙|Teeth / dentures|Răng / răng giả
+生活節律與夜間安全維護|Daily rhythm & night safety|Nhịp sinh hoạt & an toàn ban đêm
+起床|Wake up|Thức dậy
+午休|Nap|Nghỉ trưa
+例：12:00～14:00|e.g. 12:00–14:00|VD: 12:00–14:00
+就寢|Bedtime|Đi ngủ
+寢具偏好|Bedding|Đồ ngủ ưa thích
+枕頭|Pillow|Gối
+棉被厚度|Blanket thickness|Độ dày chăn
+助眠|Sleep aid|Hỗ trợ ngủ
+藥物|Medication|Thuốc
+床欄保護|Bed rails|Thanh chắn giường
+單側|One side|Một bên
+雙側|Both sides|Hai bên
+夜間型態|Night pattern|Giấc ngủ đêm
+良好|Good|Tốt
+難入睡|Trouble falling asleep|Khó ngủ
+頻醒|Wakes often|Hay thức giấc
+夜遊|Night wandering|Đi lang thang đêm
+夜間巡查（每幾小時）|Night rounds (every N hours)|Tuần tra đêm (mỗi N giờ)
+其他偏好|Other preferences|Sở thích khác
+社會功能評估 & 個別化活動評估|Social function & activity assessment|Chức năng xã hội & hoạt động
+參與意願|Willingness|Mức sẵn lòng
+被動|Passive|Thụ động
+抗拒|Refuses|Từ chối
+家屬探訪／聯繫頻率|Family visits / contact|Gia đình thăm / liên lạc
+宗教信仰／習俗|Religion / customs|Tôn giáo / phong tục
+愛好興趣|Hobbies|Sở thích
+過往職涯／專長|Past work / skills|Nghề cũ / sở trường
+參與類別|Activity types|Loại hoạt động
+體能|Physical|Thể chất
+認知|Cognitive|Nhận thức
+手作|Crafts|Thủ công
+懷舊|Reminiscence|Hoài niệm
+人際|Social|Giao tiếp
+量表評估日|Assessment date|Ngày đánh giá
+行為評估|Behavior assessment|Đánh giá hành vi
+情緒|Mood|Cảm xúc
+哭泣|Crying|Khóc
+低落|Low mood|Buồn bã
+易怒|Irritable|Dễ cáu
+言語|Verbal|Lời nói
+喊叫|Shouting|La hét
+謾罵|Swearing|Chửi mắng
+身體|Physical|Cơ thể
+躁動|Agitation|Kích động
+游走|Wandering|Đi lang thang
+抗拒照護|Resists care|Từ chối chăm sóc
+安撫策略|Calming strategies|Cách xoa dịu
+人員陪伴安撫|Staff comfort|Nhân viên ở bên xoa dịu
+外出散步|Walk outside|Đi dạo
+音樂／宗教|Music / religion|Âm nhạc / tôn giáo
+家屬視訊|Family video call|Gọi video gia đình
+活動轉移|Distraction|Chuyển hướng hoạt động
+目標：異常行為頻率較基線降低|Goal: fewer behavior episodes than baseline|Mục tiêu: giảm hành vi bất thường so với ban đầu
+特殊需求、約束確認、疼痛、熱敷／輔助治療、心律調節器等|Special needs, restraints, pain, heat therapy, pacemaker, etc.|Nhu cầu đặc biệt, ràng buộc, đau, chườm nóng, máy tạo nhịp, v.v.
+特殊事項|Special matters|Vấn đề đặc biệt
+無特殊事項|None|Không có
+說明|Details|Mô tả
+評估備註|Assessment notes|Ghi chú đánh giá
+高風險與專案追蹤項目|High-risk & tracked items|Mục nguy cơ cao & theo dõi
+啟用之特殊護理計畫類別|Special nursing plans in use|Kế hoạch điều dưỡng đặc biệt
+藥物治療|Medication|Điều trị thuốc
+疼痛管理|Pain|Kiểm soát đau
+管路護理|Tube care|Chăm sóc ống
+復健療法|Rehab|Phục hồi chức năng
+約束管理|Restraints|Quản lý ràng buộc
+傷口護理|Wound care|Chăm sóc vết thương
+洗腎治療|Dialysis|Lọc thận
+緩和安寧|Palliative care|Chăm sóc giảm nhẹ
+其它|Other|Khác
+藥物治療說明|Medication details|Chi tiết thuốc
+例：高血壓／糖尿病|e.g. hypertension / diabetes|VD: cao huyết áp / tiểu đường
+其它類別說明|Other details|Chi tiết khác
+護理問題計畫明細|Nursing problems|Vấn đề điều dưỡng
+護理問題|Nursing problem|Vấn đề điều dưỡng
+1. 觀察與追蹤項目|1. What to observe|1. Mục theo dõi
+2. 具體介入措施與頻率|2. Actions and frequency|2. Biện pháp & tần suất
+3. 異常回報標準|3. When to report|3. Tiêu chuẩn báo cáo
+預計期間|Expected period|Thời gian dự kiến
+完成／評值日|Review date|Ngày đánh giá
+評值結果|Result|Kết quả
+達成|Met|Đạt
+部分達成|Partly met|Đạt một phần
+未達成（修訂）|Not met (revise)|Chưa đạt (sửa)
+數據佐證|Evidence|Dữ liệu chứng minh
+刪除此問題|Delete problem|Xóa vấn đề
+＋ 新增護理問題|＋ Add problem|＋ Thêm vấn đề
+輸入姓名代表確認；正式紙本可列印後親簽|Typing a name confirms; sign the printed copy for the official record|Nhập tên để xác nhận; ký tay trên bản in chính thức
+機構主管／主任|Director|Giám đốc
+日期|Date|Ngày
+主責護理師|Lead nurse|Điều dưỡng phụ trách
+社工師／社工員|Social worker|Nhân viên xã hội
+主責照服員|Lead caregiver|Hộ lý phụ trách
+營養師／復健治療師|Dietitian / therapist|Chuyên viên dinh dưỡng / trị liệu
+住民或主要家屬|Resident or family|Cư dân hoặc gia đình
+關係|Relationship|Quan hệ
+填寫內容會自動儲存成草稿，填完按「送出」。|Entries save as a draft automatically. Tap "Submit" when done.|Nội dung tự lưu nháp. Nhấn "Gửi" khi xong.
+返回|Back|Quay lại
+送出|Submit|Gửi
+點選或輸入姓名|Tap or type a name|Chọn hoặc nhập tên
+第二部｜三大紅線|Part 2 · Three red lines|Phần 2 · Ba lằn ranh đỏ
+第二部｜各時段執行標準|Part 2 · Care by time of day|Phần 2 · Chăm sóc theo khung giờ
+第二部　24 小時日常照顧執行表|Part 2  24-Hour Daily Care|Phần 2  Chăm sóc hằng ngày 24 giờ
+24 小時日常照顧執行表置頂紅框：可按「從服務計畫帶入」自動填好|Red box at the top of the 24-hour sheet. Tap "Fill from care plan" to fill it automatically.|Khung đỏ đầu bảng 24 giờ. Nhấn "Lấy từ kế hoạch" để tự điền.
+從服務計畫帶入（只補空白）|Fill from care plan (blanks only)|Lấy từ kế hoạch (chỉ ô trống)
+【安全】高風險|[Safety] High risks|[An toàn] Nguy cơ cao
+走失|Wandering|Đi lạc
+過敏|Allergy|Dị ứng
+過敏（說明）|Allergy (details)|Dị ứng (chi tiết)
+【安全】移位方式|[Safety] Transfer|[An toàn] Chuyển tư thế
+雙人|Two people|Hai người
+上下床側|Bed side|Bên giường
+【安全】慢性病監測|[Safety] Chronic monitoring|[An toàn] Theo dõi bệnh mãn tính
+血壓|Blood pressure|Huyết áp
+血糖|Blood sugar|Đường huyết
+【進食】餐食型態|[Eating] Diet texture|[Ăn uống] Dạng thức ăn
+普|Regular|Thường
+【進食】輔具|[Eating] Aids|[Ăn uống] Dụng cụ
+目標量|Target amount|Lượng mục tiêu
+例：3/4|e.g. 3/4|VD: 3/4
+熱量|Calories|Năng lượng
+【飲水】飲水目標|[Fluids] Daily target|[Uống nước] Mục tiêu
+嗆咳|Choking|Sặc
+防嗆咳|Prevent choking|Phòng sặc
+【溝通】認知／失智|[Communication] Cognition / dementia|[Giao tiếp] Nhận thức / sa sút trí tuệ
+熟悉語言|Familiar language|Ngôn ngữ quen
+視聽輔具|Vision / hearing aids|Dụng cụ nghe nhìn
+【情緒】情緒行為紅線與首選安撫方式|[Mood] Behavior red lines & best calming approach|[Cảm xúc] Lằn ranh hành vi & cách xoa dịu ưu tiên
+具體執行標準與輔具使用（觀察重點與 Red Flag 依範本印出）|Specific care standards and aids (observation points and red flags are printed from the template)|Tiêu chuẩn chăm sóc & dụng cụ (điểm theo dõi và cờ đỏ in theo mẫu)
+05:00–07:00 起床時間|05:00–07:00 Wake-up time|05:00–07:00 Giờ thức dậy
+移位方式／輔具|Transfer / aids|Chuyển tư thế / dụng cụ
+如廁／尿布更換與會陰清潔；洗臉、刷牙／假牙清潔與更衣規範|Toileting / diaper change and perineal care; face, teeth / dentures and dressing|Vệ sinh / thay tã và vùng kín; rửa mặt, đánh răng / răng giả và thay đồ
+07:00–08:30 餐食質地與輔具|07:00–08:30 Food texture & aids|07:00–08:30 Dạng thức ăn & dụng cụ
+進食目標量|Eating target|Lượng ăn mục tiêu
+餐後補水工具與目標量|Drinking tool & amount after meals|Dụng cụ & lượng nước sau bữa
+08:30–11:00 沐浴方式／頻率|08:30–11:00 Bathing method / frequency|08:30–11:00 Cách tắm / tần suất
+皮膚保養品|Skin products|Sản phẩm dưỡng da
+宗教／懷舊／家屬探訪支援|Religion / reminiscence / family visits|Tôn giáo / hoài niệm / gia đình thăm
+11:00–14:00 午休開始|11:00–14:00 Nap starts|11:00–14:00 Bắt đầu nghỉ trưa
+午休結束|Nap ends|Kết thúc nghỉ trưa
+床具／減壓／床欄設定|Bed / pressure relief / rails|Giường / giảm áp / thanh chắn
+14:00–17:00 椅上減壓／翻身頻率（每幾分鐘）|14:00–17:00 Seat relief / turning (every N minutes)|14:00–17:00 Giảm áp / trở mình (mỗi N phút)
+復能訓練（設備／肌力）與個別化活動|Rehab training & personal activities|Tập phục hồi & hoạt động cá nhân
+17:00–18:30 就寢時間|17:00–18:30 Bedtime|17:00–18:30 Giờ đi ngủ
+夜間尿布、皮膚防護與床欄保護設定|Night diaper, skin protection & bed rails|Tã đêm, bảo vệ da & thanh chắn giường
+18:30–05:00 夜間巡查（每幾小時）|18:30–05:00 Night rounds (every N hours)|18:30–05:00 Tuần tra đêm (mỗi N giờ)
+夜間醒來安撫原則|Calming when waking at night|Cách xoa dịu khi thức giấc đêm
+填寫內容會自動儲存。|Entries save automatically.|Nội dung tự động lưu.
+儲存|Save|Lưu
+第三部｜3 個月 PDCA 季評值彙整|Part 3 · 3-month PDCA review|Phần 3 · Đánh giá PDCA 3 tháng
+第三部　PDCA 季評值彙整|Part 3  PDCA Quarterly Review|Phần 3  Đánh giá quý PDCA
+跨專業會議使用；達標率由近 3 個月表A／表B 自動計算|For team meetings. Rates are calculated from the last 3 months of Forms A and B.|Dùng cho họp nhóm. Tỷ lệ đạt tính từ Mẫu A / B trong 3 tháng gần nhất.
+從表A／表B 計算|Calculate from Forms A / B|Tính từ Mẫu A / B
+進食達標率|Eating target met|Tỷ lệ đạt ăn
+飲水達標率|Fluid target met|Tỷ lệ đạt uống
+體重（季初）|Weight (start)|Cân nặng (đầu quý)
+體重（季末）|Weight (end)|Cân nặng (cuối quý)
+週平均異常行為（季初）|Behaviors per week (start)|Hành vi/tuần (đầu quý)
+週平均異常行為（季末）|Behaviors per week (end)|Hành vi/tuần (cuối quý)
+跌倒／壓傷事件|Falls / pressure injuries|Té ngã / loét tì đè
+件|cases|ca
+下季方向|Next quarter|Hướng quý tới
+維持|Keep|Duy trì
+修訂目標|Revise goals|Sửa mục tiêu
+醫師評估|Doctor review|Bác sĩ đánh giá
+【表 A】每週日常照護核心指標快速檢核|[Form A] Weekly core care checklist|[Mẫu A] Kiểm tra chỉ số chăm sóc hằng tuần
+每位住民每週一張，週一到週日逐日檢核：達標打 ✓，異常打 ✕ 並註記異常說明與交班處置。|One sheet per resident per week. Check each day Mon–Sun: ✓ if met, ✕ if not, and note what happened and the handover action.|Mỗi cư dân một tờ mỗi tuần. Kiểm tra từ thứ Hai đến Chủ nhật: đạt đánh ✓, bất thường đánh ✕ và ghi chú cách xử lý khi giao ca.
+＋ 新增本週檢核表|＋ New week|＋ Thêm tuần này
+紀錄週期|Week|Tuần ghi chép
+住民|Resident|Cư dân
+異常說明|Notes|Ghi chú bất thường
+編輯|Edit|Sửa
+達標打 ✓；異常打 ✕ 並註記於異常說明與交班本|✓ if met; ✕ if not, and note it for handover|Đạt đánh ✓; bất thường đánh ✕ và ghi vào sổ giao ca
+紀錄週期（選擇該週任一天）|Week (pick any day in it)|Tuần (chọn một ngày bất kỳ)
+點一下格子：空白 → ✓ → ✕ → 空白|Tap a box: blank → ✓ → ✕ → blank|Chạm ô: trống → ✓ → ✕ → trống
+項目文字可直接修改，下次會沿用|You can edit item names; they are kept for next time|Có thể sửa tên mục; lần sau giữ nguyên
+核心檢核項目|Core items|Mục kiểm tra
+週一|Mon|T2
+週二|Tue|T3
+週三|Wed|T4
+週四|Thu|T5
+週五|Fri|T6
+週六|Sat|T7
+週日|Sun|CN
+異常說明與交班處置|Notes & handover|Ghi chú & giao ca
+＋ 新增項目|＋ Add item|＋ Thêm mục
+刪除最後一項|Remove last item|Xóa mục cuối
+本週已有紀錄，已為你開啟。|This week already has a record, so it was opened.|Tuần này đã có bản ghi, đã mở cho bạn.
+刪除|Delete|Xóa
+【表 B】情緒支持及行為照護追蹤小卡|[Form B] Mood & behavior tracking card|[Mẫu B] Thẻ theo dõi cảm xúc & hành vi
+凡出現不斷哭泣或躁動不安即記錄一筆。|Record each episode of persistent crying or agitation.|Ghi lại mỗi khi khóc liên tục hoặc kích động.
+＋ 新增一筆紀錄|＋ New record|＋ Thêm bản ghi
+日期／時段|Date / time|Ngày / giờ
+情緒行為表現|Behavior|Biểu hiện hành vi
+持續時間|Duration|Thời gian kéo dài
+安撫後反應|After calming|Phản ứng sau xoa dịu
+是否回報|Reported|Đã báo cáo
+凡出現不斷哭泣或躁動不安即記錄|Record persistent crying or agitation|Ghi lại khi khóc liên tục hoặc kích động
+日期 *|Date *|Ngày *
+時段|Time|Giờ
+1. 情緒行為表現|1. Behavior|1. Biểu hiện hành vi
+其他表現說明|Other behavior|Biểu hiện khác
+2. 持續時間|2. Duration|2. Thời gian kéo dài
+3. 可能誘發因素|3. Possible triggers|3. Nguyên nhân có thể
+生理不適|Physical discomfort|Khó chịu cơ thể
+想家|Homesick|Nhớ nhà
+吵雜|Noise|Ồn ào
+日落|Sundowning|Hội chứng hoàng hôn
+誘發因素補充說明|Trigger details|Chi tiết nguyên nhân
+4. 採行安撫措施|4. Calming actions|4. Biện pháp xoa dịu
+陪伴|Company|Ở bên
+音樂宗教|Music / religion|Âm nhạc / tôn giáo
+活動|Activity|Hoạt động
+安撫措施補充說明|Calming details|Chi tiết xoa dịu
+5. 安撫後反應|5. After calming|5. Phản ứng sau xoa dịu
+緩解|Settled|Dịu lại
+持續|Continued|Vẫn tiếp diễn
+6. 是否回報護理師／醫師|6. Reported to nurse / doctor|6. Báo điều dưỡng / bác sĩ
+否|No|Không
+是|Yes|Có
+回報對象|Reported to|Báo cho
+7. 紀錄人員|7. Recorded by|7. Người ghi
+例：約 10 分|e.g. about 10 min|VD: khoảng 10 phút
+例：表示想回家|e.g. said they want to go home|VD: nói muốn về nhà
+例：台語陪伴安撫＋輪椅推至中庭散步|e.g. comforted in Taiwanese + wheelchair walk in the courtyard|VD: an ủi bằng tiếng Đài + đẩy xe lăn ra sân
+例：護理師|e.g. nurse|VD: điều dưỡng
+管理總覽|Overview|Tổng quan
+每日紀錄總覽|Daily records|Ghi chép hằng ngày
+住民名冊|Roster|Danh sách cư dân
+份服務計畫|care plans|kế hoạch
+份草稿未送出|drafts not submitted|bản nháp chưa gửi
+份 30 天內需評值或已逾期|due within 30 days or overdue|đến hạn trong 30 ngày hoặc quá hạn
+全部 Word（ZIP）|All Word (ZIP)|Tất cả Word (ZIP)
+住民填寫狀態|Resident status|Trạng thái cư dân
+依名冊，每位住民的服務計畫|Care plan status for each resident on the roster|Kế hoạch của từng cư dân theo danh sách
+點上面的分類可以看名單。|Tap a category above to see the list.|Chạm vào nhóm ở trên để xem danh sách.
+還沒有人填寫服務計畫|No care plans yet|Chưa có kế hoạch nào
+最近修改紀錄|Recent changes|Thay đổi gần đây
+時間|Time|Thời gian
+修改人|Changed by|Người sửa
+表單|Form|Biểu mẫu
+動作|Action|Thao tác
+內容|Details|Nội dung
+表B 情緒行為|Form B Behavior|Mẫu B Hành vi
+新增|Added|Thêm
+表A 每週檢核|Form A Weekly|Mẫu A Hằng tuần
+搜尋姓名、床號、編號或填表人|Search name, bed, number or staff|Tìm tên, giường, mã hoặc người điền
+搜尋|Search|Tìm
+篩選填寫狀態|Filter by status|Lọc trạng thái
+起|From|Từ
+迄|To|Đến
+匯出 Excel|Export Excel|Xuất Excel
+位住民有紀錄|residents with records|cư dân có ghi chép
+張表A 檢核表|Form A sheets|tờ Mẫu A
+筆表B 情緒行為紀錄|Form B records|bản ghi Mẫu B
+筆安撫後仍持續|still continuing after calming|vẫn tiếp diễn sau xoa dịu
+表A 每週核心指標|Form A Weekly core checks|Mẫu A Chỉ số hằng tuần
+異常項目與說明|Issues & notes|Mục bất thường & ghi chú
+填表人|Filled by|Người điền
+表B 情緒行為追蹤|Form B Behavior tracking|Mẫu B Theo dõi hành vi
+可能誘發因素|Possible triggers|Nguyên nhân có thể
+採行安撫措施|Calming actions|Biện pháp xoa dịu
+紀錄人員|Recorded by|Người ghi
+只有你（此頁擁有者）看得到這個總覽。其他人只看得到自己填的紀錄。|Only you (the page owner) can see this overview. Others see only their own records.|Chỉ bạn (chủ trang) thấy tổng quan này. Người khác chỉ thấy bản ghi của mình.
+只有管理員（你和被你共用資料試算表的帳號）看得到這個總覽。填表的人只看得到所選住民的表單。|Only admins (you and accounts you shared the sheet with) can see this overview. Staff see only the selected resident's forms.|Chỉ quản trị viên (bạn và tài khoản được chia sẻ bảng tính) thấy tổng quan này. Người điền chỉ thấy biểu mẫu của cư dân đã chọn.
+把填表網址給填表的人，他們送出後會出現在這裡。你也可以到「第一部 服務計畫」自己先填一份。|Share the form link with staff. Their submissions appear here. You can also fill one yourself under "Part 1 Care Plan".|Gửi đường dẫn biểu mẫu cho nhân viên. Bài gửi sẽ hiện ở đây. Bạn cũng có thể tự điền ở "Phần 1 Kế hoạch".
+姓名、床號或填表人|Name, bed or staff|Tên, giường hoặc người điền
+每位住民最新一份服務計畫的第二部，點一列可檢視完整內容，按「加入新資料」可直接補充或更新。|Part 2 of each resident's latest care plan. Tap a row to view it, or "Add new data" to update it.|Phần 2 trong kế hoạch mới nhất của từng cư dân. Chạm một dòng để xem, hoặc "Thêm dữ liệu mới" để cập nhật.
+每位住民最新一份服務計畫的第三部，點一列可檢視完整內容，按「加入新資料」可直接補充或更新。|Part 3 of each resident's latest care plan. Tap a row to view it, or "Add new data" to update it.|Phần 3 trong kế hoạch mới nhất của từng cư dân. Chạm một dòng để xem, hoặc "Thêm dữ liệu mới" để cập nhật.
+加入新資料|Add new data|Thêm dữ liệu mới
+狀態|Status|Trạng thái
+移位|Transfer|Chuyển tư thế
+餐食|Diet|Bữa ăn
+飲水目標|Fluid target|Mục tiêu uống
+慢性病監測|Chronic monitoring|Theo dõi bệnh mãn tính
+最後更新|Last updated|Cập nhật lần cuối
+沒有服務計畫|No care plan|Chưa có kế hoạch
+填寫|Fill in|Điền
+進食達標|Eating met|Đạt ăn
+飲水達標|Fluids met|Đạt uống
+異常行為／週|Behaviors / week|Hành vi / tuần
+跌倒／壓傷|Falls / pressure|Té ngã / loét
+填表通行碼|Form passcode|Mã truy cập biểu mẫu
+全機構共用一組。設定後，填表網址要先輸入通行碼才看得到住民資料（每台裝置記住 30 天）。留空儲存＝不需要通行碼。更換後，所有裝置要重新輸入。|One code for the whole facility. Once set, the form link asks for it before showing resident data (remembered 30 days per device). Save it empty for no passcode. After a change, every device must enter it again.|Một mã cho cả cơ sở. Khi đặt, đường dẫn biểu mẫu sẽ hỏi mã trước khi hiện dữ liệu cư dân (nhớ 30 ngày mỗi thiết bị). Để trống = không cần mã. Đổi mã thì mọi thiết bị phải nhập lại.
+儲存通行碼|Save passcode|Lưu mã
+目前未設定（任何拿到網址的人都能看到住民資料）|Not set (anyone with the link can see resident data)|Chưa đặt (ai có đường dẫn đều xem được dữ liệu cư dân)
+目前名冊共|Roster has|Danh sách hiện có
+位住民。填表的人會從這份名單選名字。|residents. Staff pick names from this list.|cư dân. Người điền chọn tên từ danh sách này.
+上傳住民 Excel|Upload resident Excel|Tải lên Excel cư dân
+下載空白範本|Download blank template|Tải mẫu trống
+姓名|Name|Họ tên
+來源|Source|Nguồn
+編號|No.|Mã
+年齡|Age|Tuổi
+擬訂日期|Plan date|Ngày lập
+下次評值|Next review|Đánh giá tiếp
+檢視|View|Xem
+草稿|Draft|Nháp
+高風險|High risks|Nguy cơ cao
+體重|Weight|Cân nặng
+Excel 第一列放欄位名稱：姓名（必填）、床號、住民編號、性別、出生日期、宗教、主要語言。也可以直接上傳凱琳系統匯出的住民資料（.xls），會自動對應欄位。上傳會整份取代名冊，已填的表單依住民編號或姓名＋床號接回。|Put column names in the first Excel row: name (required), bed, resident no., sex, date of birth, religion, main language. You can also upload the 凱琳 export (.xls) directly. Uploading replaces the whole roster; existing forms reconnect by resident no. or name + bed.|Dòng đầu Excel ghi tên cột: họ tên (bắt buộc), giường, mã cư dân, giới tính, ngày sinh, tôn giáo, ngôn ngữ chính. Có thể tải trực tiếp file xuất từ 凱琳 (.xls). Tải lên sẽ thay toàn bộ danh sách; biểu mẫu cũ nối lại theo mã cư dân hoặc tên + giường.
+例如 sfb2026（4 個字以上）|e.g. sfb2026 (4+ characters)|VD: sfb2026 (từ 4 ký tự)`;
+const I18N_RE=[
+ [/^已填 (\d+)／(\d+) 項$/,["Filled $1/$2","Đã điền $1/$2"]],
+ [/^已完成 (\d+)／(\d+) 項$/,["Done $1/$2","Xong $1/$2"]],
+ [/^(還沒填|草稿中|已送出|填寫中|已填完|已填) (\d+)$/,null],
+ [/^匯出 Excel（(\d+) 份）$/,["Export Excel ($1 plans)","Xuất Excel ($1 kế hoạch)"]],
+ [/^匯出 Excel（(\d+) 位）$/,["Export Excel ($1 residents)","Xuất Excel ($1 cư dân)"]],
+ [/^補齊基本資料（缺 (\d+) 項）$/,["Complete basic info ($1 missing)","Bổ sung thông tin ($1 mục thiếu)"]],
+ [/^填表人：(.*)$/,["Staff: $1","Người điền: $1"]],
+ [/^已從住民基本資料預填 (\d+) 個欄位，請逐項確認，有變動直接修改。$/,["Prefilled $1 fields from resident data. Please check each one and change anything that is different.","Đã điền sẵn $1 ô từ dữ liệu cư dân. Vui lòng kiểm tra từng mục và sửa nếu khác."]],
+ [/^位住民（(\d+) 位還沒有計畫）$/,["residents ($1 without a plan)","cư dân ($1 chưa có kế hoạch)"]],
+ [/^個 ✕ 異常（共 (\d+) 格已檢核）$/,["✕ issues ($1 boxes checked)","✕ bất thường ($1 ô đã kiểm)"]],
+ [/^（最新 (\d+) 筆，完整紀錄在試算表「修改紀錄」工作表）$/,["(latest $1; the full log is in the 修改紀錄 sheet)","($1 mới nhất; nhật ký đầy đủ ở trang 修改紀錄)"]],
+ [/^檢核項目 (\d+)$/,["Item $1","Mục $1"]],
+ [/^床號 (.*)$/,["Bed $1","Giường $1"]],
+ [/^取消，回到 (.*)$/,["Cancel, back to $1","Hủy, quay lại $1"]],
+ [/^週 (\d{4}-\d\d-\d\d)$/,["Week of $1","Tuần $1"]],
+ [/^(.*)（床號 (.*)）$/,["$1 (bed $2)","$1 (giường $2)"]],
+ [/^住民：(.*)（床號 (.*)）　｜　對應服務計畫：(\S*)　資料存在這份服務計畫裡，Word 匯出時三部合在同一份。$/,["Resident: $1 (bed $2) · Care plan: $3. Saved in this plan; Word export puts all three parts in one file.","Cư dân: $1 (giường $2) · Kế hoạch: $3. Lưu trong kế hoạch này; xuất Word gộp cả ba phần."]]];
+const I18N={map:null,lang:"zh",
+ init(){if(this.map)return;this.map=new Map();I18N_T.split("\n").forEach(l=>{const p=l.split("|");if(p.length===3)this.map.set(p[0],[p[1],p[2]])})},
+ tr(s){const i=this.lang==="en"?0:1,t=s.trim();if(!t||!/[㐀-鿿]/.test(t))return null;const m=this.map.get(t);if(m&&m[i])return s.replace(t,m[i]);
+  for(const [re,o] of I18N_RE){const r=t.match(re);if(!r)continue;if(!o){const w=this.map.get(r[1]);return w?s.replace(t,w[i]+" "+r[2]):null}return s.replace(t,t.replace(re,o[i]))}return null},
+ node(n){if(n.nodeType===3){this.text(n);return}if(n.nodeType!==1)return;const w=document.createTreeWalker(n,5);let x=n;do{if(x.nodeType===3)this.text(x);else for(const a of["placeholder","aria-label","title"])if(x.hasAttribute(a))this.attr(x,a)}while(x=w.nextNode())},
+ text(n){const p=n.parentElement;if(!p||p.closest("script,style,textarea,[data-phrase],[data-noi18n]"))return;if(n.__zh!=null&&n.nodeValue!==n.__t)n.__zh=null;const src=n.__zh??n.nodeValue;
+  if(this.lang==="zh"){if(n.__zh!=null){n.__zh=null;n.nodeValue=src}return}const t=this.tr(src);if(t!=null&&t!==n.nodeValue){n.__zh=src;n.__t=t;n.nodeValue=t}},
+ attr(n,a){const k="__zh_"+a,cur=n.getAttribute(a);if(n[k]!=null&&cur!==n[k+"t"])n[k]=null;const src=n[k]??cur;if(this.lang==="zh"){if(n[k]!=null){n.setAttribute(a,src);n[k]=null}return}const t=this.tr(src);if(t!=null&&t!==cur){n[k]=src;n[k+"t"]=t;n.setAttribute(a,t)}},
+ busy:false,
+ run(nodes){if(this.busy)return;this.busy=true;try{nodes.forEach(n=>this.node(n))}finally{this.busy=false}},
+ set(lang){this.init();this.lang=lang;document.documentElement.lang={zh:"zh-Hant",en:"en",vi:"vi"}[lang]||"zh-Hant";if(document.body)this.run([document.body])},
+ start(){new MutationObserver(ms=>{if(this.lang==="zh"&&!ms.some(m=>m.target.__zh!=null))return;const s=new Set();ms.forEach(m=>{if(m.type==="characterData")s.add(m.target);else if(m.type==="attributes")s.add(m.target);else m.addedNodes.forEach(x=>s.add(x))});this.run([...s])}).observe(document.body,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:["placeholder","aria-label","title"]})}};
+
 // ---------- 顯示設定（外觀、字體大小，記在這台裝置）、回到頂端 ----------
 const PREF={get(k,d){try{return localStorage.getItem("pref:"+k)||d}catch(e){return d}},set(k,v){try{localStorage.setItem("pref:"+k,v)}catch(e){}}};
 function applyPrefs(){
  const th=PREF.get("theme","system"),sz=PREF.get("size","1"),root=document.documentElement;
  if(th==="system")root.removeAttribute("data-theme");else root.setAttribute("data-theme",th);
  document.body&&(document.body.style.zoom=sz==="1"?"":sz);
- document.querySelectorAll(".seg[data-pref]").forEach(g=>{const cur=g.dataset.pref==="theme"?th:sz;g.querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.v===cur)))});
+ document.querySelectorAll(".seg[data-pref]").forEach(g=>{const cur=g.dataset.pref==="theme"?th:g.dataset.pref==="lang"?PREF.get("lang","zh"):sz;g.querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.v===cur)))});
 }
 applyPrefs();document.addEventListener("DOMContentLoaded",applyPrefs);
+{const go=()=>{I18N.start();I18N.set(PREF.get("lang","zh"))};document.readyState==="loading"?document.addEventListener("DOMContentLoaded",go):go()}
 document.addEventListener("click",e=>{
- const b=e.target.closest(".seg[data-pref] button");if(b){PREF.set(b.closest(".seg").dataset.pref,b.dataset.v);applyPrefs();return}
+ const b=e.target.closest(".seg[data-pref] button");if(b){const k=b.closest(".seg").dataset.pref;PREF.set(k,b.dataset.v);applyPrefs();if(k==="lang"){I18N.set(b.dataset.v);try{tabs()}catch(e){}}return}
  const pr=$("#prefs");if(pr?.open&&!e.target.closest("#prefs"))pr.open=false;
  if(e.target.closest("#totop"))window.scrollTo({top:0,behavior:"smooth"});
 });
