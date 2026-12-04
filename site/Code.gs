@@ -83,7 +83,11 @@ function findResident_(rid) {
 }
 
 /** 公開：給填表頁選名字用，只回傳代碼、姓名、床號。 */
-function getRosterPublic() {
+function getRosterPublic(pass) {
+  if (!isAdmin_() && !passOk_(pass || '')) throw new Error('need_pass');
+  return rosterPublic_();
+}
+function rosterPublic_() {
   return readRoster_().map(function (r) {
     return { rid: r.rid, name: r.name, bedNo: r.bedNo };
   });
@@ -129,6 +133,7 @@ function setRoster(rows, keepAdded, basic) {
   } finally {
     lock.releaseLock();
   }
+  try { props_().setProperty('rosterAt', String(Date.now())); } catch (e) {}
   touch_();
   return out;
 }
@@ -283,7 +288,11 @@ function saveBasic(token, obj) {
  * 公開：員工名單（十五、團隊確認的人員下拉選單用）。來自「員工」工作表：姓名、職稱／角色、在職。
  * 「在職」欄空白或寫 是／Y／在職／TRUE 都算在職。
  */
-function getStaff() {
+function getStaff(pass) {
+  if (!isAdmin_() && !passOk_(pass || '')) throw new Error('need_pass');
+  return staff_();
+}
+function staff_() {
   var sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('員工');
   if (!sh || sh.getLastRow() < 2) return [];
   var all = sh.getRange(1, 1, sh.getLastRow(), Math.max(sh.getLastColumn(), 1)).getValues();
@@ -303,7 +312,8 @@ function getStaff() {
 }
 
 /** 公開：填表端新增一位名冊上沒有的住民。重複（同住民編號，或同姓名＋床號）會被擋下。 */
-function addResident(r) {
+function addResident(r, pass) {
+  if (!isAdmin_() && !passOk_(pass || '')) throw new Error('need_pass');
   r = r || {};
   var o = {};
   RCOLS.forEach(function (k) { o[k] = String(r[k] == null ? '' : r[k]).trim().slice(0, 100); });
@@ -336,7 +346,9 @@ function addResident(r) {
 // ---------- 身分檢查 ----------
 // 填表的人不用密碼：token 就是住民代碼（舊版「代碼~密碼」格式也接受）
 function residentOf_(token) {
-  var r = findResident_(String(token || '').split('~')[0]);
+  var t = String(token || '').split('~');
+  if (!isAdmin_() && !passOk_(t[1] || '')) throw new Error('need_pass');
+  var r = findResident_(t[0]);
   if (!r) throw new Error('forbidden');
   return r;
 }
@@ -345,7 +357,7 @@ function checkOwn_(parts, token) {
   if (isAdmin_()) return;
   var t = String(token || '').split('~');
   if (t[0] !== parts[1]) throw new Error('forbidden');
-  residentOf_(t[0]);
+  residentOf_(token);
 }
 
 /** 填表頁選好住民後呼叫：回傳該住民基本資料，以及「住民基本資料」工作表裡的那一列（預填表單）。 */
@@ -383,7 +395,7 @@ function getDoc(path, token) {
 }
 
 /** 寫入（整份取代）一份資料。 */
-function setDoc(path, token, json) {
+function setDoc(path, token, json, who) {
   var parts = checkPath_(path);
   checkOwn_(parts, token);
   if (typeof json !== 'string' || json.length > 2000000) throw new Error('bad_body');
@@ -395,6 +407,7 @@ function setDoc(path, token, json) {
     var chunks = [];
     for (var i = 0; i < json.length; i += CHUNK) chunks.push(json.slice(i, i + CHUNK));
     var row = findRow_(sh, path);
+    var oldJson = row < 0 ? null : sh.getRange(row, 1, 1, sh.getLastColumn()).getValues()[0].slice(4).join('');
     if (row < 0) row = sh.getLastRow() + 1;
     var old = sh.getLastColumn();
     var values = [path, parts[0], parts[1], new Date().toISOString()].concat(chunks);
@@ -403,6 +416,7 @@ function setDoc(path, token, json) {
   } finally {
     lock.releaseLock();
   }
+  logChange_(parts[0], parts[1], oldJson, json, String(who || '').trim().slice(0, 40));
   touch_();
   try { rebuildStats_(); } catch (e) { console.warn('統計更新失敗：' + e); }
   return true;
@@ -431,7 +445,25 @@ function listKind(kind) {
 }
 
 /** 公開：每位住民服務計畫的填寫狀態（給選住民畫面標示）：submitted／draft。沒有資料的住民不列。 */
-function getStatus() { return statusFrom_(docRows_()); }
+function getStatus(pass) {
+  if (!isAdmin_() && !passOk_(pass || '')) throw new Error('need_pass');
+  var v = docRows_();
+  return { plans: statusFrom_(v), weekly: weekFrom_(v) };
+}
+/** 本週（週一起算）已有表A 的住民。 */
+function weekFrom_(vals) {
+  var d = new Date(), day = (d.getDay() + 6) % 7;
+  d.setDate(d.getDate() - day);
+  var mon = Utilities.formatDate(d, Session.getScriptTimeZone(), 'yyyy-MM-dd'), out = {};
+  vals.forEach(function (r) {
+    if (r[1] !== 'weekly') return;
+    var j = null;
+    try { j = JSON.parse(r.slice(4).join('')); } catch (e) { return; }
+    var es = (j && j.entries) || {};
+    if (Object.keys(es).some(function (k) { return es[k] && es[k].weekStart === mon; })) out[String(r[2])] = true;
+  });
+  return out;
+}
 function docRows_() {
   var sh = docs_();
   var last = sh.getLastRow();
@@ -453,23 +485,101 @@ function statusFrom_(vals) {
 
 // ---------- 一次拿齊：減少來回次數，進網頁比較快 ----------
 /** 進網頁時呼叫一次：身分、名冊、員工、填寫狀態；記住的住民就連同他的表單一起帶回；管理員再帶回全部資料。 */
-function boot(rid) {
+function boot(rid, pass) {
   var who = whoami();
+  if (!who.admin && !passOk_(pass || '')) return { who: who, needPass: true, locked: passLocked_() };
   var vals = docRows_();
-  var out = { who: who, roster: getRosterPublic(), staff: getStaff(), status: statusFrom_(vals), open: null, lists: null };
-  if (rid && findResident_(String(rid))) out.open = openFrom_(String(rid), vals);
-  if (who.admin) out.lists = listsFrom_(vals);
+  var out = { who: who, roster: rosterPublic_(), staff: staff_(), status: statusFrom_(vals), week: {}, open: null, lists: null };
+  try { out.week = weekFrom_(vals); } catch (e) {}
+  if (rid && findResident_(String(rid))) out.open = openFrom_(String(rid) + '~' + (pass || ''), vals);
+  if (who.admin) {
+    out.lists = listsFrom_(vals);
+    try { out.passcode = props_().getProperty('passcode') || ''; } catch (e) { out.passcode = ''; }
+    try { out.log = getLog(60); } catch (e) { out.log = []; }
+  }
   return out;
 }
 /** 選好住民時呼叫：住民資料＋三種表單一次帶回。 */
-function openAll(rid) { return openFrom_(String(rid || '').split('~')[0], docRows_()); }
+function openAll(token) { return openFrom_(String(token || ''), docRows_()); }
 /** 管理員：三種資料一次帶回。 */
 function listAll() {
   if (!isAdmin_()) throw new Error('forbidden');
-  return listsFrom_(docRows_());
+  var o = listsFrom_(docRows_());
+  o.log = getLog(60);
+  return o;
 }
-function openFrom_(rid, vals) {
-  var res = openResident(rid), docs = {};
+
+// ---------- 填表通行碼（全機構共用一組；管理頁設定，空白代表不需要） ----------
+function props_() { return PropertiesService.getScriptProperties(); }
+function passLocked_() { return Number(CacheService.getScriptCache().get('pass_fail') || 0) >= 20; }
+function passOk_(p) {
+  var code = '';
+  try { code = props_().getProperty('passcode') || ''; } catch (e) { return true; }
+  if (!code) return true;
+  if (passLocked_()) return false;                       // 10 分鐘內錯太多次先暫停
+  if (String(p) === code) return true;
+  if (p) { var c = CacheService.getScriptCache(); c.put('pass_fail', String(Number(c.get('pass_fail') || 0) + 1), 600); }
+  return false;
+}
+/** 填表端：檢查通行碼是否正確。 */
+function checkPass(p) { return passOk_(p || ''); }
+/** 管理員：設定或清除通行碼。 */
+function setPasscode(code) {
+  if (!isAdmin_()) throw new Error('forbidden');
+  code = String(code || '').trim();
+  if (code && !/^\S{4,30}$/.test(code)) throw new Error('bad_pass');
+  if (code) props_().setProperty('passcode', code); else props_().deleteProperty('passcode');
+  return code;
+}
+
+// ---------- 修改紀錄 ----------
+var LOG = '修改紀錄';
+var KIND_NAME = { plans: '服務計畫', weekly: '表A 每週檢核', behavior: '表B 情緒行為' };
+function logChange_(kind, rid, oldJson, newJson, who) {
+  try {
+    var key = kind === 'plans' ? 'forms' : 'entries';
+    var a = {}, b = {};
+    try { a = (JSON.parse(oldJson || 'null') || {})[key] || {}; } catch (e) {}
+    try { b = (JSON.parse(newJson || 'null') || {})[key] || {}; } catch (e) {}
+    var acts = [], cache = CacheService.getScriptCache();
+    Object.keys(b).forEach(function (id) {
+      var label = itemLabel_(kind, b[id]);
+      if (!a[id]) acts.push(['新增', label]);
+      else if (JSON.stringify(a[id]) !== JSON.stringify(b[id])) {
+        if (b[id].status === 'submitted' && a[id].status !== 'submitted') acts.push(['送出', label]);
+        else {
+          var ck = 'lg_' + kind + rid + id + (who || '');
+          if (!cache.get(ck)) { acts.push(['修改', label]); cache.put(ck, '1', 600); }   // 自動儲存很頻繁：同一人同一份 10 分鐘內只記一次
+        }
+      }
+    });
+    Object.keys(a).forEach(function (id) { if (!b[id]) acts.push(['刪除', itemLabel_(kind, a[id])]); });
+    if (!acts.length) return;
+    var r = findResident_(rid) || {};
+    var ss = SpreadsheetApp.getActiveSpreadsheet(), sh = ss.getSheetByName(LOG);
+    if (!sh) { sh = ss.insertSheet(LOG); sh.appendRow(['時間', '修改人', '住民', '床號', '表單', '動作', '內容']); sh.setFrozenRows(1); }
+    var t = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd HH:mm:ss');
+    var by = isAdmin_() ? ((who ? who + '／' : '') + Session.getActiveUser().getEmail()) : (who || '（未填姓名）');
+    acts.forEach(function (x) { sh.appendRow([t, String(by).slice(0, 80), r.name || rid, r.bedNo || '', KIND_NAME[kind], x[0], x[1]]); });
+  } catch (e) { console.warn('修改紀錄失敗：' + e); }
+}
+function itemLabel_(kind, x) {
+  x = x || {};
+  if (kind === 'plans') return (x.header && (x.header.planType || '') + ' ' + (x.header.planDate || '')) || '';
+  if (kind === 'weekly') return '週 ' + (x.weekStart || '');
+  return (x.date || '') + ' ' + (x.time || '');
+}
+/** 管理員：最近的修改紀錄（新到舊）。 */
+function getLog(n) {
+  if (!isAdmin_()) throw new Error('forbidden');
+  var sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(LOG);
+  if (!sh || sh.getLastRow() < 2) return [];
+  n = Math.min(Number(n) || 60, 500);
+  var last = sh.getLastRow(), from = Math.max(2, last - n + 1);
+  return sh.getRange(from, 1, last - from + 1, 7).getValues().reverse().map(function (r) { return r.map(function (v) { return v instanceof Date ? Utilities.formatDate(v, Session.getScriptTimeZone(), 'yyyy-MM-dd HH:mm') : String(v); }); });
+}
+function openFrom_(token, vals) {
+  var res = openResident(token), rid = res.rid, docs = {};
   KINDS.forEach(function (k) {
     var row = vals.filter(function (r) { return r[0] === k + '/' + rid; })[0];
     docs[k + '/' + rid] = row ? (row.slice(4).join('') || null) : null;

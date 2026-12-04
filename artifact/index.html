@@ -53,6 +53,7 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--accent);outline-
 textarea{resize:vertical;line-height:1.55;min-height:88px}
 .f{display:flex;flex-direction:column;gap:4px}
 .f.wide{grid-column:1/-1}
+.logbox{margin:24px 0 0}.logbox summary{padding:12px 16px;cursor:pointer;min-height:var(--tap)}
 .staffpick{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-top:6px;max-height:300px;overflow:auto;border:1px solid var(--line);border-radius:var(--r1);background:var(--surface);padding:8px}.staffpick.one{grid-template-columns:minmax(0,1fr)}.staffpick[hidden]{display:none}
 .staffpick button{appearance:none;display:flex;flex-direction:column;align-items:flex-start;gap:0;text-align:left;font:inherit;color:var(--ink);background:var(--soft);border:1px solid var(--line);border-radius:var(--r1);padding:8px 10px;min-height:var(--tap);cursor:pointer}
 .staffpick button:hover{border-color:var(--accent)}.staffpick button span{font-size:15px;color:var(--mute)}.staffpick .note{grid-column:1/-1}
@@ -540,6 +541,7 @@ function viewAdmin(){
  ${rows.map(x=>`<tr${(d=>d!=null&&d<=30?' class="due"':"")(daysTo(x.header?.nextReview))} data-open="${esc(x.uid)}|${esc(x.id)}"><td data-l="床號" class="nw">${esc(x.resident?.bedNo||"—")}</td><td data-l="住民姓名"><b>${esc(x.resident?.name||"（未填姓名）")}</b></td><td data-l="年齡" class="nw">${esc(age(x.resident?.birth))}</td><td data-l="計畫類別">${esc(x.header?.planType||"")}</td><td data-l="擬訂日期" class="nw">${esc(x.header?.planDate||"")}</td><td data-l="下次評值">${dueCell(x)}</td><td data-l="狀態">${x.status==="submitted"?'<span class="pill ok">已送出</span>':'<span class="pill">草稿</span>'}</td><td data-l="填表人">${esc(S.names[x.uid]||"")}</td><td data-l="最後更新" class="nw">${esc((x.updatedAt||"").slice(0,16).replace("T"," "))}</td></tr>`).join("")}
  </tbody></table></div>${rows.length?"":'<p class="note">沒有符合搜尋的資料。</p>'}`
  :`<div class="empty"><b>還沒有人填寫服務計畫</b>分享這個頁面給填表的人，他們送出後會即時出現在這裡。你也可以到「我填的表單」自己先填一份。</div>`}
+ ${window.SITE?.log?.length?`<details class="sheet logbox"><summary><b>最近修改紀錄</b> <span class="note">（最新 ${window.SITE.log.length} 筆，完整紀錄在試算表「修改紀錄」工作表）</span></summary><div class="scroll"><table class="stack"><thead><tr><th>時間</th><th>修改人</th><th>住民</th><th>表單</th><th>動作</th><th>內容</th></tr></thead><tbody>${window.SITE.log.map(r=>`<tr><td data-l="時間" class="nw">${esc(r[0])}</td><td data-l="修改人">${esc(r[1])}</td><td data-l="住民">${esc(r[3]?r[3]+" ":"")}${esc(r[2])}</td><td data-l="表單">${esc(r[4])}</td><td data-l="動作">${esc(r[5])}</td><td data-l="內容">${esc(r[6])}</td></tr>`).join("")}</tbody></table></div></details>`:""}
  <p class="note">只有你（此頁擁有者）看得到這個總覽。其他人只看得到自己填的表單。</p>`;
  const q=$("#q");q.oninput=()=>{S.q=q.value;const pos=q.selectionStart;viewAdmin();const n=$("#q");n.focus();n.setSelectionRange(pos,pos)};
 }
@@ -803,7 +805,10 @@ function viewWeekly(){
 function wkFind(resident,weekStart,exceptId){return Object.values(S.wkMine).find(x=>x.id!==exceptId&&x.weekStart===weekStart&&resKey(x.resident)===resKey(resident))}
 function wkLabelsFor(resident){
  const prev=Object.values(S.wkMine).filter(x=>resKey(x.resident)===resKey(resident)).sort((a,b)=>(b.weekStart||"").localeCompare(a.weekStart||""))[0];
- return prev?.rows?.length?prev.rows.map(r=>r.label):WK_DEFAULT;
+ if(prev?.rows?.length)return prev.rows.map(r=>r.label);
+ // 網站版：飲水目標從住民基本資料帶入
+ const w=String(window.SITE?.resident?.basic?.["一日建議飲水量"]||"").trim();
+ return w?WK_DEFAULT.map(l=>l==="全日飲水總量達目標"?`全日飲水總量達目標（${w} C.C.）`:l):WK_DEFAULT;
 }
 function openWk(id){
  const f=S.wkMine[id];
@@ -868,7 +873,7 @@ function viewBehavior(){
 }
 function openBh(id){
  const f=S.bhMine[id];const n=new Date();
- S.bh=f?JSON.parse(JSON.stringify(f)):{id:newId(),_new:1,resident:siteRes()||{},date:today(),time:`${pad(n.getHours())}:${pad(n.getMinutes())}`,behaviors:[],triggers:[],interventions:[],response:"",reported:"否",recorder:S.names[S.uid]||""};
+ S.bh=f?JSON.parse(JSON.stringify(f)):{id:newId(),_new:1,resident:siteRes()||{},date:today(),time:`${pad(n.getHours())}:${pad(n.getMinutes())}`,behaviors:[],triggers:[],interventions:[],response:"",reported:"否",recorder:window.SITE?.who?.()||S.names[S.uid]||""};
  S.bhMsg="";S.view="bhEdit";render();
 }
 function viewBhEdit(){
