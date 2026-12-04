@@ -33,10 +33,12 @@ header.band{background:var(--surface);border-top:0;background-image:linear-gradi
 .brand .titles{border-left:1px solid var(--line);padding-left:16px}
 .org{font-size:15px;color:var(--mute);margin:0;line-height:1.4}
 h1{font-size:clamp(24px,3vw,30px);line-height:1.25;margin:2px 0 0;font-weight:900;letter-spacing:.01em;color:var(--accent)}
-.tabs{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;margin:0 -8px}
+.tabs{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;margin:0 -8px;position:relative}
+.tabbar{position:absolute;left:0;bottom:0;height:3px;width:0;background:var(--sun);border-radius:2px;pointer-events:none;transition:transform .3s cubic-bezier(.2,.7,.2,1),width .3s cubic-bezier(.2,.7,.2,1)}
+@media (prefers-reduced-motion:reduce){.tabbar{transition:none}}
 .tab{appearance:none;flex:none;border:0;background:transparent;color:var(--mute);font:inherit;font-size:17px;padding:10px 12px;min-height:var(--tap);cursor:pointer;border-bottom:3px solid transparent}
 .tab:hover{color:var(--ink)}
-.tab[aria-selected=true]{color:var(--ink);font-weight:700;border-bottom-color:var(--sun)}
+.tab[aria-selected=true]{color:var(--ink);font-weight:700}
 main.band{padding-block:24px 64px}
 
 /* 數字摘要 */
@@ -503,6 +505,7 @@ const NAV={cur:null,
   NAV.cur=v;S.view=v;S.msg="";render();window.scrollTo(0,0);
  }};
 window.__NAV=NAV;
+{const fix=()=>{const b=document.querySelector("#tabs .tabbar"),t=document.querySelector('#tabs [aria-selected="true"]');if(!b||!t)return;b.style.transition="none";b.style.transform=`translateX(${t.offsetLeft}px)`;b.style.width=t.offsetWidth+"px";tabs.at=[t.offsetLeft,t.offsetWidth];b.offsetWidth;b.style.transition=""};addEventListener("resize",fix);document.fonts?.ready.then(fix)}
 document.getElementById("home")?.addEventListener("click",()=>document.querySelector("#tabs .tab")?.click());
 try{const h=NAV.H();if(h)h.setChangeHandler(e=>NAV.go(e.state));else addEventListener("popstate",e=>NAV.go(e.state))}catch(e){}
 // ---------- 畫面 ----------
@@ -510,6 +513,12 @@ function tabs(){
  const t=[];if(S.owner)t.push(["admin","管理總覽"],["daily","每日紀錄總覽"]);t.push(["mine",S.owner?"我填的表單":"我的表單"],["weekly","表A 每週檢核"],["behavior","表B 情緒行為"]);if(S.owner&&window.SITE)t.push(["roster","住民名冊"]);
  const cur=S.view==="edit"?"mine":S.view==="detail"?(S.detail?.from||"admin"):S.view==="wkEdit"?"weekly":S.view==="bhEdit"?"behavior":S.view;
  $("#tabs").innerHTML=t.map(([v,l])=>`<button class="tab" role="tab" data-tab="${v}" aria-selected="${cur===v}">${l}</button>`).join("");
+ // 選中分頁的橙色底線：從上一個分頁滑到新分頁
+ const nav=$("#tabs"),sel=nav.querySelector('[aria-selected="true"]'),bar=document.createElement("span");bar.className="tabbar";bar.setAttribute("aria-hidden","true");nav.appendChild(bar);
+ const put=(x,w)=>{bar.style.transform=`translateX(${x}px)`;bar.style.width=w+"px"};
+ if(!sel){bar.hidden=true;return}
+ const prev=tabs.at;if(prev){bar.style.transition="none";put(prev[0],prev[1]);bar.offsetWidth;bar.style.transition=""}
+ put(sel.offsetLeft,sel.offsetWidth);tabs.at=[sel.offsetLeft,sel.offsetWidth];
 }
 function render(){if(S.view!=="edit")flushAuto();NAV.sync();tabs();if(!S.ready&&S.view!=="edit"){$("#app").innerHTML='<p class="note">載入中…</p>';return}({admin:viewAdmin,mine:viewMine,edit:viewEdit,detail:viewDetail,weekly:viewWeekly,wkEdit:viewWkEdit,behavior:viewBehavior,bhEdit:viewBhEdit,daily:viewDaily,roster:()=>window.SITE?.renderRoster?.($("#app"))}[S.view]||viewMine)();if(S.view!==S.lastView||S.view==="detail"){S.lastView=S.view;try{window.scrollTo(0,0)}catch(e){}}}
 
