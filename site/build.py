@@ -8,6 +8,16 @@ shim = (here / "shim.js").read_text(encoding="utf-8")
 marker = '<script async src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/'
 assert page.count(marker) == 1
 page = page.replace(marker, "<script>\n" + shim + "</script>\n" + marker)
+# Word 範本（約 6 萬字）不放在網頁裡，改存成 WordTpl.gs，匯出 Word 時才向伺服器拿，進網頁比較快
+import re as _re
+_m = _re.search(r"const WORD_TPL=\[(.*?)\]\.join\(\"\"\);", page, _re.S)
+assert _m, "找不到 WORD_TPL"
+_b64 = "".join(_re.findall(r'"([^"]*)"', _m.group(1))).replace("\\/", "/")
+page = page[:_m.start()] + "let WORD_TPL=null;" + page[_m.end():]
+_load = "if(!tplZip)tplZip=await JSZip.loadAsync(WORD_TPL,{base64:true});"
+assert page.count(_load) == 1
+page = page.replace(_load, "if(!tplZip){if(!WORD_TPL)WORD_TPL=await new Promise((ok,no)=>google.script.run.withSuccessHandler(ok).withFailureHandler(no).getWordTpl());tplZip=await JSZip.loadAsync(WORD_TPL,{base64:true})}")
+(here / "WordTpl.gs").write_text("/** Word 匯出範本（由 build.py 產生，請勿手改）：base64 的 .docx。 */\nfunction getWordTpl() {\n  return '" + _b64 + "';\n}\n", encoding="utf-8")
 page = page.replace("只有你（此頁擁有者）看得到這個總覽。其他人只看得到自己填的表單。",
                     "只有管理員（你和被你共用資料試算表的帳號）看得到這個總覽。填表的人只看得到所選住民的表單。")
 page = page.replace("分享這個頁面給填表的人，他們送出後會即時出現在這裡。", "把填表網址給填表的人，他們送出後會出現在這裡。")

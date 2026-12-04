@@ -15,16 +15,21 @@
  // ---------- db ----------
  const snapOf=(id,obj)=>({id,exists:!!obj,data:()=>obj||undefined,metadata:{fromCache:false,hasPendingWrites:false}});
  const docL={},colL={};
+ // 一次拿回來的資料先放這裡，第一次讀取直接用，不再呼叫伺服器
+ const primeD={},primeC={};
+ const primeOpen=o=>{if(o&&o.docs)Object.assign(primeD,o.docs)};
  async function fireDoc(path){const L=docL[path];if(!L||!L.length)return;const rp=real(path);
   if(!rp){const s=snapOf(path.split("/")[1],null);L.forEach(l=>l.next(s));return}
-  try{const j=await call("getDoc",rp,token());const s=snapOf(path.split("/")[1],j?JSON.parse(j):null);L.forEach(l=>l.next(s))}catch(e){L.forEach(l=>l.err&&l.err(e))}}
- async function fireCol(kind){const L=colL[kind];if(!L||!L.length)return;try{const rows=await call("listKind",kind);const docs=rows.map(r=>snapOf(r.id,r.json?JSON.parse(r.json):null));const q={docs,size:docs.length,empty:!docs.length,docChanges:()=>[],metadata:{fromCache:false,hasPendingWrites:false}};L.forEach(l=>l.next(q))}catch(e){L.forEach(l=>l.err&&l.err(e))}}
+  try{const j=rp in primeD?primeD[rp]:await call("getDoc",rp,token());delete primeD[rp];const s=snapOf(path.split("/")[1],j?JSON.parse(j):null);L.forEach(l=>l.next(s))}catch(e){L.forEach(l=>l.err&&l.err(e))}}
+ async function fireCol(kind){const L=colL[kind];if(!L||!L.length)return;try{const rows=primeC[kind]||await call("listKind",kind);delete primeC[kind];const docs=rows.map(r=>snapOf(r.id,r.json?JSON.parse(r.json):null));const q={docs,size:docs.length,empty:!docs.length,docChanges:()=>[],metadata:{fromCache:false,hasPendingWrites:false}};L.forEach(l=>l.next(q))}catch(e){L.forEach(l=>l.err&&l.err(e))}}
  // 管理頁：每 15 秒問一次「最後變更時間」，填表端有存檔、送出、刪除、新增住民時才重新載入；分頁在背景時暫停
  let ver=null;
- async function poll(force){if(!SITE.admin||document.visibilityState!=="visible")return;try{const v=await call("getVersion");if(force||(ver!==null&&v!==ver)){await refreshRoster();Object.keys(colL).forEach(fireCol)}ver=v}catch(e){}}
+ async function poll(force){if(!SITE.admin||document.visibilityState!=="visible")return;try{const v=await call("getVersion");if(force||(ver!==null&&v!==ver)){await refreshRoster();await fireAllCols()}ver=v}catch(e){}}
+ // 管理員的三種資料一次讀回來再分別通知
+ async function fireAllCols(){const ks=Object.keys(colL).filter(k=>colL[k]&&colL[k].length);if(ks.length>1){try{Object.assign(primeC,await call("listAll"))}catch(e){}}ks.forEach(fireCol)}
  setInterval(()=>poll(false),15000);
  document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")poll(false)});
- document.addEventListener("click",e=>{const t=e.target.closest&&e.target.closest("[data-tab]");if(t&&/^(admin|daily)$/.test(t.dataset.tab)){Object.keys(colL).forEach(fireCol);refreshRoster()}},true);
+ document.addEventListener("click",e=>{const t=e.target.closest&&e.target.closest("[data-tab]");if(t&&/^(admin|daily)$/.test(t.dataset.tab)){fireAllCols();refreshRoster()}},true);
  async function refreshRoster(){try{SITE.roster=await call("getRosterPublic")}catch(e){}}
  const db={
   doc:path=>({path,id:path.split("/").pop(),
@@ -119,7 +124,7 @@
   const list=el.querySelector("#rsList"),q=el.querySelector("#rsQ");
   const rooms=el.querySelector("#rsRooms"),stEl=el.querySelector("#rsSt");let room=store.get("rs_room")||"",stf="";
   const ST={none:"還沒填",draft:"草稿中",submitted:"已送出"},stOf=r=>(SITE.status||{})[r.rid]||"none";
-  call("getStatus").then(x=>{SITE.status=x||{};draw()}).catch(()=>{});
+  if(!SITE.status||canClose)call("getStatus").then(x=>{SITE.status=x||{};draw()}).catch(()=>{});
   const groups=()=>{const m=new Map();for(const r of SITE.roster){const g=roomOf(r.bedNo);if(!m.has(g.key))m.set(g.key,{...g,list:[]});m.get(g.key).list.push(r)}
    return[...m.values()].sort((a,b)=>a.sort.localeCompare(b.sort,"zh-Hant",{numeric:true}))};
   const draw=()=>{const t=q.value.trim(),gs=groups();if(room&&!gs.some(g=>g.key===room))room="";
@@ -161,7 +166,7 @@
    catch(e){err.textContent=/exists/.test(e.message)?"名冊上已經有這位住民（同姓名＋床號，或同住民編號），請直接從上面的名單選。":/too_many/.test(e.message)?"這一小時新增的住民太多了，請稍後再試或請管理員上傳名冊。":"建立失敗，請重新整理後再試。";b.disabled=false;b.textContent="建立並開始填表"}};
  }
  async function choose(rid,errEl){
-  try{const info=await call("openResident",rid);cred={rid};SITE.resident=info;store.set("rs_cred",cred);
+  try{const o=await call("openAll",rid);const info=o.resident;primeOpen(o);cred={rid};SITE.resident=info;store.set("rs_cred",cred);
    const wasOpen=document.getElementById("rsPick");wasOpen?.remove();bar();if(wasOpen&&!pickDone&&window.__NAV)window.__NAV.replace(window.__NAV.cur||"mine");
    Object.keys(docL).forEach(fireDoc);
    if(pickDone){pickDone();pickDone=null}else document.querySelector('[data-tab="mine"]')?.click();
@@ -211,10 +216,13 @@
 
  // ---------- 啟動 ----------
  const ready=(async()=>{
-  const [who,roster]=await Promise.all([call("whoami").catch(()=>({admin:false})),call("getRosterPublic").catch(()=>[])]);
-  call("getStaff").then(x=>{SITE.staff=x||[]}).catch(()=>{});SITE.admin=!!who.admin;SITE.noAccess=!!who.noAccess;SITE.email=who.email||"";SITE.roster=roster;
+  // 進網頁只呼叫伺服器一次：身分、名冊、員工、填寫狀態，記住的住民連同表單，管理員連同全部資料
   const saved=store.get("rs_cred");
-  if(saved&&roster.some(r=>r.rid===saved.rid)){try{SITE.resident=await call("openResident",saved.rid);cred={rid:saved.rid}}catch(e){store.set("rs_cred",null)}}
+  let bt;try{bt=await call("boot",saved&&saved.rid||"")}catch(e){bt={who:{admin:false},roster:[]}}
+  const who=bt.who||{admin:false},roster=bt.roster||[];
+  SITE.staff=bt.staff||[];SITE.status=bt.status||null;SITE.admin=!!who.admin;SITE.noAccess=!!who.noAccess;SITE.email=who.email||"";SITE.roster=roster;
+  if(bt.lists)Object.assign(primeC,bt.lists);
+  if(saved&&bt.open){SITE.resident=bt.open.resident;primeOpen(bt.open);cred={rid:saved.rid}}else if(saved)store.set("rs_cred",null);
   const whenDom=()=>new Promise(r=>document.getElementById("app")?r():document.addEventListener("DOMContentLoaded",r,{once:true}));
   await whenDom();bar();
   if(!cred&&!SITE.admin&&!SITE.noAccess)await new Promise(r=>{pickDone=r;picker(false)});

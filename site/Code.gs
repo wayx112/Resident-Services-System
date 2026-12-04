@@ -62,15 +62,18 @@ function rosterSheet_() {
 }
 
 // ---------- 名冊 ----------
+var ROSTER_MEMO_ = null;   // 同一次呼叫內重複讀名冊只讀一次
 function readRoster_() {
+  if (ROSTER_MEMO_) return ROSTER_MEMO_;
   var sh = rosterSheet_();
   var last = sh.getLastRow();
   if (last < 2) return [];
-  return sh.getRange(2, 1, last - 1, RCOLS.length).getValues().map(function (r) {
+  ROSTER_MEMO_ = sh.getRange(2, 1, last - 1, RCOLS.length).getValues().map(function (r) {
     var o = {};
     RCOLS.forEach(function (k, i) { o[k] = String(r[i] == null ? '' : r[i]).trim(); });
     return o;
   }).filter(function (o) { return o.rid && o.name; });
+  return ROSTER_MEMO_;
 }
 
 function findResident_(rid) {
@@ -407,6 +410,7 @@ function setDoc(path, token, json) {
 
 // ---------- 變更時間：管理頁每 15 秒問一次，有變才重新載入 ----------
 function touch_() {
+  ROSTER_MEMO_ = null;
   try { PropertiesService.getScriptProperties().setProperty('lastChange', String(Date.now())); } catch (e) {}
 }
 /** 公開：最後一次有人存檔／新增住民／改名冊的時間（毫秒字串）。 */
@@ -427,11 +431,13 @@ function listKind(kind) {
 }
 
 /** 公開：每位住民服務計畫的填寫狀態（給選住民畫面標示）：submitted／draft。沒有資料的住民不列。 */
-function getStatus() {
+function getStatus() { return statusFrom_(docRows_()); }
+function docRows_() {
   var sh = docs_();
   var last = sh.getLastRow();
-  if (last < 2) return {};
-  var vals = sh.getRange(2, 1, last - 1, sh.getLastColumn()).getValues();
+  return last < 2 ? [] : sh.getRange(2, 1, last - 1, sh.getLastColumn()).getValues();
+}
+function statusFrom_(vals) {
   var out = {};
   vals.forEach(function (r) {
     if (r[1] !== 'plans') return;
@@ -443,6 +449,39 @@ function getStatus() {
     out[String(r[2])] = ks.some(function (k) { return forms[k] && forms[k].status === 'submitted'; }) ? 'submitted' : 'draft';
   });
   return out;
+}
+
+// ---------- 一次拿齊：減少來回次數，進網頁比較快 ----------
+/** 進網頁時呼叫一次：身分、名冊、員工、填寫狀態；記住的住民就連同他的表單一起帶回；管理員再帶回全部資料。 */
+function boot(rid) {
+  var who = whoami();
+  var vals = docRows_();
+  var out = { who: who, roster: getRosterPublic(), staff: getStaff(), status: statusFrom_(vals), open: null, lists: null };
+  if (rid && findResident_(String(rid))) out.open = openFrom_(String(rid), vals);
+  if (who.admin) out.lists = listsFrom_(vals);
+  return out;
+}
+/** 選好住民時呼叫：住民資料＋三種表單一次帶回。 */
+function openAll(rid) { return openFrom_(String(rid || '').split('~')[0], docRows_()); }
+/** 管理員：三種資料一次帶回。 */
+function listAll() {
+  if (!isAdmin_()) throw new Error('forbidden');
+  return listsFrom_(docRows_());
+}
+function openFrom_(rid, vals) {
+  var res = openResident(rid), docs = {};
+  KINDS.forEach(function (k) {
+    var row = vals.filter(function (r) { return r[0] === k + '/' + rid; })[0];
+    docs[k + '/' + rid] = row ? (row.slice(4).join('') || null) : null;
+  });
+  return { resident: res, docs: docs };
+}
+function listsFrom_(vals) {
+  var o = {};
+  KINDS.forEach(function (k) {
+    o[k] = vals.filter(function (r) { return r[1] === k; }).map(function (r) { return { id: String(r[2]), json: r.slice(4).join('') }; });
+  });
+  return o;
 }
 
 /** 目前開啟的人是不是管理員。 */
