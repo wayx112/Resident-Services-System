@@ -129,6 +129,22 @@ th{background:transparent;border-bottom:1px solid var(--ink)}
 .card{gap:8px;padding:16px}
 @media(max-width:600px){.fig{padding:12px 8px 12px 0}.fig+.fig{padding-left:8px}.figs{grid-template-columns:repeat(2,minmax(0,1fr))}.fig:nth-child(3){border-left:0;padding-left:0}.fig:nth-child(n+3){border-top:1px solid var(--line)}tbody tr.due{box-shadow:inset 4px 0 0 var(--coral)}tbody tr.due td:first-child{box-shadow:none}}
 @media(max-width:600px){.tabs{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.tab{flex:none;padding:10px 12px}}
+/* 平板（主要裝置）：觸控目標至少 44px，表A 七天在直式也放得下 */
+html{scroll-padding-bottom:88px;-webkit-text-size-adjust:100%}
+@media(pointer:coarse),(max-width:1024px){
+input,select,textarea{min-height:44px;font-size:16px}
+textarea{min-height:88px}
+.btn{min-height:44px}
+.tab{min-height:44px}
+.opts{gap:6px 10px}
+.opts label{min-height:44px;padding:8px 12px 8px 6px;font-size:16px}
+.opts input{width:24px;height:24px;min-height:0}
+.mk{width:48px;height:48px;font-size:22px}
+.wk th:first-child,.wk td:first-child{min-width:11em;position:sticky;left:0;background:var(--bg);z-index:1}
+.wk th:first-child{background:var(--bg)}
+.wk td:last-child{min-width:9em}
+.wk th,.wk td{padding:6px 3px}
+}
 @media print{header.band,.actions,.bar,.toc{display:none}.sheet{break-inside:avoid}}
 </style>
 
