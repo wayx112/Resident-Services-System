@@ -147,6 +147,15 @@ textarea{min-height:88px}
 .wk td:last-child{min-width:9em}
 .wk th,.wk td{padding:6px 3px}
 }
+/* 常用片語與語音輸入 */
+.assist{display:flex;flex-wrap:wrap;gap:6px 8px;margin-top:8px}
+.chip{appearance:none;font:inherit;font-size:14px;line-height:1.3;text-align:left;color:var(--ink);background:var(--soft);border:1px solid var(--line);border-radius:6px;padding:8px 10px;min-height:40px;cursor:pointer;max-width:100%}
+.chip:hover{border-color:var(--accent)}
+.chip.mic{display:inline-flex;align-items:center;gap:6px;color:var(--accent);border-color:var(--accent);background:var(--bg);font-weight:700}
+.chip.mic.on{background:var(--accent);color:var(--bg)}
+.mic-hint{flex:1 1 100%;margin:0;font-size:13px;color:var(--mute)}
+@media(pointer:coarse){.chip{min-height:44px;font-size:15px}}
+@media print{.assist{display:none}}
 @media print{header.band,.actions,.bar,.toc{display:none}.sheet{break-inside:avoid}}
 </style>
 
@@ -439,12 +448,64 @@ const newId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 // ---------- 狀態 ----------
 const S={ready:false,lastView:null,db:null,user:null,uid:null,owner:false,canWrite:true,mine:{},mineLoaded:false,all:[],allLoaded:false,names:{},view:"",edit:null,detail:null,q:"",msg:""};
 
+// ---------- 少打字：常用片語＋語音輸入（範本內容整理，點了加到文字框，仍可自由修改） ----------
+const PH={
+ "s1.family":["主要決策者為子女","家屬每週探訪 1 次","家屬每月探訪 1–2 次","家屬住同縣市","家屬住外縣市，以電話聯繫為主","無固定家屬探訪"],
+ "s2.goal":["維持住民現有身體功能及健康狀況，避免身體功能退化。","鼓勵住民依自身能力參與日常活動，維持生活品質。","提供適當生活照顧及活動協助。","提供關懷、陪伴及情緒支持，維持情緒穩定。","維持安全舒適的生活環境，預防跌倒。"],
+ "s2.focus":["維持體重穩定","零跌倒","零壓傷","情緒行為頻率下降 30% 以上","進食量維持 3/4 以上","每日飲水量達標"],
+ "s3.risks":["跌倒風險：起床、上下床及移位時須協助，並留意姿態性低血壓。","情緒與行為風險：留意誘發因素與情緒變化，即時安撫。","慢性病波動風險：按醫囑給藥，定時監測血壓與血糖。","吞嚥防嗆咳提醒：進食與補水須觀察有無咳嗽或濕濡音。","壓傷風險：定時翻身減壓並檢視皮膚。","走失風險：留意出入口並加強巡視。"],
+ "s4.goal":["維持現有認知及溝通能力。","主動關懷、陪伴及適當溝通，了解住民需求與情緒變化。","適時給予安撫及情緒支持，促進生活適應。","以住民慣用語言溝通，語速放慢、語氣溫和。"],
+ "s5.goal":["維持四肢肌力及關節活動功能。","每週參與至少 3 次體能／手部功能活動。","移位及上下床提供協助，以達零跌倒。","於安全防護下引導保留殘存自理功能。"],
+ "s6.goal":["每餐攝取達 3/4 以上。","每日飲水量達目標。","體重維持穩定（無非預期減重 >5%）。","進食慢，給予充足時間與適當協助。","防範嗆咳與脫水。"],
+ "s7.goal":["維持正常排尿及排便型態。","定時檢查與更換尿布，保持會陰部清潔乾燥。","預防失禁性皮膚炎及泌尿道感染。","適時提供腹部按摩與水分補充，促進腸道蠕動。"],
+ "s8.goal":["維持全身皮膚完整性。","3 個月內壓傷零發生／零惡化。","落實定時翻身及椅上減壓。","每日塗抹潤膚乳，依需要塗抹皮膚防護乳膏。"],
+ "s9.goal":["維持個人清潔及儀容整潔。","選用透氣、寬鬆及合適保暖衣物。","定期協助頭髮整理、指甲修剪、足部護理與口腔清潔。","維護身體舒適與生活尊嚴。"],
+ "s10.goal":["維持規律生活作息及良好睡眠品質。","依住民習慣安排起床、午休與就寢時間。","落實每 2 小時夜間巡查與溫和安撫。","預防夜間跌倒，提升睡眠連續性。"],
+ "s11.goal":["維持社交互動與活動參與意願。","鼓勵每週參與團體活動。","尊重宗教信仰與文化習俗。","鼓勵家屬定期探訪聯繫，增進心理健康與生活樂趣。"],
+ "s12.goal":["持續觀察並紀錄情緒行為的誘發因素、發生時段與頻率。","透過陪伴安撫、外出散步或適切活動轉移注意力。","情緒行為頻率較基線降低 30% 以上。","維持情緒穩定。"],
+ "s13.detail":["使用約束（已確認）","疼痛","熱敷／輔助治療","心律調節器","特殊飲食需求"],
+ "note":["請補填量表分數，作為追蹤基線。","異常時立即回報護理師。","建議與家屬討論調整。","已列入特殊護理計畫追蹤。","下次評值時複評。"],
+ "prob.steps":["持續觀察並記錄發生時間、頻率與可能誘發因素。","主動提供關懷、陪伴及言語安撫。","依醫囑按時給藥並核對服藥反應。","定時監測血壓與血糖。","異常時立即回報護理人員及醫師評估。"],
+ "prob.evalNote":["週平均頻率：__ 次","異常事件：__ 次","持續追蹤","修訂計畫"]
+};
+const PH_LINE=new Set(["s3.risks","note","prob.steps","prob.evalNote","s13.note"]),PH_TAG=new Set(["s1.family","s2.focus","s13.detail"]);
+const phKey=name=>/^p\d+\./.test(name)?"prob."+name.split(".")[1]:/\.note$/.test(name)&&!PH[name]?"note":name;
+const MIC='<svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"></rect><path d="M5 11a7 7 0 0 0 14 0M12 18v3"></path></svg>';
+function assist(name){
+ const list=PH[phKey(name)]||[];
+ return `<div class="assist"><button type="button" class="chip mic" data-mic="${esc(name)}">${MIC}<span>語音輸入</span></button>${list.map(t=>`<button type="button" class="chip" data-phrase="${esc(name)}" data-t="${esc(t)}">＋ ${esc(t)}</button>`).join("")}</div>`;
+}
+function addText(name,t){
+ const el=document.querySelector(`textarea[data-k="${CSS.escape(name)}"]`);if(!el||el.disabled)return;
+ const k=phKey(name),v=el.value.replace(/\s+$/,"");
+ el.value=!v?t:PH_LINE.has(k)?v+"\n"+t:PH_TAG.has(k)?v+"、"+t:v+t;
+ el.dispatchEvent(new Event("input",{bubbles:true}));el.dispatchEvent(new Event("change",{bubbles:true}));
+}
+let recog=null;
+function startMic(name,btn){
+ const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+ const hint=m=>{let h=btn.parentNode.querySelector(".mic-hint");if(!h){h=document.createElement("p");h.className="mic-hint";btn.parentNode.appendChild(h)}h.textContent=m};
+ const kb="請點文字框，再按平板鍵盤上的麥克風鍵說話。";
+ if(recog){recog.stop();return}
+ if(!SR){hint("這個瀏覽器不支援直接語音輸入。"+kb);return}
+ try{recog=new SR()}catch(e){hint("無法啟動語音輸入。"+kb);return}
+ recog.lang="zh-TW";recog.interimResults=false;recog.continuous=false;
+ btn.classList.add("on");btn.querySelector("span").textContent="聆聽中…再點一下停止";
+ recog.onresult=e=>{const t=[...e.results].map(r=>r[0].transcript).join("");if(t)addText(name,t)};
+ recog.onerror=e=>hint(e.error==="not-allowed"||e.error==="service-not-allowed"?"沒有麥克風權限。"+kb:e.error==="no-speech"?"沒有聽到聲音，請再試一次。":"語音輸入失敗。"+kb);
+ recog.onend=()=>{recog=null;btn.classList.remove("on");btn.querySelector("span").textContent="語音輸入"};
+ try{recog.start()}catch(e){recog=null;hint("無法啟動語音輸入。"+kb)}
+}
+document.addEventListener("click",e=>{
+ const p=e.target.closest("[data-phrase]");if(p){addText(p.dataset.phrase,p.dataset.t);return}
+ const m=e.target.closest("[data-mic]");if(m)startMic(m.dataset.mic,m);
+});
 // ---------- 欄位輸入元件 ----------
 function input(f,name,val,wide){
  const id="i_"+name.replace(/[^\w-]/g,"_");
  const w=wide||f.t==="textarea"||f.t==="problems"||(f.t==="checks"&&f.o.length>4)?" wide":"";
  let ctl="";
- if(f.t==="textarea")ctl=`<textarea id="${id}" data-k="${name}" rows="3">${esc(val)}</textarea>`;
+ if(f.t==="textarea")ctl=`<textarea id="${id}" data-k="${name}" rows="3">${esc(val)}</textarea>${assist(name)}`;
  else if(f.t==="radio")ctl=`<div class="opts" role="radiogroup">${f.o.map(o=>`<label><input type="radio" name="${name}" data-k="${name}" value="${esc(o)}"${val===o?" checked":""}>${esc(o)}</label>`).join("")}</div>`;
  else if(f.t==="checks")ctl=`<div class="opts">${f.o.map(o=>`<label><input type="checkbox" data-k="${name}" value="${esc(o)}"${(val||[]).includes(o)?" checked":""}>${esc(o)}</label>`).join("")}</div>`;
  else if(f.t==="problems")ctl=`<div id="probs">${(val&&val.length?val:[{}]).map(probRow).join("")}</div><div><button type="button" class="btn ghost" id="addProb">＋ 新增護理問題</button></div>`;
