@@ -126,6 +126,7 @@ function setRoster(rows, keepAdded, basic) {
   } finally {
     lock.releaseLock();
   }
+  touch_();
   return out;
 }
 
@@ -271,6 +272,7 @@ function saveBasic(token, obj) {
   } finally {
     lock.releaseLock();
   }
+  touch_();
   return openResident(r.rid);
 }
 
@@ -324,6 +326,7 @@ function addResident(r) {
     lock.releaseLock();
   }
   cache.put('add_count', String(n + 1), 3600);
+  touch_();
   return { rid: o.rid, name: o.name, bedNo: o.bedNo };
 }
 
@@ -397,8 +400,18 @@ function setDoc(path, token, json) {
   } finally {
     lock.releaseLock();
   }
+  touch_();
   try { rebuildStats_(); } catch (e) { console.warn('統計更新失敗：' + e); }
   return true;
+}
+
+// ---------- 變更時間：管理頁每 15 秒問一次，有變才重新載入 ----------
+function touch_() {
+  try { PropertiesService.getScriptProperties().setProperty('lastChange', String(Date.now())); } catch (e) {}
+}
+/** 公開：最後一次有人存檔／新增住民／改名冊的時間（毫秒字串）。 */
+function getVersion() {
+  try { return PropertiesService.getScriptProperties().getProperty('lastChange') || '0'; } catch (e) { return '0'; }
 }
 
 /** 管理員：讀取某類別的全部資料。回傳 [{id, json}]。 */
@@ -411,6 +424,25 @@ function listKind(kind) {
   var vals = sh.getRange(2, 1, last - 1, sh.getLastColumn()).getValues();
   return vals.filter(function (r) { return r[1] === kind; })
     .map(function (r) { return { id: String(r[2]), json: r.slice(4).join('') }; });
+}
+
+/** 公開：每位住民服務計畫的填寫狀態（給選住民畫面標示）：submitted／draft。沒有資料的住民不列。 */
+function getStatus() {
+  var sh = docs_();
+  var last = sh.getLastRow();
+  if (last < 2) return {};
+  var vals = sh.getRange(2, 1, last - 1, sh.getLastColumn()).getValues();
+  var out = {};
+  vals.forEach(function (r) {
+    if (r[1] !== 'plans') return;
+    var j = null;
+    try { j = JSON.parse(r.slice(4).join('')); } catch (e) { return; }
+    var forms = (j && j.forms) || {};
+    var ks = Object.keys(forms);
+    if (!ks.length) return;
+    out[String(r[2])] = ks.some(function (k) { return forms[k] && forms[k].status === 'submitted'; }) ? 'submitted' : 'draft';
+  });
+  return out;
 }
 
 /** 目前開啟的人是不是管理員。 */

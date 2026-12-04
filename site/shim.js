@@ -19,7 +19,11 @@
   if(!rp){const s=snapOf(path.split("/")[1],null);L.forEach(l=>l.next(s));return}
   try{const j=await call("getDoc",rp,token());const s=snapOf(path.split("/")[1],j?JSON.parse(j):null);L.forEach(l=>l.next(s))}catch(e){L.forEach(l=>l.err&&l.err(e))}}
  async function fireCol(kind){const L=colL[kind];if(!L||!L.length)return;try{const rows=await call("listKind",kind);const docs=rows.map(r=>snapOf(r.id,r.json?JSON.parse(r.json):null));const q={docs,size:docs.length,empty:!docs.length,docChanges:()=>[],metadata:{fromCache:false,hasPendingWrites:false}};L.forEach(l=>l.next(q))}catch(e){L.forEach(l=>l.err&&l.err(e))}}
- setInterval(()=>{if(document.visibilityState==="visible"){if(SITE.admin)refreshRoster();Object.keys(colL).forEach(fireCol)}},60000);
+ // 管理頁：每 15 秒問一次「最後變更時間」，填表端有存檔、送出、刪除、新增住民時才重新載入；分頁在背景時暫停
+ let ver=null;
+ async function poll(force){if(!SITE.admin||document.visibilityState!=="visible")return;try{const v=await call("getVersion");if(force||(ver!==null&&v!==ver)){await refreshRoster();Object.keys(colL).forEach(fireCol)}ver=v}catch(e){}}
+ setInterval(()=>poll(false),15000);
+ document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")poll(false)});
  document.addEventListener("click",e=>{const t=e.target.closest&&e.target.closest("[data-tab]");if(t&&/^(admin|daily)$/.test(t.dataset.tab)){Object.keys(colL).forEach(fireCol);refreshRoster()}},true);
  async function refreshRoster(){try{SITE.roster=await call("getRosterPublic")}catch(e){}}
  const db={
@@ -41,11 +45,13 @@
  const css=document.createElement("style");
  css.textContent=`#rsBar{max-width:1100px;margin:0 auto 16px;display:flex;gap:8px 12px;align-items:center;flex-wrap:wrap;padding:12px 0;border-bottom:1px solid var(--line)}#rsBar b{font-size:18px}#rsBar .grow{flex:1 1 200px}
 #rsPick{position:fixed;inset:0;z-index:50;background:var(--bg);overflow:auto;padding:24px max(5vw,16px) 48px}#rsPick .in{max-width:900px;margin:0 auto}#rsPick h2{font-size:26px;margin:0 0 4px}
-#rsRooms{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}#rsRooms .chip[aria-pressed=true]{background:var(--accent);color:var(--onaccent);border-color:var(--accent);font-weight:700}
+#rsRooms,#rsSt{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}#rsSt .chip[aria-pressed=true],#rsRooms .chip[aria-pressed=true]{background:var(--accent);color:var(--onaccent);border-color:var(--accent);font-weight:700}
 #rsList{display:grid;gap:16px;margin-top:12px}.rs-room h3{display:flex;gap:12px;align-items:baseline;margin:8px 0 8px;font-size:20px;color:var(--accent)}.rs-g{display:grid;gap:8px;grid-template-columns:repeat(auto-fill,minmax(min(100%,220px),1fr))}.rs-g button{display:flex;gap:16px;align-items:center;text-align:left;font:inherit;font-size:19px;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:var(--r2);padding:12px 16px;cursor:pointer;min-height:52px}.rs-g button:hover{border-color:var(--accent)}#rsList .bed{min-width:2em;color:var(--mute);font-variant-numeric:tabular-nums}
 .rs-err{color:var(--coral);font-size:17px;margin-top:8px}
 .rsTable td,.rsTable th{white-space:nowrap}
 #rsAddOpen{margin-top:16px;width:100%;min-height:52px}#rsAdd{margin-top:16px;padding:16px}#rsAdd h3{margin:0 0 12px;font-size:19px}#rsAdd .g{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:12px 16px}#rsAdd .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}#rsBasic{position:fixed;inset:0;z-index:55;background:var(--bg);overflow:auto;padding:24px max(5vw,16px) 48px}#rsBasic .in{max-width:720px;margin:0 auto}#rsBasic h2{font-size:26px;margin:0 0 4px;color:var(--accent)}#rsBasic .g{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:12px 16px;margin-top:16px}#rsBasic .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:24px}
+.rs-st{margin-left:auto;font-size:15px;color:var(--mute);white-space:nowrap}.rs-st.st-submitted{color:var(--accent)}.rs-st.st-draft{color:var(--accent2)}
+.st-none::before,.st-draft::before,.st-submitted::before{content:"";display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:middle}.st-none::before{border:2px solid var(--mute)}.st-draft::before{background:var(--sun)}.st-submitted::before{background:var(--accent)}
 .rs-tag{font-size:14px;color:var(--accent);border:1px solid var(--accent);border-radius:4px;padding:1px 6px;margin-left:8px;white-space:nowrap}`;
  document.head.appendChild(css);
  function bar(){
@@ -106,20 +112,24 @@
   const el=document.createElement("div");el.id="rsPick";
   el.innerHTML=`<div class="in"><h2>請選擇住民</h2><p class="note">選好後，這台裝置會記住，下次打開直接進入。</p>
    <input id="rsQ" type="search" placeholder="搜尋姓名或床號" aria-label="搜尋住民">
-   <div id="rsRooms" role="group" aria-label="依房間篩選"></div><div id="rsList"></div><div id="rsErrBox"></div>
+   <div id="rsRooms" role="group" aria-label="依房間篩選"></div><div id="rsSt" role="group" aria-label="依填寫狀態篩選"></div><div id="rsList"></div><div id="rsErrBox"></div>
    <button class="btn ghost" id="rsAddOpen" type="button">＋ 名冊上沒有？新增住民</button><div id="rsAddBox"></div>${canClose&&(SITE.resident||SITE.admin)?`<p><button class="btn ghost" id="rsClose" type="button">${SITE.resident?"取消，回到 "+esc(SITE.resident.name):"返回"}</button></p>`:""}</div>`;
   document.body.appendChild(el);window.scrollTo(0,0);
   if(canClose)window.__NAV?.push("pick");
   const list=el.querySelector("#rsList"),q=el.querySelector("#rsQ");
-  const rooms=el.querySelector("#rsRooms");let room=store.get("rs_room")||"";
+  const rooms=el.querySelector("#rsRooms"),stEl=el.querySelector("#rsSt");let room=store.get("rs_room")||"",stf="";
+  const ST={none:"還沒填",draft:"草稿中",submitted:"已送出"},stOf=r=>(SITE.status||{})[r.rid]||"none";
+  call("getStatus").then(x=>{SITE.status=x||{};draw()}).catch(()=>{});
   const groups=()=>{const m=new Map();for(const r of SITE.roster){const g=roomOf(r.bedNo);if(!m.has(g.key))m.set(g.key,{...g,list:[]});m.get(g.key).list.push(r)}
    return[...m.values()].sort((a,b)=>a.sort.localeCompare(b.sort,"zh-Hant",{numeric:true}))};
   const draw=()=>{const t=q.value.trim(),gs=groups();if(room&&!gs.some(g=>g.key===room))room="";
    rooms.innerHTML=gs.length>1?[`<button type="button" class="chip" data-room="" aria-pressed="${!room}">全部 ${SITE.roster.length}</button>`,...gs.map(g=>`<button type="button" class="chip" data-room="${esc(g.key)}" aria-pressed="${room===g.key}">${esc(g.label)} ${g.list.length}</button>`)].join(""):"";
-   const show=gs.map(g=>({...g,list:g.list.filter(r=>(!t||(r.name+r.bedNo).includes(t))&&(t||!room||room===g.key))})).filter(g=>g.list.length);
-   list.innerHTML=show.length?show.map(g=>`<section class="rs-room">${gs.length>1?`<h3>${esc(g.label)}${g.floor?`<span class="note">${esc(g.floor)}</span>`:""}<span class="note">${g.list.length} 位</span></h3>`:""}<div class="rs-g">${g.list.map(r=>`<button type="button" data-rid="${esc(r.rid)}"><span class="bed">${esc(gs.length>1&&g.bed(r.bedNo)||r.bedNo||"—")}</span><span>${esc(r.name)}</span></button>`).join("")}</div></section>`).join("")
+   stEl.innerHTML=SITE.status?["none","draft","submitted"].map(k=>`<button type="button" class="chip st-${k}" data-st="${k}" aria-pressed="${stf===k}">${ST[k]} ${SITE.roster.filter(r=>stOf(r)===k).length}</button>`).join(""):"";
+   const show=gs.map(g=>({...g,list:g.list.filter(r=>(!t||(r.name+r.bedNo).includes(t))&&(t||!room||room===g.key)&&(!stf||stOf(r)===stf))})).filter(g=>g.list.length);
+   list.innerHTML=show.length?show.map(g=>`<section class="rs-room">${gs.length>1?`<h3>${esc(g.label)}${g.floor?`<span class="note">${esc(g.floor)}</span>`:""}<span class="note">${g.list.length} 位</span></h3>`:""}<div class="rs-g">${g.list.map(r=>`<button type="button" data-rid="${esc(r.rid)}"><span class="bed">${esc(gs.length>1&&g.bed(r.bedNo)||r.bedNo||"—")}</span><span>${esc(r.name)}</span>${SITE.status?`<span class="rs-st st-${stOf(r)}">${ST[stOf(r)]}</span>`:""}</button>`).join("")}</div></section>`).join("")
     :`<div class="empty"><b>${SITE.roster.length?"找不到符合的住民":"名冊上還沒有住民"}</b>可以按下面的「新增住民」先建立，${SITE.admin?"或到「住民名冊」上傳 Excel。":"或請管理員上傳住民名冊。"}</div>`};
   draw();q.oninput=draw;
+  stEl.onclick=e=>{const b=e.target.closest("[data-st]");if(!b)return;stf=stf===b.dataset.st?"":b.dataset.st;draw()};
   rooms.onclick=e=>{const b=e.target.closest("[data-room]");if(!b)return;room=b.dataset.room;store.set("rs_room",room);draw()};
   if(el.querySelector("#rsClose"))el.querySelector("#rsClose").onclick=()=>{try{history.back()}catch(e){}setTimeout(()=>el.remove(),300)};
   list.onclick=e=>{const b=e.target.closest("[data-rid]");if(!b)return;const r=SITE.roster.find(x=>x.rid===b.dataset.rid);if(!r)return;

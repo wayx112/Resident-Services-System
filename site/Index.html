@@ -55,7 +55,19 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--accent);outline-
 textarea{resize:vertical;line-height:1.55;min-height:88px}
 .f{display:flex;flex-direction:column;gap:4px}
 .f.wide{grid-column:1/-1}
-.signs{padding:8px 16px 16px}.sign{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,11em);gap:8px 16px;align-items:end;padding:12px 0;border-bottom:1px solid var(--line)}.sign:last-child{border-bottom:0}
+.staffpick{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-top:6px;max-height:300px;overflow:auto;border:1px solid var(--line);border-radius:var(--r1);background:var(--surface);padding:8px}.staffpick.one{grid-template-columns:minmax(0,1fr)}.staffpick[hidden]{display:none}
+.staffpick button{appearance:none;display:flex;flex-direction:column;align-items:flex-start;gap:0;text-align:left;font:inherit;color:var(--ink);background:var(--soft);border:1px solid var(--line);border-radius:var(--r1);padding:8px 10px;min-height:var(--tap);cursor:pointer}
+.staffpick button:hover{border-color:var(--accent)}.staffpick button span{font-size:15px;color:var(--mute)}.staffpick .note{grid-column:1/-1}
+.stbox{margin:0 0 24px}.stchips{display:flex;gap:8px;flex-wrap:wrap;padding:12px 16px 0}.stchips .chip[aria-pressed=true]{background:var(--accent);color:var(--onaccent);border-color:var(--accent);font-weight:700}
+.stchips .chip[aria-pressed=true]::before,#rsSt .chip[aria-pressed=true]::before{border-color:currentColor;background:currentColor}
+.stlist{display:flex;flex-wrap:wrap;gap:8px 16px;padding:12px 16px 16px}.stname{white-space:nowrap}
+.st-none::before,.st-draft::before,.st-sub::before{content:"";display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:2px}
+.st-none::before{border:2px solid var(--mute)}.st-draft::before{background:var(--sun)}.st-sub::before{background:var(--accent)}
+.modal{position:fixed;inset:0;z-index:80;background:rgb(0 0 0 / .4);display:grid;place-items:center;padding:16px}
+.modal-in{background:var(--surface);color:var(--ink);border-radius:var(--r2);padding:24px;max-width:440px;width:100%;box-shadow:0 12px 32px rgb(0 0 0 / .25)}
+.modal-in h3{margin:0 0 8px;font-size:22px;color:var(--accent)}.modal-in p{margin:0 0 20px}.modal-in .row{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
+.btn.danger.solid{background:var(--coral);border-color:var(--coral);color:#fff}
+.signs{padding:8px 16px 16px}.sign{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,11em);gap:8px 16px;align-items:start;padding:12px 0;border-bottom:1px solid var(--line)}.sign:last-child{border-bottom:0}
 .sign.three{grid-template-columns:minmax(0,1fr) minmax(0,8em) minmax(0,11em)}
 @media(max-width:600px){.sign,.sign.three{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.sign.three .f:last-child{grid-column:1/-1}}
 .f>label,.f>.lab{font-size:16px;font-weight:700}
@@ -208,7 +220,11 @@ h2.sec{font-size:24px;margin:32px 0 12px;color:var(--accent)}
   if(!rp){const s=snapOf(path.split("/")[1],null);L.forEach(l=>l.next(s));return}
   try{const j=await call("getDoc",rp,token());const s=snapOf(path.split("/")[1],j?JSON.parse(j):null);L.forEach(l=>l.next(s))}catch(e){L.forEach(l=>l.err&&l.err(e))}}
  async function fireCol(kind){const L=colL[kind];if(!L||!L.length)return;try{const rows=await call("listKind",kind);const docs=rows.map(r=>snapOf(r.id,r.json?JSON.parse(r.json):null));const q={docs,size:docs.length,empty:!docs.length,docChanges:()=>[],metadata:{fromCache:false,hasPendingWrites:false}};L.forEach(l=>l.next(q))}catch(e){L.forEach(l=>l.err&&l.err(e))}}
- setInterval(()=>{if(document.visibilityState==="visible"){if(SITE.admin)refreshRoster();Object.keys(colL).forEach(fireCol)}},60000);
+ // 管理頁：每 15 秒問一次「最後變更時間」，填表端有存檔、送出、刪除、新增住民時才重新載入；分頁在背景時暫停
+ let ver=null;
+ async function poll(force){if(!SITE.admin||document.visibilityState!=="visible")return;try{const v=await call("getVersion");if(force||(ver!==null&&v!==ver)){await refreshRoster();Object.keys(colL).forEach(fireCol)}ver=v}catch(e){}}
+ setInterval(()=>poll(false),15000);
+ document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")poll(false)});
  document.addEventListener("click",e=>{const t=e.target.closest&&e.target.closest("[data-tab]");if(t&&/^(admin|daily)$/.test(t.dataset.tab)){Object.keys(colL).forEach(fireCol);refreshRoster()}},true);
  async function refreshRoster(){try{SITE.roster=await call("getRosterPublic")}catch(e){}}
  const db={
@@ -230,11 +246,13 @@ h2.sec{font-size:24px;margin:32px 0 12px;color:var(--accent)}
  const css=document.createElement("style");
  css.textContent=`#rsBar{max-width:1100px;margin:0 auto 16px;display:flex;gap:8px 12px;align-items:center;flex-wrap:wrap;padding:12px 0;border-bottom:1px solid var(--line)}#rsBar b{font-size:18px}#rsBar .grow{flex:1 1 200px}
 #rsPick{position:fixed;inset:0;z-index:50;background:var(--bg);overflow:auto;padding:24px max(5vw,16px) 48px}#rsPick .in{max-width:900px;margin:0 auto}#rsPick h2{font-size:26px;margin:0 0 4px}
-#rsRooms{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}#rsRooms .chip[aria-pressed=true]{background:var(--accent);color:var(--onaccent);border-color:var(--accent);font-weight:700}
+#rsRooms,#rsSt{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}#rsSt .chip[aria-pressed=true],#rsRooms .chip[aria-pressed=true]{background:var(--accent);color:var(--onaccent);border-color:var(--accent);font-weight:700}
 #rsList{display:grid;gap:16px;margin-top:12px}.rs-room h3{display:flex;gap:12px;align-items:baseline;margin:8px 0 8px;font-size:20px;color:var(--accent)}.rs-g{display:grid;gap:8px;grid-template-columns:repeat(auto-fill,minmax(min(100%,220px),1fr))}.rs-g button{display:flex;gap:16px;align-items:center;text-align:left;font:inherit;font-size:19px;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:var(--r2);padding:12px 16px;cursor:pointer;min-height:52px}.rs-g button:hover{border-color:var(--accent)}#rsList .bed{min-width:2em;color:var(--mute);font-variant-numeric:tabular-nums}
 .rs-err{color:var(--coral);font-size:17px;margin-top:8px}
 .rsTable td,.rsTable th{white-space:nowrap}
 #rsAddOpen{margin-top:16px;width:100%;min-height:52px}#rsAdd{margin-top:16px;padding:16px}#rsAdd h3{margin:0 0 12px;font-size:19px}#rsAdd .g{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:12px 16px}#rsAdd .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}#rsBasic{position:fixed;inset:0;z-index:55;background:var(--bg);overflow:auto;padding:24px max(5vw,16px) 48px}#rsBasic .in{max-width:720px;margin:0 auto}#rsBasic h2{font-size:26px;margin:0 0 4px;color:var(--accent)}#rsBasic .g{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:12px 16px;margin-top:16px}#rsBasic .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:24px}
+.rs-st{margin-left:auto;font-size:15px;color:var(--mute);white-space:nowrap}.rs-st.st-submitted{color:var(--accent)}.rs-st.st-draft{color:var(--accent2)}
+.st-none::before,.st-draft::before,.st-submitted::before{content:"";display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:middle}.st-none::before{border:2px solid var(--mute)}.st-draft::before{background:var(--sun)}.st-submitted::before{background:var(--accent)}
 .rs-tag{font-size:14px;color:var(--accent);border:1px solid var(--accent);border-radius:4px;padding:1px 6px;margin-left:8px;white-space:nowrap}`;
  document.head.appendChild(css);
  function bar(){
@@ -295,20 +313,24 @@ h2.sec{font-size:24px;margin:32px 0 12px;color:var(--accent)}
   const el=document.createElement("div");el.id="rsPick";
   el.innerHTML=`<div class="in"><h2>請選擇住民</h2><p class="note">選好後，這台裝置會記住，下次打開直接進入。</p>
    <input id="rsQ" type="search" placeholder="搜尋姓名或床號" aria-label="搜尋住民">
-   <div id="rsRooms" role="group" aria-label="依房間篩選"></div><div id="rsList"></div><div id="rsErrBox"></div>
+   <div id="rsRooms" role="group" aria-label="依房間篩選"></div><div id="rsSt" role="group" aria-label="依填寫狀態篩選"></div><div id="rsList"></div><div id="rsErrBox"></div>
    <button class="btn ghost" id="rsAddOpen" type="button">＋ 名冊上沒有？新增住民</button><div id="rsAddBox"></div>${canClose&&(SITE.resident||SITE.admin)?`<p><button class="btn ghost" id="rsClose" type="button">${SITE.resident?"取消，回到 "+esc(SITE.resident.name):"返回"}</button></p>`:""}</div>`;
   document.body.appendChild(el);window.scrollTo(0,0);
   if(canClose)window.__NAV?.push("pick");
   const list=el.querySelector("#rsList"),q=el.querySelector("#rsQ");
-  const rooms=el.querySelector("#rsRooms");let room=store.get("rs_room")||"";
+  const rooms=el.querySelector("#rsRooms"),stEl=el.querySelector("#rsSt");let room=store.get("rs_room")||"",stf="";
+  const ST={none:"還沒填",draft:"草稿中",submitted:"已送出"},stOf=r=>(SITE.status||{})[r.rid]||"none";
+  call("getStatus").then(x=>{SITE.status=x||{};draw()}).catch(()=>{});
   const groups=()=>{const m=new Map();for(const r of SITE.roster){const g=roomOf(r.bedNo);if(!m.has(g.key))m.set(g.key,{...g,list:[]});m.get(g.key).list.push(r)}
    return[...m.values()].sort((a,b)=>a.sort.localeCompare(b.sort,"zh-Hant",{numeric:true}))};
   const draw=()=>{const t=q.value.trim(),gs=groups();if(room&&!gs.some(g=>g.key===room))room="";
    rooms.innerHTML=gs.length>1?[`<button type="button" class="chip" data-room="" aria-pressed="${!room}">全部 ${SITE.roster.length}</button>`,...gs.map(g=>`<button type="button" class="chip" data-room="${esc(g.key)}" aria-pressed="${room===g.key}">${esc(g.label)} ${g.list.length}</button>`)].join(""):"";
-   const show=gs.map(g=>({...g,list:g.list.filter(r=>(!t||(r.name+r.bedNo).includes(t))&&(t||!room||room===g.key))})).filter(g=>g.list.length);
-   list.innerHTML=show.length?show.map(g=>`<section class="rs-room">${gs.length>1?`<h3>${esc(g.label)}${g.floor?`<span class="note">${esc(g.floor)}</span>`:""}<span class="note">${g.list.length} 位</span></h3>`:""}<div class="rs-g">${g.list.map(r=>`<button type="button" data-rid="${esc(r.rid)}"><span class="bed">${esc(gs.length>1&&g.bed(r.bedNo)||r.bedNo||"—")}</span><span>${esc(r.name)}</span></button>`).join("")}</div></section>`).join("")
+   stEl.innerHTML=SITE.status?["none","draft","submitted"].map(k=>`<button type="button" class="chip st-${k}" data-st="${k}" aria-pressed="${stf===k}">${ST[k]} ${SITE.roster.filter(r=>stOf(r)===k).length}</button>`).join(""):"";
+   const show=gs.map(g=>({...g,list:g.list.filter(r=>(!t||(r.name+r.bedNo).includes(t))&&(t||!room||room===g.key)&&(!stf||stOf(r)===stf))})).filter(g=>g.list.length);
+   list.innerHTML=show.length?show.map(g=>`<section class="rs-room">${gs.length>1?`<h3>${esc(g.label)}${g.floor?`<span class="note">${esc(g.floor)}</span>`:""}<span class="note">${g.list.length} 位</span></h3>`:""}<div class="rs-g">${g.list.map(r=>`<button type="button" data-rid="${esc(r.rid)}"><span class="bed">${esc(gs.length>1&&g.bed(r.bedNo)||r.bedNo||"—")}</span><span>${esc(r.name)}</span>${SITE.status?`<span class="rs-st st-${stOf(r)}">${ST[stOf(r)]}</span>`:""}</button>`).join("")}</div></section>`).join("")
     :`<div class="empty"><b>${SITE.roster.length?"找不到符合的住民":"名冊上還沒有住民"}</b>可以按下面的「新增住民」先建立，${SITE.admin?"或到「住民名冊」上傳 Excel。":"或請管理員上傳住民名冊。"}</div>`};
   draw();q.oninput=draw;
+  stEl.onclick=e=>{const b=e.target.closest("[data-st]");if(!b)return;stf=stf===b.dataset.st?"":b.dataset.st;draw()};
   rooms.onclick=e=>{const b=e.target.closest("[data-room]");if(!b)return;room=b.dataset.room;store.set("rs_room",room);draw()};
   if(el.querySelector("#rsClose"))el.querySelector("#rsClose").onclick=()=>{try{history.back()}catch(e){}setTimeout(()=>el.remove(),300)};
   list.onclick=e=>{const b=e.target.closest("[data-rid]");if(!b)return;const r=SITE.roster.find(x=>x.rid===b.dataset.rid);if(!r)return;
@@ -640,10 +662,19 @@ function input(f,name,val,wide){
 // 十五、團隊確認：一個角色一行「姓名｜日期」，填姓名時日期自動帶今天
 // 人員下拉：來自試算表「員工」，依角色過濾；找不到符合角色的就列出全部，也可以直接打字
 const STAFF_ROLE={director:/主任|主管|院長|負責人|執行長|總監|督導/,nurse:/護理|護士/,social:/社工/,aide:/照服|照顧服務|照護員/,diet:/營養|復健|治療|物理|職能/};
-function staffList(k){const all=window.SITE?.staff||[];if(!all.length||!STAFF_ROLE[k])return"";let l=all.filter(p=>STAFF_ROLE[k].test(p.role));if(!l.length)l=all;
- return `<datalist id="dl_${k}">${l.map(p=>`<option value="${esc(p.name)}">${esc(p.role)}</option>`).join("")}</datalist>`}
+const staffFor=k=>{const all=window.SITE?.staff||[];if(!STAFF_ROLE[k])return[];const l=all.filter(p=>STAFF_ROLE[k].test(p.role));return l.length?l:all};
+// 人員選單：點欄位時在正下方列出名單（多人時兩欄），可邊打字邊篩選，點名字填入
+function staffPanel(inp){const k=inp.dataset.staff,q=inp.value.trim(),l=staffFor(k).filter(p=>!q||p.name.includes(q)||p.role.includes(q));
+ let pan=inp.parentNode.querySelector(".staffpick");if(!pan){pan=document.createElement("div");pan.className="staffpick";inp.after(pan)}
+ pan.classList.toggle("one",l.length<=4);
+ pan.innerHTML=l.length?l.map(p=>`<button type="button" data-pickstaff="${esc(p.name)}"><b>${esc(p.name)}</b><span>${esc(p.role)}</span></button>`).join(""):'<span class="note">名單裡沒有符合的人，直接輸入即可。</span>';pan.hidden=false}
+document.addEventListener("focusin",e=>{const i=e.target.closest?.("[data-staff]");document.querySelectorAll(".staffpick").forEach(p=>{if(!i||p.previousElementSibling!==i)p.hidden=true});if(i&&staffFor(i.dataset.staff).length)staffPanel(i)});
+document.addEventListener("input",e=>{const i=e.target.closest?.("[data-staff]");if(i&&e.isTrusted&&staffFor(i.dataset.staff).length)staffPanel(i)});
+document.addEventListener("mousedown",e=>{if(e.target.closest(".staffpick"))e.preventDefault()});
+document.addEventListener("click",e=>{const b=e.target.closest("[data-pickstaff]");if(b){const i=b.parentNode.previousElementSibling;i.value=b.dataset.pickstaff;b.parentNode.hidden=true;i.dispatchEvent(new Event("input",{bubbles:true}));return}
+ if(!e.target.closest(".staffpick,[data-staff]"))document.querySelectorAll(".staffpick").forEach(p=>p.hidden=true)});
 function signRows(s,x){const rows=[];let cur=[];for(const f of s.fields){cur.push(f);if(f.t==="date"){rows.push(cur);cur=[]}}if(cur.length)rows.push(cur);
- return `<div class="signs">${rows.map(r=>`<div class="sign${r.length>2?" three":""}">${r.map(f=>{let h=input(f,s.id+"."+f.k,x.data?.[s.id+"."+f.k]);const dl=staffList(f.k);if(dl)h=h.replace(`data-k="${s.id}.${f.k}"`,`data-k="${s.id}.${f.k}" list="dl_${f.k}" autocomplete="off" placeholder="點選或輸入姓名"`).replace(/<\/div>$/,dl+"</div>");return h}).join("")}</div>`).join("")}</div>`}
+ return `<div class="signs">${rows.map(r=>`<div class="sign${r.length>2?" three":""}">${r.map(f=>{let h=input(f,s.id+"."+f.k,x.data?.[s.id+"."+f.k]);if(STAFF_ROLE[f.k])h=h.replace(`data-k="${s.id}.${f.k}"`,`data-k="${s.id}.${f.k}" data-staff="${f.k}" autocomplete="off" placeholder="點選或輸入姓名"`);return h}).join("")}</div>`).join("")}</div>`}
 let probN=0;
 function probRow(p){const n="p"+(probN++);return `<div class="prob" data-prob>${PROB.map(f=>input(f,n+"."+f.k,p[f.k],f.t==="textarea")).join("")}<div class="wide"><button type="button" class="btn danger" data-delprob>刪除此問題</button></div></div>`}
 function readField(root,f,name){
@@ -719,6 +750,11 @@ function viewAdmin(){
  const roster=window.SITE?.roster,nRes=roster?roster.length:res.size,noPlan=roster?roster.filter(r=>!res.has(r.name+"|"+(r.bedNo||""))).length:0;
  const due=all.filter(x=>{const d=daysTo(x.header?.nextReview);return d!=null&&d<=30}).length;
  const rows=rowsAll();
+ // 每位住民的填寫狀態（依名冊）：已送出／只有草稿／還沒填
+ const stOf=r=>{const fs=all.filter(x=>(r.rid&&x.uid===r.rid)||((x.resident?.name||"")===r.name&&(x.resident?.bedNo||"")===(r.bedNo||"")));return fs.some(x=>x.status==="submitted")?"sub":fs.length?"draft":"none"};
+ const stList=(roster||[]).map(r=>({...r,st:stOf(r)})),stN=k=>stList.filter(r=>r.st===k).length,stLab={none:"還沒填",draft:"草稿中",sub:"已送出"};
+ const stBlock=roster&&roster.length?`<section class="sheet stbox"><h2>住民填寫狀態<small>依名冊，每位住民的服務計畫</small></h2><div class="stchips" role="group" aria-label="篩選填寫狀態">${["none","draft","sub"].map(k=>`<button type="button" class="chip st-${k}" data-stf="${k}" aria-pressed="${S.stf===k}">${stLab[k]} ${stN(k)}</button>`).join("")}</div>
+  ${S.stf?`<div class="stlist">${stList.filter(r=>r.st===S.stf).map(r=>`<span class="stname">${esc(r.bedNo?r.bedNo+" ":"")}<b>${esc(r.name)}</b></span>`).join("")||'<span class="note">沒有。</span>'}</div>`:'<p class="note" style="margin:8px 16px 0">點上面的分類可以看名單。</p>'}</section>`:"";
  app.innerHTML=`<div class="figs">
   <div class="fig"><b>${nRes}</b><span>位住民${roster&&noPlan?`（${noPlan} 位還沒有計畫）`:""}</span></div>
   <div class="fig"><b>${all.length}</b><span>份服務計畫</span></div>
@@ -727,6 +763,7 @@ function viewAdmin(){
  <div class="bar"><div class="grow"><input id="q" type="search" placeholder="搜尋姓名、床號、編號或填表人" value="${esc(S.q)}" aria-label="搜尋"></div>
   <button class="btn ghost" id="wordAll"${rows.length?"":" disabled"}>全部 Word（ZIP）</button><button class="btn" id="xlsx"${rows.length?"":" disabled"}>匯出 Excel（${rows.length} 份）</button></div>
  ${S.msg?`<p class="note" id="msg">${esc(S.msg)}</p>`:""}
+ ${stBlock}
  ${all.length?`<div class="scroll"><table class="stack"><thead><tr><th>床號</th><th>住民姓名</th><th>年齡</th><th>計畫類別</th><th>擬訂日期</th><th>下次評值</th><th>狀態</th><th>填表人</th><th>最後更新</th></tr></thead><tbody>
  ${rows.map(x=>`<tr${(d=>d!=null&&d<=30?' class="due"':"")(daysTo(x.header?.nextReview))} data-open="${esc(x.uid)}|${esc(x.id)}"><td data-l="床號" class="nw">${esc(x.resident?.bedNo||"—")}</td><td data-l="住民姓名"><b>${esc(x.resident?.name||"（未填姓名）")}</b></td><td data-l="年齡" class="nw">${esc(age(x.resident?.birth))}</td><td data-l="計畫類別">${esc(x.header?.planType||"")}</td><td data-l="擬訂日期" class="nw">${esc(x.header?.planDate||"")}</td><td data-l="下次評值">${dueCell(x)}</td><td data-l="狀態">${x.status==="submitted"?'<span class="pill ok">已送出</span>':'<span class="pill">草稿</span>'}</td><td data-l="填表人">${esc(S.names[x.uid]||"")}</td><td data-l="最後更新" class="nw">${esc((x.updatedAt||"").slice(0,16).replace("T"," "))}</td></tr>`).join("")}
  </tbody></table></div>${rows.length?"":'<p class="note">沒有符合搜尋的資料。</p>'}`
@@ -738,24 +775,24 @@ function viewMine(){
  const app=$("#app"),list=Object.values(S.mine).sort((a,b)=>(b.updatedAt||"").localeCompare(a.updatedAt||""));
  if(!S.db||!S.uid){app.innerHTML=`<div class="alert"><b>目前無法填寫。</b>請先登入 claude.ai，並請管理員把你加入這個頁面的分享名單（需有可編輯資料的權限）後重新開啟。</div>`;return}
  if(!S.mineLoaded){app.innerHTML='<p class="note">正在讀取你的表單…</p>';return}
- app.innerHTML=`${S.canWrite?"":`<div class="alert"><b>你目前只有檢視權限，無法送出。</b>請管理員把你在分享名單中的權限調高後再試。</div>`}
+ app.innerHTML=`${S.msg?`<p class="note">${esc(S.msg)}</p>`:""}${S.canWrite?"":`<div class="alert"><b>你目前只有檢視權限，無法送出。</b>請管理員把你在分享名單中的權限調高後再試。</div>`}
  <div class="bar"><div class="grow"><p style="margin:0">每位住民每 3 個月評值修訂一次。填寫內容會自動儲存，送出後管理員即可看到。</p></div><button class="btn" id="new"${S.canWrite?"":" disabled"}>＋ 新增服務計畫</button></div>
  ${list.length?`<div class="cards">${list.map(x=>`<div class="card"><h3>${esc(x.resident?.name||"（未填姓名）")}</h3>
   <div class="note">床號 ${esc(x.resident?.bedNo||"—")}・${esc(x.header?.planType||"")}・擬訂 ${esc(x.header?.planDate||"—")}</div>
-  <div>${x.status==="submitted"?'<span class="pill ok">已送出</span>':'<span class="pill">草稿</span>'} <span class="note">已填 ${SECTIONS.filter(s=>filled(x,s)).length}／15 項</span></div>
-  <div class="row"><button class="btn ghost" data-edit="${esc(x.id)}">${S.canWrite?"編輯":"檢視"}</button><button class="btn ghost" data-view="${esc(x.id)}">檢視</button></div></div>`).join("")}</div>`
+  <div>${x.status==="submitted"?'<span class="pill ok">已送出</span>':'<span class="pill">草稿</span>'} <span class="note">已完成 ${SECTIONS.filter(s=>{const[n,t]=progress(x,s);return t&&n>=t}).length}／15 項</span></div>
+  <div class="row"><button class="btn ghost" data-edit="${esc(x.id)}">${S.canWrite?"編輯":"檢視"}</button><button class="btn ghost" data-view="${esc(x.id)}">檢視</button>${S.canWrite&&canDelPlan(x)?`<button class="btn danger" data-delmine="${esc(x.id)}">刪除</button>`:""}</div></div>`).join("")}</div>`
  :`<div class="empty"><b>你還沒有填寫任何服務計畫</b>按「新增服務計畫」開始，表單分十五項，可以先存草稿分次完成。</div>`}`;
 }
 function viewEdit(){
  const x=S.edit,app=$("#app");probN=0;
  app.innerHTML=`<form id="planForm" novalidate><div class="formgrid"><nav class="toc" id="toc">
   <button type="button" data-go="sec-res">住民與計畫資料</button>${SECTIONS.map(s=>`<button type="button" data-go="sec-${s.id}" data-toc="${s.id}">${esc(s.title)}</button>`).join("")}</nav><div>
-  ${S.prefilled?`<div class="alert" style="margin:0 0 16px">已從住民基本資料預填 ${S.prefilled} 個欄位，請逐項確認，有變動直接修改。</div>`:""}<section class="sheet" id="sec-res"><h2>住民與計畫資料</h2><div class="fields">${RES.map(f=>input(f,"r."+f.k,x.resident?.[f.k])).join("")}${HEAD.map(f=>input(f,"h."+f.k,x.header?.[f.k])).join("")}</div></section>
+  ${S.prefilled?`<div class="alert" style="margin:0 0 16px">已從住民基本資料預填 ${S.prefilled} 個欄位，請逐項確認，有變動直接修改。</div>`:window.SITE?.resident?.basic&&S.canWrite?`<div class="bar" style="margin:0 0 16px"><span class="note grow">這份表單建立時還沒有住民基本資料。</span><button type="button" class="btn ghost" id="refill">帶入住民基本資料（只補空白欄位）</button></div>`:""}<section class="sheet" id="sec-res"><h2>住民與計畫資料</h2><div class="fields">${RES.map(f=>input(f,"r."+f.k,x.resident?.[f.k])).join("")}${HEAD.map(f=>input(f,"h."+f.k,x.header?.[f.k])).join("")}</div></section>
   ${SECTIONS.map(s=>`<section class="sheet" id="sec-${s.id}"><h2>${esc(s.title)}${s.sub?`<small>${esc(s.sub)}</small>`:""}</h2>${s.id==="s15"?signRows(s,x):`<div class="fields">${s.fields.map(f=>input(f,s.id+"."+f.k,x.data?.[s.id+"."+f.k])).join("")}</div>`}</section>`).join("")}
   <p class="note">標示「推測」的選項：原始紙本只印出已勾選項目，其餘選項為常見長照評估選項，機構可再調整。</p>
   <div class="actions"><span class="msg" id="saveMsg">${x.status==="submitted"?"這份已送出。修改會自動儲存，按「送出」確認更新。":"填寫內容會自動儲存成草稿，填完按「送出」。"}</span>
    <button type="button" class="btn ghost" id="cancel">返回</button>
-   ${x._new?"":'<button type="button" class="btn danger" id="del">刪除</button>'}
+   ${S.mine[x.id]&&canDelPlan(S.mine[x.id])?'<button type="button" class="btn danger" id="del">刪除</button>':""}
    <button type="submit" class="btn" id="submit">送出</button></div>
  </div></div></form>`;
  markToc();spyToc();
@@ -784,7 +821,7 @@ function markToc(){const x=$("#planForm")?{data:collect().data}:S.edit;if(!x)ret
 function viewDetail(){
  const x=S.detail.form,app=$("#app");
  const dl=pairs=>`<dl>${pairs.filter(([,v])=>v!=="").map(([l,v])=>`<dt>${esc(l)}</dt><dd>${esc(v)}</dd>`).join("")||"<dd class=note>（未填）</dd>"}</dl>`;
- app.innerHTML=`<div class="bar"><button class="btn ghost" id="back">← 返回</button><button class="btn" id="word">下載 Word</button><button class="btn ghost" type="button" onclick="window.print()">列印</button><div class="grow"><b style="font-size:22px">${esc(x.resident?.name||"")}</b> <span class="note">床號 ${esc(x.resident?.bedNo||"—")}・${esc(x.header?.planType||"")}・${x.status==="submitted"?"已送出":"草稿"}${S.names[S.detail.uid]?"・填表人 "+esc(S.names[S.detail.uid]):""}</span></div></div>
+ app.innerHTML=`<div class="bar"><button class="btn ghost" id="back">← 返回</button><button class="btn" id="word">下載 Word</button><button class="btn ghost" type="button" onclick="window.print()">列印</button>${S.owner&&S.detail.from==="admin"?'<button class="btn danger" type="button" id="delAny">刪除</button>':S.detail.from==="mine"&&S.canWrite&&canDelPlan(x)?`<button class="btn danger" type="button" data-delmine="${esc(x.id)}">刪除</button>`:""}<div class="grow"><b style="font-size:22px">${esc(x.resident?.name||"")}</b> <span class="note">床號 ${esc(x.resident?.bedNo||"—")}・${esc(x.header?.planType||"")}・${x.status==="submitted"?"已送出":"草稿"}${S.names[S.detail.uid]?"・填表人 "+esc(S.names[S.detail.uid]):""}</span></div></div>
  ${S.msg?`<p class="note">${esc(S.msg)}</p>`:""}<div class="detail"><section class="sheet"><h2>住民與計畫資料</h2>${dl([...RES.map(f=>[f.l,show(f,x.resident?.[f.k])]),["年齡",String(age(x.resident?.birth))],...HEAD.map(f=>[f.l,show(f,x.header?.[f.k])])])}</section>
  ${SECTIONS.map(s=>`<section class="sheet"><h2>${esc(s.title)}</h2>${dl(s.fields.map(f=>[f.l,show(f,x.data?.[s.id+"."+f.k])]))}</section>`).join("")}</div>`;
 }
@@ -812,10 +849,31 @@ async function save(submit,auto){
   else m.textContent="儲存失敗，請稍後再試。（"+(e?.code||"error")+"）";m.style.color="var(--coral)"}
  btns.forEach(b=>b.disabled=false);S.saving=null;done();
 }
-const DEL={armed:false};
+// 確認視窗（不用瀏覽器內建的 confirm，平板與 Apps Script 內嵌頁都能用）
+function askConfirm(title,body,ok="刪除"){return new Promise(res=>{const el=document.createElement("div");el.className="modal";el.setAttribute("role","dialog");el.setAttribute("aria-modal","true");
+ el.innerHTML=`<div class="modal-in"><h3>${esc(title)}</h3><p>${esc(body)}</p><div class="row"><button type="button" class="btn ghost" data-no>取消</button><button type="button" class="btn danger solid" data-yes>${esc(ok)}</button></div></div>`;
+ const done=v=>{el.remove();document.removeEventListener("keydown",key);res(v)},key=e=>{if(e.key==="Escape")done(false)};
+ el.addEventListener("click",e=>{if(e.target===el||e.target.closest("[data-no]"))done(false);else if(e.target.closest("[data-yes]"))done(true)});
+ document.addEventListener("keydown",key);document.body.appendChild(el);el.querySelector("[data-no]").focus()})}
+const formLabel=x=>`${x.resident?.bedNo?x.resident.bedNo+" ":""}${x.resident?.name||"（未填姓名）"} 的服務計畫（${x.header?.planType||""}，擬訂 ${x.header?.planDate||"—"}，${x.status==="submitted"?"已送出":"草稿"}）`;
+// 填表端只能刪自己的草稿；管理員可以刪任何一份
+const canDelPlan=x=>!!x&&(S.owner||x.status!=="submitted");
+async function delMine(id){const x=S.mine[id];if(!canDelPlan(x))return;
+ if(!await askConfirm("刪除這份服務計畫？",formLabel(x)+"。刪除後無法復原。"))return;
+ const before=S.mine;const {[id]:_,...rest}=S.mine;S.mine=rest;
+ try{await saveMine();S.msg="已刪除。";render()}catch(e){S.mine=before;S.msg="刪除失敗，請稍後再試。";render()}}
+// 管理員刪除任何住民的一份服務計畫：讀出該住民的資料、拿掉這一份再存回
+async function delAny(uid,id){const x=S.all.find(f=>f.uid===uid&&f.id===id);if(!x)return;
+ if(!await askConfirm("刪除這份服務計畫？",formLabel(x)+"。刪除後無法復原。"))return;
+ try{const ref=S.db.doc("plans/"+uid);const snap=await ref.get();const d=snap.exists?snap.data():null;if(!d?.forms?.[id])throw new Error("gone");
+  const {[id]:_,...forms}=d.forms;await ref.set({...d,forms,updatedAt:new Date().toISOString()});
+  S.all=S.all.filter(f=>!(f.uid===uid&&f.id===id));if(uid===S.uid||uid===window.SITE?.resident?.rid){const {[id]:__,...m}=S.mine;S.mine=m}
+  S.msg="已刪除。";S.view="admin";S.detail=null;render()}
+ catch(e){S.msg="刪除失敗，請重新整理後再試。";render()}}
 async function delForm(){
- const b=$("#del");if(!DEL.armed){DEL.armed=true;b.textContent="再按一次確認刪除";setTimeout(()=>{DEL.armed=false;if($("#del"))$("#del").textContent="刪除"},4000);return}
- DEL.armed=false;const id=S.edit.id,before=S.mine;const {[id]:_,...rest}=S.mine;S.mine=rest;
+ if(!canDelPlan(S.edit))return;
+ if(!await askConfirm("刪除這份服務計畫？",formLabel(S.edit)+"。刪除後無法復原。"))return;
+ const id=S.edit.id,before=S.mine;const {[id]:_,...rest}=S.mine;S.mine=rest;
  clearTimeout(autoT);autoT=null;try{await saveMine();S.view="mine";S.edit=null;render()}catch(e){S.mine=before;$("#saveMsg").textContent="刪除失敗，請稍後再試。"}
 }
 function exportXlsx(){
@@ -885,6 +943,7 @@ function prefill(data,b){
  set("s14.cats",[tube?"管路護理":"",dial?"洗腎治療":""].filter(Boolean));
  // 十五、團隊
  set("s15.nurse",g("主護"));set("s15.social",g("負責社工"));set("s15.family",who);set("s15.relation",rel);
+ for(const k of["director","nurse","social","aide","diet","family"])if(data["s15."+k])set("s15."+k+"Date",today());
  return n}
 
 
@@ -898,6 +957,10 @@ document.addEventListener("click",e=>{
  else if(t.id==="back"){S.view=S.detail?.from||"mine";render()}
  else if(t.id==="cancel"){S.view="mine";S.edit=null;render()}
  else if(t.id==="del")delForm();
+ else if(t.dataset.delmine){delMine(t.dataset.delmine).then(()=>{if(S.view==="detail"&&!S.mine[S.detail?.form?.id]){S.view="mine";render()}})}
+ else if(t.dataset.stf){S.stf=S.stf===t.dataset.stf?"":t.dataset.stf;render()}
+ else if(t.id==="refill"){const c=collect();S.edit={...S.edit,...c};const n=prefill(S.edit.data,window.SITE?.resident?.basic);const y=window.scrollY;S.prefilled=n||0;viewEdit();window.scrollTo(0,y);if(n)autoSave();else{const m=$("#saveMsg");if(m)m.textContent="沒有可以補的空白欄位。"}}
+ else if(t.id==="delAny")delAny(S.detail.uid,S.detail.form.id);
  else if(t.id==="xlsx")exportXlsx();
  else if(t.id==="wordAll"){t.disabled=true;t.textContent="產生中…";saveAllWord()}
  else if(t.id==="word"&&S.detail)saveWord(S.detail.form,S.detail.uid);
@@ -1078,11 +1141,10 @@ async function saveBh(){
  try{await putDoc("behavior",S.bhMine);S.bh=null;S.view="behavior";render()}
  catch(e){S.bhMine=before;S.bh={...x,...c};S.bhMsg=failMsg(e);viewBhEdit();$("#bhMsg").style.color="var(--coral)"}
 }
-const DDEL={armed:""};
 async function delEntry(kind){
- const btn=document.querySelector(`[data-${kind==="weekly"?"wk":"bh"}-del]`),cur=kind==="weekly"?S.wk:S.bh;
- if(DDEL.armed!==cur.id){DDEL.armed=cur.id;btn.textContent="再按一次確認刪除";setTimeout(()=>{DDEL.armed="";if(btn.isConnected)btn.textContent="刪除"},4000);return}
- DDEL.armed="";const key=kind==="weekly"?"wkMine":"bhMine",before=S[key];const {[cur.id]:_,...rest}=before;S[key]=rest;
+ const cur=kind==="weekly"?S.wk:S.bh;
+ if(!await askConfirm(kind==="weekly"?"刪除這筆表A 每週檢核？":"刪除這筆表B 情緒行為紀錄？","刪除後無法復原。"))return;
+ const key=kind==="weekly"?"wkMine":"bhMine",before=S[key];const {[cur.id]:_,...rest}=before;S[key]=rest;
  try{await putDoc(kind,rest);if(kind==="weekly")S.wk=null;else S.bh=null;S.view=kind;render()}
  catch(e){S[key]=before;const m=$(kind==="weekly"?"#wkMsg":"#bhMsg");m.textContent="刪除失敗，請稍後再試。";m.style.color="var(--coral)"}
 }
@@ -1470,7 +1532,7 @@ async function start(hot){
   db.collection("plans").onSnapshot(async snap=>{clearTimeout(t2);
    S.all=snap.docs.flatMap(d=>Object.values(d.data()?.forms||{}).map(f=>({...f,uid:d.id})));S.allLoaded=true;
    try{const ids=[...new Set(S.all.map(x=>x.uid))];const ps=await user?.profiles?.(ids);ids.forEach(i=>S.names[i]=ps?.[i]?.name||(i.startsWith("sample")?"範例資料":""))}catch(e){}
-   if(S.view==="admin")render()},e=>{S.allLoaded=true;S.msg="讀取失敗（"+(e?.code||"error")+"）";if(S.view==="admin")render()});
+   if(S.view==="admin"){const a=document.activeElement,q=a?.id==="q"?a.selectionStart:null;render();if(q!=null){const n=$("#q");if(n){n.focus();n.setSelectionRange(q,q)}}}},e=>{S.allLoaded=true;S.msg="讀取失敗（"+(e?.code||"error")+"）";if(S.view==="admin")render()});
  }
 }
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
