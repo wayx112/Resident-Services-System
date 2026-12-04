@@ -586,7 +586,12 @@ function knownResidents(){
  [...Object.values(S.mine),...Object.values(S.wkMine),...Object.values(S.bhMine)].forEach(x=>{const r=x.resident;if(r?.name)m.set(resKey(r),{name:r.name.trim(),bedNo:(r.bedNo||"").trim()})});
  return [...m.values()].sort((a,b)=>byRes({resident:a},{resident:b}));
 }
+// 網站版：填表人先選住民（window.SITE.resident），表A／表B 直接帶入且不可改
+const siteRes=()=>{const r=window.SITE?.resident;return r?.name?{name:String(r.name).trim(),bedNo:String(r.bedNo||"").trim()}:null};
 function resInputs(r,pre){
+ const sr=siteRes();
+ if(sr)return `<div class="f"><label for="${pre}Name">住民姓名</label><input id="${pre}Name" data-res="name" value="${esc(sr.name)}" readonly></div>
+ <div class="f"><label for="${pre}Bed">床號</label><input id="${pre}Bed" data-res="bedNo" value="${esc(sr.bedNo)}" readonly></div>`;
  const known=knownResidents();
  return `<div class="f"><label for="${pre}Name">住民姓名 *</label><input id="${pre}Name" data-res="name" list="${pre}List" value="${esc(r?.name)}" autocomplete="off" required>
   <datalist id="${pre}List">${known.map(k=>`<option value="${esc(k.name)}">${esc(k.bedNo?"床號 "+k.bedNo:"")}</option>`).join("")}</datalist></div>
@@ -618,7 +623,9 @@ function wkLabelsFor(resident){
 }
 function openWk(id){
  const f=S.wkMine[id];
- S.wk=f?JSON.parse(JSON.stringify(f)):{id:newId(),_new:1,resident:{},weekStart:mondayOf(today()),rows:WK_DEFAULT.map(l=>({label:l,marks:Array(7).fill(""),note:""}))};
+ const sr=siteRes();
+ S.wk=f?JSON.parse(JSON.stringify(f)):{id:newId(),_new:1,resident:sr||{},weekStart:mondayOf(today()),rows:(sr?wkLabelsFor(sr):WK_DEFAULT).map(l=>({label:l,marks:Array(7).fill(""),note:""}))};
+ if(sr&&S.wk._new){const ex=wkFind(sr,S.wk.weekStart,S.wk.id);if(ex){S.wk=JSON.parse(JSON.stringify(ex));S.wkMsg="本週已有紀錄，已為你開啟。";S.view="wkEdit";render();return}}
  S.wkMsg="";S.view="wkEdit";render();
 }
 function viewWkEdit(){
@@ -643,7 +650,7 @@ function viewWkEdit(){
 }
 function wkSync(){
  const x=S.wk;if(!x||!$("#wkForm"))return;
- x.resident={name:$("#wkName").value.trim(),bedNo:$("#wkBed").value.trim()};
+ x.resident=siteRes()||{name:$("#wkName").value.trim(),bedNo:$("#wkBed").value.trim()};
  document.querySelectorAll("[data-wl]").forEach(e=>x.rows[+e.dataset.wl].label=e.value);
  document.querySelectorAll("[data-wn]").forEach(e=>x.rows[+e.dataset.wn].note=e.value);
 }
@@ -677,7 +684,7 @@ function viewBehavior(){
 }
 function openBh(id){
  const f=S.bhMine[id];const n=new Date();
- S.bh=f?JSON.parse(JSON.stringify(f)):{id:newId(),_new:1,resident:{},date:today(),time:`${pad(n.getHours())}:${pad(n.getMinutes())}`,behaviors:[],triggers:[],interventions:[],response:"",reported:"否",recorder:S.names[S.uid]||""};
+ S.bh=f?JSON.parse(JSON.stringify(f)):{id:newId(),_new:1,resident:siteRes()||{},date:today(),time:`${pad(n.getHours())}:${pad(n.getMinutes())}`,behaviors:[],triggers:[],interventions:[],response:"",reported:"否",recorder:S.names[S.uid]||""};
  S.bhMsg="";S.view="bhEdit";render();
 }
 function viewBhEdit(){
@@ -706,7 +713,7 @@ function viewBhEdit(){
 }
 function bhCollect(){
  const f=new FormData($("#bhForm")),g=k=>(f.get(k)||"").toString().trim(),a=(k,o)=>f.getAll(k).map(String).filter(v=>o.includes(v));
- return {resident:{name:$("#bhName").value.trim(),bedNo:$("#bhBed").value.trim()},date:g("date"),time:g("time"),
+ return {resident:siteRes()||{name:$("#bhName").value.trim(),bedNo:$("#bhBed").value.trim()},date:g("date"),time:g("time"),
   behaviors:a("behaviors",BH.beh),behaviorOther:g("behaviorOther"),duration:g("duration"),
   triggers:a("triggers",BH.trig),triggerOther:g("triggerOther"),interventions:a("interventions",BH.act),interventionOther:g("interventionOther"),
   response:BH.resp.includes(g("response"))?g("response"):"",reported:g("reported")==="是"?"是":"否",reportedTo:g("reportedTo"),recorder:g("recorder")};
