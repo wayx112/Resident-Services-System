@@ -314,13 +314,30 @@ function collect(){
 }
 const filled=(form,s)=>s.fields.some(f=>{const v=form.data?.[s.id+"."+f.k];return Array.isArray(v)?v.length:v});
 
+// ---------- 上一頁／下一頁：每個畫面記在瀏覽器歷程，平板的返回鍵可以回到剛剛的分頁 ----------
+const NAV={cur:null,
+ H(){try{return window.google?.script?.history||null}catch(e){return null}},
+ push(v){try{const h=this.H();if(h)h.push({v},null,v);else history.pushState({v},"","#"+v)}catch(e){}},
+ replace(v){try{const h=this.H();if(h)h.replace({v},null,v);else history.replaceState({v},"","#"+v)}catch(e){}},
+ sync(){if(!S.view||S.view===NAV.cur)return;if(NAV.cur==null)NAV.replace(S.view);else NAV.push(S.view);NAV.cur=S.view},
+ go(st){
+  if(window.SITE?.onNav?.(st))return;           // 選住民畫面開著時，先關掉它
+  let v=st?.v||(S.owner?"admin":"mine");
+  if(v==="pick")v=NAV.cur||(S.owner?"admin":"mine");
+  const need={edit:()=>S.edit,detail:()=>S.detail,wkEdit:()=>S.wk,bhEdit:()=>S.bh};
+  if(need[v]&&!need[v]())v={edit:"mine",detail:S.detail?.from||(S.owner?"admin":"mine"),wkEdit:"weekly",bhEdit:"behavior"}[v];
+  if(!S.owner&&["admin","daily","roster"].includes(v))v="mine";
+  NAV.cur=v;S.view=v;S.msg="";render();window.scrollTo(0,0);
+ }};
+window.__NAV=NAV;
+try{const h=NAV.H();if(h)h.setChangeHandler(e=>NAV.go(e.state));else addEventListener("popstate",e=>NAV.go(e.state))}catch(e){}
 // ---------- 畫面 ----------
 function tabs(){
  const t=[];if(S.owner)t.push(["admin","管理總覽"],["daily","每日紀錄總覽"]);t.push(["mine",S.owner?"我填的表單":"我的表單"],["weekly","表A 每週檢核"],["behavior","表B 情緒行為"]);if(S.owner&&window.SITE)t.push(["roster","住民名冊"]);
  const cur=S.view==="edit"?"mine":S.view==="detail"?(S.detail?.from||"admin"):S.view==="wkEdit"?"weekly":S.view==="bhEdit"?"behavior":S.view;
  $("#tabs").innerHTML=t.map(([v,l])=>`<button class="tab" role="tab" data-tab="${v}" aria-selected="${cur===v}">${l}</button>`).join("");
 }
-function render(){tabs();if(!S.ready&&S.view!=="edit"){$("#app").innerHTML='<p class="note">載入中…</p>';return}({admin:viewAdmin,mine:viewMine,edit:viewEdit,detail:viewDetail,weekly:viewWeekly,wkEdit:viewWkEdit,behavior:viewBehavior,bhEdit:viewBhEdit,daily:viewDaily,roster:()=>window.SITE?.renderRoster?.($("#app"))}[S.view]||viewMine)();if(S.view!==S.lastView||S.view==="detail"){S.lastView=S.view;try{window.scrollTo(0,0)}catch(e){}}}
+function render(){NAV.sync();tabs();if(!S.ready&&S.view!=="edit"){$("#app").innerHTML='<p class="note">載入中…</p>';return}({admin:viewAdmin,mine:viewMine,edit:viewEdit,detail:viewDetail,weekly:viewWeekly,wkEdit:viewWkEdit,behavior:viewBehavior,bhEdit:viewBhEdit,daily:viewDaily,roster:()=>window.SITE?.renderRoster?.($("#app"))}[S.view]||viewMine)();if(S.view!==S.lastView||S.view==="detail"){S.lastView=S.view;try{window.scrollTo(0,0)}catch(e){}}}
 
 function rowsAll(){
  const q=S.q.trim();

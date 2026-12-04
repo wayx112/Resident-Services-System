@@ -54,6 +54,8 @@
    :`<div class="grow"><span class="note">${SITE.admin?"要自己填表時，請先選擇住民。":"請先選擇住民。"}</span></div><button class="btn" id="rsSwitch" type="button">選擇住民</button>`;
   el.querySelector("#rsSwitch").onclick=()=>picker(true);
  }
+ // 瀏覽器／平板返回鍵：選住民畫面開著就先關掉（還沒選住民的填表人除外）
+ SITE.onNav=()=>{const el=document.getElementById("rsPick");if(!el)return false;if(!SITE.resident&&!SITE.admin){window.__NAV?.push("pick");return true}el.remove();return false};
  let pickDone=null;
  function picker(canClose){
   const old=document.getElementById("rsPick");if(old)old.remove();
@@ -61,14 +63,15 @@
   el.innerHTML=`<div class="in"><h2>請選擇住民</h2><p class="note">選好後，這台裝置會記住，下次打開直接進入。</p>
    <input id="rsQ" type="search" placeholder="搜尋姓名或床號" aria-label="搜尋住民">
    <div id="rsList"></div><div id="rsPinBox"></div>
-   <button class="btn ghost" id="rsAddOpen" type="button">＋ 名冊上沒有？新增住民</button><div id="rsAddBox"></div>${canClose&&SITE.resident?'<p><button class="btn ghost" id="rsClose" type="button">取消</button></p>':""}</div>`;
-  document.body.appendChild(el);
+   <button class="btn ghost" id="rsAddOpen" type="button">＋ 名冊上沒有？新增住民</button><div id="rsAddBox"></div>${canClose&&(SITE.resident||SITE.admin)?`<p><button class="btn ghost" id="rsClose" type="button">${SITE.resident?"取消，回到 "+esc(SITE.resident.name):"返回"}</button></p>`:""}</div>`;
+  document.body.appendChild(el);window.scrollTo(0,0);
+  if(canClose)window.__NAV?.push("pick");
   const list=el.querySelector("#rsList"),q=el.querySelector("#rsQ");
   const draw=()=>{const t=q.value.trim();const rs=SITE.roster.filter(r=>!t||(r.name+r.bedNo).includes(t));
    list.innerHTML=rs.length?rs.map(r=>`<button type="button" data-rid="${esc(r.rid)}"><span class="bed">${esc(r.bedNo||"—")}</span><span>${esc(r.name)}</span></button>`).join("")
     :`<div class="empty"><b>${SITE.roster.length?"找不到符合的住民":"名冊上還沒有住民"}</b>可以按下面的「新增住民」先建立，${SITE.admin?"或到「住民名冊」上傳 Excel。":"或請管理員上傳住民名冊。"}</div>`};
   draw();q.oninput=draw;
-  if(el.querySelector("#rsClose"))el.querySelector("#rsClose").onclick=()=>el.remove();
+  if(el.querySelector("#rsClose"))el.querySelector("#rsClose").onclick=()=>{try{history.back()}catch(e){}setTimeout(()=>el.remove(),300)};
   list.onclick=e=>{const b=e.target.closest("[data-rid]");if(!b)return;const r=SITE.roster.find(x=>x.rid===b.dataset.rid);
    if(r.needPin&&!SITE.admin){const box=el.querySelector("#rsPinBox");box.innerHTML=`<p style="margin:16px 0 0"><b>${esc(r.bedNo)}　${esc(r.name)}</b>：請輸入密碼</p><form id="rsPin"><input id="rsPinIn" type="password" inputmode="numeric" autocomplete="off" aria-label="密碼"><button class="btn" type="submit">進入</button></form><div class="rs-err" id="rsErr"></div>`;
     const inp=box.querySelector("#rsPinIn");inp.focus();box.querySelector("#rsPin").onsubmit=ev=>{ev.preventDefault();choose(r.rid,inp.value,box.querySelector("#rsErr"))}}
@@ -102,7 +105,7 @@
  }
  async function choose(rid,pin,errEl){
   try{const info=await call("openResident",rid+"~"+pin);cred={rid,pin};SITE.resident=info;store.set("rs_cred",cred);
-   document.getElementById("rsPick")?.remove();bar();
+   const wasOpen=document.getElementById("rsPick");wasOpen?.remove();bar();if(wasOpen&&!pickDone&&window.__NAV)window.__NAV.replace(window.__NAV.cur||"mine");
    Object.keys(docL).forEach(fireDoc);
    if(pickDone){pickDone();pickDone=null}else document.querySelector('[data-tab="mine"]')?.click();
   }catch(e){if(errEl)errEl.innerHTML=`<div class="rs-err">${/wrong_pin/.test(e.message)?"密碼不正確，請再試一次。":/locked/.test(e.message)?"密碼錯誤太多次，請 10 分鐘後再試。":"無法開啟這位住民，請重新整理後再試。"}</div>`}
