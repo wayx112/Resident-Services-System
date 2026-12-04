@@ -55,6 +55,9 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--accent);outline-
 textarea{resize:vertical;line-height:1.55;min-height:88px}
 .f{display:flex;flex-direction:column;gap:4px}
 .f.wide{grid-column:1/-1}
+.signs{padding:8px 16px 16px}.sign{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,11em);gap:8px 16px;align-items:end;padding:12px 0;border-bottom:1px solid var(--line)}.sign:last-child{border-bottom:0}
+.sign.three{grid-template-columns:minmax(0,1fr) minmax(0,8em) minmax(0,11em)}
+@media(max-width:600px){.sign,.sign.three{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.sign.three .f:last-child{grid-column:1/-1}}
 .f>label,.f>.lab{font-size:16px;font-weight:700}
 .f .hint{font-size:15px;color:var(--mute);font-weight:400}
 .unit{display:flex;align-items:center;gap:8px}.unit span{white-space:nowrap;color:var(--mute);font-size:16px}
@@ -634,6 +637,9 @@ function input(f,name,val,wide){
  const lab=f.t==="radio"||f.t==="checks"||f.t==="problems"?`<span class="lab">${esc(f.l)}</span>`:`<label for="${id}">${esc(f.l)}${f.req?" *":""}${f.h?` <span class="hint">${esc(f.h)}</span>`:""}</label>`;
  return `<div class="f${w}">${lab}${ctl}</div>`;
 }
+// 十五、團隊確認：一個角色一行「姓名｜日期」，填姓名時日期自動帶今天
+function signRows(s,x){const rows=[];let cur=[];for(const f of s.fields){cur.push(f);if(f.t==="date"){rows.push(cur);cur=[]}}if(cur.length)rows.push(cur);
+ return `<div class="signs">${rows.map(r=>`<div class="sign${r.length>2?" three":""}">${r.map(f=>input(f,s.id+"."+f.k,x.data?.[s.id+"."+f.k])).join("")}</div>`).join("")}</div>`}
 let probN=0;
 function probRow(p){const n="p"+(probN++);return `<div class="prob" data-prob>${PROB.map(f=>input(f,n+"."+f.k,p[f.k],f.t==="textarea")).join("")}<div class="wide"><button type="button" class="btn danger" data-delprob>刪除此問題</button></div></div>`}
 function readField(root,f,name){
@@ -741,7 +747,7 @@ function viewEdit(){
  app.innerHTML=`<form id="planForm" novalidate><div class="formgrid"><nav class="toc" id="toc">
   <button type="button" data-go="sec-res">住民與計畫資料</button>${SECTIONS.map(s=>`<button type="button" data-go="sec-${s.id}" data-toc="${s.id}">${esc(s.title)}</button>`).join("")}</nav><div>
   ${S.prefilled?`<div class="alert" style="margin:0 0 16px">已從住民基本資料預填 ${S.prefilled} 個欄位，請逐項確認，有變動直接修改。</div>`:""}<section class="sheet" id="sec-res"><h2>住民與計畫資料</h2><div class="fields">${RES.map(f=>input(f,"r."+f.k,x.resident?.[f.k])).join("")}${HEAD.map(f=>input(f,"h."+f.k,x.header?.[f.k])).join("")}</div></section>
-  ${SECTIONS.map(s=>`<section class="sheet" id="sec-${s.id}"><h2>${esc(s.title)}${s.sub?`<small>${esc(s.sub)}</small>`:""}</h2><div class="fields">${s.fields.map(f=>input(f,s.id+"."+f.k,x.data?.[s.id+"."+f.k])).join("")}</div></section>`).join("")}
+  ${SECTIONS.map(s=>`<section class="sheet" id="sec-${s.id}"><h2>${esc(s.title)}${s.sub?`<small>${esc(s.sub)}</small>`:""}</h2>${s.id==="s15"?signRows(s,x):`<div class="fields">${s.fields.map(f=>input(f,s.id+"."+f.k,x.data?.[s.id+"."+f.k])).join("")}</div>`}</section>`).join("")}
   <p class="note">標示「推測」的選項：原始紙本只印出已勾選項目，其餘選項為常見長照評估選項，機構可再調整。</p>
   <div class="actions"><span class="msg" id="saveMsg">${x.status==="submitted"?"這份已送出。修改會自動儲存，按「送出」確認更新。":"填寫內容會自動儲存成草稿，填完按「送出」。"}</span>
    <button type="button" class="btn ghost" id="cancel">返回</button>
@@ -754,7 +760,7 @@ function viewEdit(){
 let autoT=null;
 function autoSave(){if(S.view!=="edit"||!S.edit||!S.canWrite)return;clearTimeout(autoT);S.autoEdit=S.edit;const m=$("#saveMsg");if(m){m.textContent="編輯中…";m.style.color=""}autoT=setTimeout(()=>save(false,true),2500)}
 function flushAuto(){if(autoT&&$("#planForm"))save(false,true)}
-document.addEventListener("input",e=>{if(e.target.closest("#planForm")){autoSave();markToc()}});
+document.addEventListener("input",e=>{if(e.target.closest("#planForm")){const row=e.target.closest(".sign");if(row&&e.target.type!=="date"&&e.target.value.trim()){const d=row.querySelector('input[type=date]');if(d&&!d.value)d.value=today()}autoSave();markToc()}});
 document.addEventListener("click",e=>{if(e.target.closest("#planForm [data-phrase],#planForm [data-delprob]"))autoSave()});
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden")flushAuto()});
 addEventListener("beforeunload",e=>{if(autoT||S.saving){flushAuto();e.preventDefault();e.returnValue=""}});
