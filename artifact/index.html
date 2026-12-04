@@ -402,6 +402,27 @@ const S={ready:false,lastView:null,db:null,user:null,uid:null,owner:false,canWri
 
 // ---------- 少打字：常用片語＋語音輸入（範本內容整理，點了加到文字框，仍可自由修改） ----------
 const PH={
+ // 第二部：24 小時日常照顧執行表（範本內容與各時段性質整理）
+ "p2.alNote":["藥物過敏","食物過敏","海鮮過敏","Penicillin 過敏"],
+ "p2.dietNote":["控糖","低鈉","低普林","腎臟病飲食","增稠飲品"],
+ "p2.aid":["易握餐具","用餐圍巾","餐桌板","吸管杯","斜口杯"],
+ "p2.target":["全量","3/4 量","1/2 量"],
+ "p2.cog":["認知正常","輕度失智","中度失智","重度失智"],
+ "p2.lang":["台語","國語","客語"],
+ "p2.senseAid":["視聽良好","配戴眼鏡","配戴助聽器","重聽需靠近說話"],
+ "p2.calm":["出現哭泣時以熟悉語言溫柔陪伴安撫","躁動時帶至戶外散步轉移注意力","播放宗教音樂或念佛機安撫","聯絡家屬視訊","傍晚日落時段提早陪伴","紀錄發作誘因與安撫反應"],
+ "p2t.wakeMove":["獨立起床","單人協助移位至輪椅","雙人協助移位","移位機移位","先坐床緣數分鐘再起身","輪椅配置減壓坐墊"],
+ "p2t.morning":["檢查更換尿布","會陰部清潔乾燥","協助刷牙","假牙清潔","協助洗臉梳頭","更換透氣寬鬆衣物"],
+ "p2t.meal":["普食","細碎餐","攪打餐","管灌","易握餐具","用餐圍巾","餐桌板","需協助餵食","給予充足進食時間"],
+ "p2t.mealGoal":["全量","3/4 量以上","1/2 量以上"],
+ "p2t.waterTool":["杯子","吸管","斜口杯","主動遞水補水","增稠飲品","朝全日目標量推進"],
+ "p2t.bath":["淋浴","坐式淋浴","床上擦澡","一天一次","兩天一次","全面協助"],
+ "p2t.skin":["潤膚乳（每日 1 次）","隔離防護乳膏","浴後全身塗抹潤膚乳","乾燥處加強保濕"],
+ "p2t.spirit":["尊重宗教信仰","聽佛經／念佛","懷舊聊天","熟悉語言陪伴","家屬每週探訪","家屬視訊聯繫"],
+ "p2t.bed":["氣墊床","減壓坐墊","枕頭","拉起保護床欄","床上翻身減壓","床欄單側","床欄雙側"],
+ "p2t.rehab":["體能活動","認知促進","手作活動","懷舊活動","人際互動","四肢肌力訓練","坐站轉位練習","復健器材訓練"],
+ "p2t.nightCare":["夜間尿布更換","塗抹防護乳膏","拉起床欄","檢視骨突處皮膚","維持安靜安全環境"],
+ "p2t.nightRule":["醒來時以熟悉語言輕聲安撫","確認如廁、口渴、疼痛需求","協助如廁後再入睡","避免開大燈","嚴防翻越床欄","異常持續次日回報護理師"],
  "s1.family":["主要決策者為子女","家屬每週探訪 1 次","家屬每月探訪 1–2 次","家屬住同縣市","家屬住外縣市，以電話聯繫為主","無固定家屬探訪"],
  "s2.goal":["維持住民現有身體功能及健康狀況，避免身體功能退化。","鼓勵住民依自身能力參與日常活動，維持生活品質。","提供適當生活照顧及活動協助。","提供關懷、陪伴及情緒支持，維持情緒穩定。","維持安全舒適的生活環境，預防跌倒。"],
  "s2.focus":["維持體重穩定","零跌倒","零壓傷","情緒行為頻率下降 30% 以上","進食量維持 3/4 以上","每日飲水量達標"],
@@ -420,17 +441,17 @@ const PH={
  "prob.steps":["持續觀察並記錄發生時間、頻率與可能誘發因素。","主動提供關懷、陪伴及言語安撫。","依醫囑按時給藥並核對服藥反應。","定時監測血壓與血糖。","異常時立即回報護理人員及醫師評估。"],
  "prob.evalNote":["週平均頻率：__ 次","異常事件：__ 次","持續追蹤","修訂計畫"]
 };
-const PH_LINE=new Set(["s3.risks","note","prob.steps","prob.evalNote","s13.note"]),PH_TAG=new Set(["s1.family","s2.focus","s13.detail"]);
-const phKey=name=>/^p\d+\./.test(name)?"prob."+name.split(".")[1]:/\.note$/.test(name)&&!PH[name]?"note":name;
+const PH_LINE=new Set(["s3.risks","note","prob.steps","prob.evalNote","s13.note","p2.calm","p2t.nightRule","prob.observe","prob.report"]),PH_TAG=new Set(["s1.family","s2.focus","s13.detail","p2.alNote","p2.dietNote","p2.aid","p2.lang","p2.senseAid","p2t.wakeMove","p2t.morning","p2t.meal","p2t.waterTool","p2t.bath","p2t.skin","p2t.spirit","p2t.bed","p2t.rehab","p2t.nightCare"]);
+const phKey=name=>/^p\d+\./.test(name)&&PROB.some(f=>f.k===name.split(".")[1])?"prob."+name.split(".")[1]:/\.note$/.test(name)&&!PH[name]?"note":name;
 const MIC='<svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"></rect><path d="M5 11a7 7 0 0 0 14 0M12 18v3"></path></svg>';
 function assist(name){
  const list=PH[phKey(name)]||[];
  return `<div class="assist"><button type="button" class="chip mic" data-mic="${esc(name)}">${MIC}<span>${micBlocked?"語音輸入說明":"語音輸入"}</span></button>${list.map(t=>`<button type="button" class="chip" data-phrase="${esc(name)}" data-t="${esc(t)}">＋ ${esc(t)}</button>`).join("")}</div>`;
 }
 function addText(name,t){
- const el=document.querySelector(`textarea[data-k="${CSS.escape(name)}"]`);if(!el||el.disabled)return;
+ const el=document.querySelector(`textarea[data-k="${CSS.escape(name)}"],input[data-k="${CSS.escape(name)}"]`);if(!el||el.disabled)return;
  const k=phKey(name),v=el.value.replace(/\s+$/,"");
- el.value=!v?t:PH_LINE.has(k)?v+"\n"+t:PH_TAG.has(k)?v+"、"+t:v+t;
+ el.value=!v?t:PH_LINE.has(k)?v+"\n"+t:PH_TAG.has(k)?v+"、"+t:el.tagName==="INPUT"?t:v+t;
  el.dispatchEvent(new Event("input",{bubbles:true}));el.dispatchEvent(new Event("change",{bubbles:true}));
 }
 let recog=null;
@@ -446,7 +467,7 @@ function blockMic(btn,why){micBlocked=true;try{localStorage.setItem("micBlocked"
 function startMic(name,btn){
  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
  if(recog){recog.stop();return}
- if(micBlocked){micHint(btn,"這個頁面不能直接使用麥克風。"+DICT);document.querySelector(`textarea[data-k="${CSS.escape(name)}"]`)?.focus();return}
+ if(micBlocked){micHint(btn,"這個頁面不能直接使用麥克風。"+DICT);document.querySelector(`textarea[data-k="${CSS.escape(name)}"],input[data-k="${CSS.escape(name)}"]`)?.focus();return}
  if(!SR){blockMic(btn,"這個瀏覽器不支援網頁語音輸入。");return}
  try{recog=new SR()}catch(e){blockMic(btn,"無法啟動語音輸入。");return}
  const t0=Date.now();let got=false,err="";
@@ -471,13 +492,13 @@ document.addEventListener("click",e=>{
 // ---------- 欄位輸入元件 ----------
 function input(f,name,val,wide){
  const id="i_"+name.replace(/[^\w-]/g,"_");
- const w=wide||f.t==="textarea"||f.t==="problems"||(f.t==="checks"&&f.o.length>4)?" wide":"";
+ const w=wide||f.t==="textarea"||f.t==="problems"||(f.t==="checks"&&f.o.length>4)||(f.t==="text"&&PH[phKey(name)])?" wide":"";
  let ctl="";
  if(f.t==="textarea")ctl=`<textarea id="${id}" data-k="${name}" rows="3">${esc(val)}</textarea>${assist(name)}`;
  else if(f.t==="radio")ctl=`<div class="opts" role="radiogroup">${f.o.map(o=>`<label><input type="radio" name="${name}" data-k="${name}" value="${esc(o)}"${val===o?" checked":""}>${esc(o)}</label>`).join("")}</div>`;
  else if(f.t==="checks")ctl=`<div class="opts">${f.o.map(o=>`<label><input type="checkbox" data-k="${name}" value="${esc(o)}"${(val||[]).includes(o)?" checked":""}>${esc(o)}</label>`).join("")}</div>`;
  else if(f.t==="problems")ctl=`<div id="probs">${(val&&val.length?val:[{}]).map(probRow).join("")}</div><div><button type="button" class="btn ghost" id="addProb">＋ 新增護理問題</button></div>`;
- else{const ty=f.t==="number"?"number":f.t;const inp=`<input id="${id}" type="${ty}" data-k="${name}" value="${esc(val)}"${f.t==="number"?' step="any" inputmode="decimal"':""}${f.req?" required":""}>`;ctl=f.u?`<div class="unit">${inp}<span>${esc(f.u)}</span></div>`:inp}
+ else{const ty=f.t==="number"?"number":f.t;const inp=`<input id="${id}" type="${ty}" data-k="${name}" value="${esc(val)}"${f.t==="number"?' step="any" inputmode="decimal"':""}${f.req?" required":""}>`;ctl=(f.u?`<div class="unit">${inp}<span>${esc(f.u)}</span></div>`:inp)+(f.t==="text"&&PH[phKey(name)]?assist(name):"")}
  const lab=f.t==="radio"||f.t==="checks"||f.t==="problems"?`<span class="lab">${esc(f.l)}</span>`:`<label for="${id}">${esc(f.l)}${f.req?" *":""}${f.h?` <span class="hint">${esc(f.h)}</span>`:""}</label>`;
  return `<div class="f${w}">${lab}${ctl}</div>`;
 }
