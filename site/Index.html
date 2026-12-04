@@ -12,12 +12,13 @@
    SCALE 間距 4/8/12/16/24/32；圓角 6（控制項）／10（容器）；觸控目標至少 44px
    一個元件只寫一次：按鈕 .btn、小按鈕 .chip、容器 .sheet/.card/.empty、欄位 .f、勾選 .opts、分頁 .tab */
 :root{color-scheme:light dark;
- --bg:light-dark(#faf8f5,#1a1716);--surface:light-dark(#ffffff,#221d1c);--soft:light-dark(#f4ece7,#2a2422);
- --ink:light-dark(#333333,#efe9e5);--mute:light-dark(#6e6460,#b3a9a4);--line:light-dark(#e8ddd6,#3d3532);
- --rose:#e07b7f;--sun:#f5a65b;--accent:light-dark(#b0474f,#f2a7aa);--accent2:light-dark(#b25d14,#f5b57a);--onaccent:light-dark(#ffffff,#1a1716);
- --lime:light-dark(#fbe4e5,#4a2c2e);--coral:light-dark(#b3261e,#ff8a80);--coralbg:light-dark(#fde7e4,#3d1f1c);
+ /* 亮色：雙福寶識別原色（Care Rose #E07B7F、活力橙 #F5A65B、背景 #FAF8F5、文字 #333333） */
+ --bg:#faf8f5;--surface:#ffffff;--soft:#f4ece7;--ink:#333333;--mute:#6e6460;--line:#e8ddd6;--accent:#e07b7f;--accent2:#f5a65b;--onaccent:#333333;--lime:#fbe4e5;--coral:#b3261e;--coralbg:#fde7e4;
+ --rose:#e07b7f;--sun:#f5a65b;
  --r1:6px;--r2:10px;--tap:44px;
  --font:"Lato","Noto Sans TC","Noto Sans CJK TC","Source Han Sans TC","思源黑體","Microsoft JhengHei","微軟正黑體","PingFang TC",system-ui,sans-serif}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#1a1716;--surface:#221d1c;--soft:#2a2422;--ink:#efe9e5;--mute:#b3a9a4;--line:#3d3532;--accent:#f2a7aa;--accent2:#f5b57a;--onaccent:#1a1716;--lime:#4a2c2e;--coral:#ff8a80;--coralbg:#3d1f1c}}
+:root[data-theme=dark]{--bg:#1a1716;--surface:#221d1c;--soft:#2a2422;--ink:#efe9e5;--mute:#b3a9a4;--line:#3d3532;--accent:#f2a7aa;--accent2:#f5b57a;--onaccent:#1a1716;--lime:#4a2c2e;--coral:#ff8a80;--coralbg:#3d1f1c}
 :root[data-theme=light]{color-scheme:light}
 :root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
