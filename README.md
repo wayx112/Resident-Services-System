@@ -23,4 +23,4 @@
 ## Word 範本
 
 `word-template/第一部_套印範本.docx` 是從機構原紙本產生的空白套印範本（已移除所有住民資料），網頁匯出 Word 時把資料填進 `{{標記}}`。
-原紙本改版時，用 `python3 word-template/make_tpl.py <新範本.docx> word-template/第一部_套印範本.docx` 重新產生，再把檔案的 base64 更新到 `artifact/index.html` 的 `WORD_TPL`（每行 1000 字分段，Apps Script 無法處理太長的單行）。
+原紙本改版時，執行 `python3 word-template/make_tpl.py <新範本.docx> word-template/第一部_套印範本.docx artifact/index.html`，會重新產生範本並更新頁面裡的 `WORD_TPL`（每段 500 字分行，Apps Script 無法處理太長的單行）。
