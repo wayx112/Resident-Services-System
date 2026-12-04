@@ -192,6 +192,7 @@ th{background:transparent;border-bottom:1px solid var(--ink)}
   let el=document.getElementById("rsBar");
   if(!el){el=document.createElement("div");el.id="rsBar";const app=document.getElementById("app");app.parentNode.insertBefore(el,app)}
   const r=SITE.resident;
+  if(SITE.noAccess){el.innerHTML=`<div class="alert" style="flex:1 1 100%;margin:0">這個 Google 帳號${SITE.email?"（"+esc(SITE.email)+"）":""}沒有管理權限。請網站擁有者把資料試算表「共用」給這個帳號（編輯者），再重新開啟。</div>`;return}
   el.innerHTML=r?`<div class="grow"><span class="note">目前填寫的住民</span><br><b>${esc(r.bedNo?r.bedNo+"　":"")}${esc(r.name)}</b></div><button class="btn ghost" id="rsSwitch" type="button">切換住民</button>`
    :`<div class="grow"><span class="note">${SITE.admin?"要自己填表時，請先選擇住民。":"請先選擇住民。"}</span></div><button class="btn" id="rsSwitch" type="button">選擇住民</button>`;
   el.querySelector("#rsSwitch").onclick=()=>picker(true);
@@ -249,12 +250,12 @@ th{background:transparent;border-bottom:1px solid var(--ink)}
  // ---------- 啟動 ----------
  const ready=(async()=>{
   const [who,roster]=await Promise.all([call("whoami").catch(()=>({admin:false})),call("getRosterPublic").catch(()=>[])]);
-  SITE.admin=!!who.admin;SITE.roster=roster;
+  SITE.admin=!!who.admin;SITE.noAccess=!!who.noAccess;SITE.email=who.email||"";SITE.roster=roster;
   const saved=store.get("rs_cred");
   if(saved&&roster.some(r=>r.rid===saved.rid)){try{SITE.resident=await call("openResident",saved.rid+"~"+(saved.pin||""));cred=saved}catch(e){store.set("rs_cred",null)}}
   const whenDom=()=>new Promise(r=>document.getElementById("app")?r():document.addEventListener("DOMContentLoaded",r,{once:true}));
   await whenDom();bar();
-  if(!cred&&!SITE.admin)await new Promise(r=>{pickDone=r;picker(false)});
+  if(!cred&&!SITE.admin&&!SITE.noAccess)await new Promise(r=>{pickDone=r;picker(false)});
   return who;
  })();
  window.claude={use:async n=>{await ready;return caps[n]||null}};
@@ -451,7 +452,7 @@ function viewAdmin(){
  ${rows.map(x=>`<tr${(d=>d!=null&&d<=30?' class="due"':"")(daysTo(x.header?.nextReview))} data-open="${esc(x.uid)}|${esc(x.id)}"><td data-l="床號" class="nw">${esc(x.resident?.bedNo||"—")}</td><td data-l="住民姓名"><b>${esc(x.resident?.name||"（未填姓名）")}</b></td><td data-l="年齡" class="nw">${esc(age(x.resident?.birth))}</td><td data-l="計畫類別">${esc(x.header?.planType||"")}</td><td data-l="擬訂日期" class="nw">${esc(x.header?.planDate||"")}</td><td data-l="下次評值">${dueCell(x)}</td><td data-l="狀態">${x.status==="submitted"?'<span class="pill ok">已送出</span>':'<span class="pill">草稿</span>'}</td><td data-l="填表人">${esc(S.names[x.uid]||"")}</td><td data-l="最後更新" class="nw">${esc((x.updatedAt||"").slice(0,16).replace("T"," "))}</td></tr>`).join("")}
  </tbody></table></div>${rows.length?"":'<p class="note">沒有符合搜尋的資料。</p>'}`
  :`<div class="empty"><b>還沒有人填寫服務計畫</b>把填表網址給填表的人，他們送出後會出現在這裡。你也可以到「我填的表單」自己先填一份。</div>`}
- <p class="note">只有你（網站擁有者，登入 Google）看得到這個總覽。填表的人只看得到所選住民的表單。</p>`;
+ <p class="note">只有管理員（你和被你共用資料試算表的帳號）看得到這個總覽。填表的人只看得到所選住民的表單。</p>`;
  const q=$("#q");q.oninput=()=>{S.q=q.value;const pos=q.selectionStart;viewAdmin();const n=$("#q");n.focus();n.setSelectionRange(pos,pos)};
 }
 function viewMine(){

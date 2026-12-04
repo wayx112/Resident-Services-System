@@ -48,6 +48,7 @@
   let el=document.getElementById("rsBar");
   if(!el){el=document.createElement("div");el.id="rsBar";const app=document.getElementById("app");app.parentNode.insertBefore(el,app)}
   const r=SITE.resident;
+  if(SITE.noAccess){el.innerHTML=`<div class="alert" style="flex:1 1 100%;margin:0">這個 Google 帳號${SITE.email?"（"+esc(SITE.email)+"）":""}沒有管理權限。請網站擁有者把資料試算表「共用」給這個帳號（編輯者），再重新開啟。</div>`;return}
   el.innerHTML=r?`<div class="grow"><span class="note">目前填寫的住民</span><br><b>${esc(r.bedNo?r.bedNo+"　":"")}${esc(r.name)}</b></div><button class="btn ghost" id="rsSwitch" type="button">切換住民</button>`
    :`<div class="grow"><span class="note">${SITE.admin?"要自己填表時，請先選擇住民。":"請先選擇住民。"}</span></div><button class="btn" id="rsSwitch" type="button">選擇住民</button>`;
   el.querySelector("#rsSwitch").onclick=()=>picker(true);
@@ -105,12 +106,12 @@
  // ---------- 啟動 ----------
  const ready=(async()=>{
   const [who,roster]=await Promise.all([call("whoami").catch(()=>({admin:false})),call("getRosterPublic").catch(()=>[])]);
-  SITE.admin=!!who.admin;SITE.roster=roster;
+  SITE.admin=!!who.admin;SITE.noAccess=!!who.noAccess;SITE.email=who.email||"";SITE.roster=roster;
   const saved=store.get("rs_cred");
   if(saved&&roster.some(r=>r.rid===saved.rid)){try{SITE.resident=await call("openResident",saved.rid+"~"+(saved.pin||""));cred=saved}catch(e){store.set("rs_cred",null)}}
   const whenDom=()=>new Promise(r=>document.getElementById("app")?r():document.addEventListener("DOMContentLoaded",r,{once:true}));
   await whenDom();bar();
-  if(!cred&&!SITE.admin)await new Promise(r=>{pickDone=r;picker(false)});
+  if(!cred&&!SITE.admin&&!SITE.noAccess)await new Promise(r=>{pickDone=r;picker(false)});
   return who;
  })();
  window.claude={use:async n=>{await ready;return caps[n]||null}};

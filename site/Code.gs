@@ -7,8 +7,9 @@
  * 權限設計：
  *  - 填表的人不用登入，先在名冊中選住民；若該住民有設定密碼，要輸入正確密碼。
  *    只能讀寫該住民的資料。
- *  - 管理員 = 這個指令碼的擁有者，用「只有我自己」的部署網址登入 Google 後開啟，
- *    可讀取全部資料、上傳名冊。
+ *  - 管理員 = 試算表的擁有者，以及你把試算表「共用」為編輯者的 Google 帳號。
+ *    管理網址的部署設定為「以存取網頁應用程式的使用者身分執行」，
+ *    所以程式用開啟者自己的權限讀寫試算表：沒被共用的人打不開資料。
  */
 var KINDS = ['plans', 'weekly', 'behavior'];   // 允許的資料類別
 var CHUNK = 45000;                             // 儲存格上限 50,000 字，JSON 分段存
@@ -24,10 +25,12 @@ function doGet() {
     .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.DEFAULT);
 }
 
+// 執行身分＝開啟者本人時（管理網址），active 與 effective 相同；
+// 在填表網址（以擁有者身分執行），只有擁有者本人才會相同。
 function isAdmin_() {
   var active = Session.getActiveUser().getEmail();
-  var owner = Session.getEffectiveUser().getEmail();
-  return !!active && active === owner;
+  var effective = Session.getEffectiveUser().getEmail();
+  return !!active && active === effective;
 }
 
 function sheet_(name, head) {
@@ -203,5 +206,11 @@ function listKind(kind) {
 
 /** 目前開啟的人是不是管理員。 */
 function whoami() {
-  return { admin: isAdmin_() };
+  if (!isAdmin_()) return { admin: false };
+  try {
+    docs_();                       // 確認這個帳號真的打得開試算表
+    return { admin: true };
+  } catch (e) {
+    return { admin: false, noAccess: true, email: Session.getActiveUser().getEmail() };
+  }
 }
