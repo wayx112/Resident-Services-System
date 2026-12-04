@@ -1095,15 +1095,18 @@ function prefill(data,b){
  // 十五、團隊
  set("s15.nurse",g("主護"));set("s15.social",g("負責社工"));set("s15.family",who);set("s15.relation",rel);
  for(const k of["director","nurse","social","aide","diet","family"])if(data["s15."+k])set("s15."+k+"Date",today());
- return n+p2fill(data)}
+ return n+p2fill(data,b)}
 // 第二部：從第一部（服務計畫）各段帶入，只填空白欄位
-function p2fill(d){
- let n=0;const set=(k,v)=>{const c=d[k];if(v==null||v===""||(Array.isArray(v)&&!v.length))return;if(c!=null&&c!==""&&!(Array.isArray(c)&&!c.length))return;d[k]=v;n++};
+// 鎧琳「住民基本資料」BY–CH 欄（季初／季末體重、近 30 天血壓血糖次數、近 3 個月跌倒、約束、未結案壓傷）
+const kBasic=b=>{b=b||{};const g=k=>b[k]&&!PRE_NONE.test(String(b[k]).trim())?String(b[k]).trim():"",num=k=>+preNum(g(k))||0;
+ return {g,num,falls:num("近3個月跌倒件數"),fallRec:g("跌倒紀錄(近半年)"),fallHi:num("跌倒風險分數")>=3,pu:g("壓傷(未結案)"),braden:num("Braden分數"),bp:num("近30天血壓次數"),bs:num("近30天血糖次數"),tie:g("約束"),wFrom:preNum(g("季初體重")),wTo:preNum(g("季末體重")),come:g("入住方式")}};
+function p2fill(d,b){
+ const K=kBasic(b||window.SITE?.resident?.basic);let n=0;const set=(k,v)=>{const c=d[k];if(v==null||v===""||(Array.isArray(v)&&!v.length))return;if(c!=null&&c!==""&&!(Array.isArray(c)&&!c.length))return;d[k]=v;n++};
  const has=(k,o)=>(d[k]||[]).includes(o),txt=k=>String(d[k]||""),risks=txt("s3.risks");
- const c3=d["s3.cats"]||[];set("p2.risk",[c3.includes("跌倒")||/跌倒/.test(risks)||has("s5.mobAid","輪椅")||has("s5.mobAid","助行器")?"跌倒":"",c3.includes("壓傷")||/高|中/.test(txt("s8.risk"))?"壓傷":"",c3.includes("走失／遊走")||/走失|遊走/.test(risks)||has("s12.body","游走")?"走失":"",c3.includes("過敏／藥物反應")||d["s3.allergy"]==="有"?"過敏":""].filter(Boolean));
+ const c3=d["s3.cats"]||[];set("p2.risk",[K.falls>0||K.fallRec||K.fallHi||c3.includes("跌倒")||/跌倒/.test(risks)||has("s5.mobAid","輪椅")||has("s5.mobAid","助行器")?"跌倒":"",K.pu||(+d["s8.braden"]||K.braden)&&(+d["s8.braden"]||K.braden)<=18||c3.includes("壓傷")||/高|中/.test(txt("s8.risk"))?"壓傷":"",c3.includes("走失／遊走")||/走失|遊走/.test(risks)||has("s12.body","游走")?"走失":"",c3.includes("過敏／藥物反應")||d["s3.allergy"]==="有"?"過敏":""].filter(Boolean));
  set("p2.alNote",txt("s3.allergyNote"));
- const tr=d["s5.transfer"]||"";set("p2.move",tr==="獨立"?"獨立":d["s5.crew"]==="雙人／移位機"?"雙人":tr?"單人":"");set("p2.side",d["s5.side"]);
- const dis=txt("s1.diseases");set("p2.chronic",[/高血壓|血壓/.test(dis)?"血壓":"",/糖尿病|血糖/.test(dis)||has("s6.diet","糖尿病")?"血糖":""].filter(Boolean));
+ const tr=d["s5.transfer"]||"";set("p2.move",tr==="獨立"?"獨立":d["s5.crew"]==="雙人／移位機"?"雙人":tr?"單人":"");set("p2.side",d["s5.side"]);set("p2.move",/推床|臥床|擔架/.test(K.come)?"雙人":/輪椅/.test(K.come)?"單人":/步行|自行|獨立/.test(K.come)?"獨立":"");
+ const dis=txt("s1.diseases");set("p2.chronic",[K.bp>0||/高血壓|血壓/.test(dis)?"血壓":"",K.bs>0||/糖尿病|血糖/.test(dis)||has("s6.diet","糖尿病")?"血糖":""].filter(Boolean));
  set("p2.diet",{"普食":"普","細碎":"細碎","攪打":"攪打","管灌":"管灌"}[d["s6.form"]]||"");
  set("p2.dietNote",(d["s6.diet"]||[]).filter(x=>x!=="無").join("、"));
  set("p2.aid",[...(d["s6.tools"]||[])].join("、"));set("p2.target",d["s6.intake"]);set("p2.kcal",d["s6.kcal"]);set("p2.water",d["s6.water"]);
@@ -1113,7 +1116,7 @@ function p2fill(d){
  set("p2.senseAid",[d["s4.vision"]==="差"?"視力差":"",d["s4.hearing"]==="差"?"聽力差":"",d["s4.aid"]&&d["s4.aid"]!=="無"?d["s4.aid"]:""].filter(Boolean).join("、")||(d["s4.vision"]||d["s4.hearing"]?"視聽良好":""));
  const beh=[...(d["s12.emotion"]||[]),...(d["s12.body"]||[]).filter(x=>x!=="無")],stg=d["s12.strategy"]||[];
  set("p2.calm",beh.length||stg.length?`${beh.join("、")||"情緒行為異常"}時：${stg.join("、")||"人員陪伴安撫"}`:"");
- set("p2t.wake",d["s10.wake"]);set("p2t.wakeMove",[tr+(d["s5.crew"]&&tr==="全面協助"?"（"+d["s5.crew"]+"）":""),(d["s5.mobAid"]||[]).filter(x=>x!=="無").join("、")].filter(Boolean).join("／"));
+ set("p2t.wake",d["s10.wake"]);set("p2t.wakeMove",[tr+(d["s5.crew"]&&tr==="全面協助"?"（"+d["s5.crew"]+"）":""),(d["s5.mobAid"]||[]).filter(x=>x!=="無").join("、")].filter(Boolean).join("／")||(K.come?"入住方式："+K.come:""));
  set("p2t.morning",[d["s7.diaper"]&&d["s7.diaper"]!=="無"?"尿布"+d["s7.diaper"]:"",d["s9.teeth"]?"牙齒／假牙"+d["s9.teeth"]:"",d["s9.dress"]?"更衣"+d["s9.dress"]:""].filter(Boolean).join("；"));
  set("p2t.meal",[d["s6.form"],...(d["s6.tools"]||[])].filter(Boolean).join("、"));set("p2t.mealGoal",d["s6.intake"]);
  set("p2t.waterTool",[(d["s6.drinkTool"]||[]).join("、"),d["s6.water"]?`全日 ${d["s6.water"]} C.C.`:""].filter(Boolean).join("，"));
@@ -1121,14 +1124,15 @@ function p2fill(d){
  set("p2t.skin",(d["s8.products"]||[]).map(x=>x==="潤膚乳"&&d["s8.lotionFreq"]?`${x}（${d["s8.lotionFreq"]} 次/日）`:x==="皮膚乳膏"&&d["s8.creamFreq"]?`${x}（${d["s8.creamFreq"]}）`:x).join("、"));
  set("p2t.spirit",[d["s11.faith"],d["s11.visit"]?"家屬探訪 "+d["s11.visit"]:""].filter(Boolean).join("；"));
  const nap=txt("s10.nap").match(/(\d{1,2}:\d{2}).*?(\d{1,2}:\d{2})/);if(nap){set("p2t.napFrom",nap[1].padStart(5,"0"));set("p2t.napTo",nap[2].padStart(5,"0"))}
- set("p2t.bed",[...(d["s8.aids"]||[]),(d["s10.pillow"]||[]).includes("枕頭")?"枕頭":"",d["s10.rail"]&&d["s10.rail"]!=="無"?"床欄（"+d["s10.rail"]+"）":""].filter(Boolean).join("、"));
+ set("p2t.bed",[...(d["s8.aids"]||[]),(d["s10.pillow"]||[]).includes("枕頭")?"枕頭":"",d["s10.rail"]&&d["s10.rail"]!=="無"?"床欄（"+d["s10.rail"]+"）":"",K.tie?"約束："+K.tie:""].filter(Boolean).join("、"));
  set("p2t.turn",d["s8.reliefMin"]);set("p2t.rehab",(d["s11.acts"]||[]).join("、"));set("p2t.sleep",d["s10.sleep"]);
- set("p2t.nightCare",[d["s7.diaper"]&&d["s7.diaper"]!=="無"?"夜間尿布更換":"",(d["s8.products"]||[]).includes("皮膚乳膏")?"塗抹防護乳膏":"",d["s10.rail"]&&d["s10.rail"]!=="無"?"拉起床欄":""].filter(Boolean).join("、"));
+ set("p2t.nightCare",[d["s7.diaper"]&&d["s7.diaper"]!=="無"?"夜間尿布更換":"",(d["s8.products"]||[]).includes("皮膚乳膏")?"塗抹防護乳膏":"",d["s10.rail"]&&d["s10.rail"]!=="無"?"拉起床欄":"",K.tie?"約束："+K.tie:""].filter(Boolean).join("、"));
  set("p2t.patrol",(String(d["s10.round"]||"").match(/\d+/)||[])[0]);
  set("p2t.nightRule",(d["s10.night"]||[]).filter(x=>x!=="良好").length?`${(d["s10.night"]||[]).filter(x=>x!=="良好").join("、")}：輕聲陪伴安撫，確認如廁、口渴、疼痛需求`:"");
+ set("p3.wFrom",K.wFrom||"");set("p3.wTo",K.wTo||"");if(K.falls||K.pu||K.g("近3個月跌倒件數"))set("p3.events",K.falls+(K.pu?1:0));
  return n}
 // 第三部 PDCA：近 3 個月（到計畫日期或今天）的表A／表B
-function pdcaCalc(x){
+function pdcaCalc(x){const kb=kBasic(window.SITE?.resident?.basic);
  const rk=resKey(x.resident||{}),end=x.header?.planDate||today(),start=plusDays(end,-91);
  const wks=(S.owner?S.wkAll:Object.values(S.wkMine)).filter(w=>resKey(w.resident||{})===rk&&w.weekStart>=start&&w.weekStart<=end);
  const bhs=(S.owner?S.bhAll:Object.values(S.bhMine)).filter(b=>resKey(b.resident||{})===rk&&b.date>=start&&b.date<=end);
@@ -1136,7 +1140,7 @@ function pdcaCalc(x){
  const mid=plusDays(start,28),last=plusDays(end,-28);
  const perWk=(a,b)=>{const n=bhs.filter(r=>r.date>=a&&r.date<=b).length;return Math.round(n/4*10)/10};
  let ev=0;wks.forEach(w=>[2,6].forEach(i=>ev+=((w.rows||[])[i]?.marks||[]).filter(m=>m==="✕").length));
- return {weeks:wks.length,bh:bhs.length,"p3.eat":rate(0),"p3.water":rate(1),"p3.bhFrom":bhs.length?perWk(start,mid):"","p3.bhTo":bhs.length?perWk(last,end):"","p3.events":wks.length?ev:"","p3.wFrom":x.data?.["s1.weight"]||""};
+ return {weeks:wks.length,bh:bhs.length,"p3.eat":rate(0),"p3.water":rate(1),"p3.bhFrom":bhs.length?perWk(start,mid):"","p3.bhTo":bhs.length?perWk(last,end):"","p3.events":wks.length?ev+(kb.pu?1:0):kb.falls||kb.pu?kb.falls+(kb.pu?1:0):"","p3.wFrom":kb.wFrom||x.data?.["s1.weight"]||"","p3.wTo":kb.wTo||""};
 }
 
 
@@ -1158,7 +1162,7 @@ document.addEventListener("click",e=>{
  else if(t.dataset.stf){S.stf=S.stf===t.dataset.stf?"":t.dataset.stf;render()}
  else if(t.id==="refill"){const c=collect();S.edit={...S.edit,...c};const n=prefill(S.edit.data,window.SITE?.resident?.basic);const y=window.scrollY;S.prefilled=n||0;viewEdit();window.scrollTo(0,y);if(n)autoSave();else{const m=$("#saveMsg");if(m)m.textContent="沒有可以補的空白欄位。"}}
  else if(t.id==="p2fill"||t.id==="pdca"){const c=collect();S.edit={...S.edit,...c};let n=0,msg="";
-  if(t.id==="p2fill")n=p2fill(S.edit.data);else{const r=pdcaCalc(S.edit);for(const [k,v] of Object.entries(r))if(k.startsWith("p3.")&&v!==""&&(k!=="p3.wFrom"||!S.edit.data[k])){S.edit.data[k]=v;n++}msg=`依近 3 個月 ${r.weeks} 張表A、${r.bh} 筆表B 計算。`}
+  if(t.id==="p2fill")n=p2fill(S.edit.data);else{const r=pdcaCalc(S.edit);for(const [k,v] of Object.entries(r))if(k.startsWith("p3.")&&v!==""&&(!["p3.wFrom","p3.wTo"].includes(k)||!S.edit.data[k])){S.edit.data[k]=v;n++}msg=`依近 3 個月 ${r.weeks} 張表A、${r.bh} 筆表B 計算。`}
   const y=window.scrollY;viewEdit();window.scrollTo(0,y);const m=$(t.id==="pdca"?"#pdcaMsg":"#saveMsg");if(m)m.textContent=n?msg||`已帶入 ${n} 個欄位。`:msg||"沒有可以補的空白欄位。";if(n)autoSave()}
  else if(t.id==="delAny")delAny(S.detail.uid,S.detail.form.id);
  else if(t.id==="xlsx")exportXlsx();
