@@ -93,7 +93,7 @@
   {k:"gender",l:"性別",o:["女","男"],ros:1},{k:"birth",l:"出生日期",t:"date",ros:1},
   {k:"religion",l:"宗教",ros:1,h:"沒有請填「無」"},{k:"language",l:"主要語言",ros:1,h:"例：台語、國語"},
   {k:"身高",l:"身高（公分）",t:"number"},{k:"CMS",l:"CMS 等級",t:"number"},
-  {k:"失智程度",l:"失智程度",o:["無","輕度","中度","重度","未鑑定"]},
+  {k:"失智程度",l:"失智程度",a:["SPMSQ結果"],o:["無","輕度","中度","重度","未鑑定"]},
   {k:"溝通方式",l:"溝通方式",o:["正常","重聽","失聰","無法言語"]},
   {k:"個人疾病史",l:"疾病史",h:"例：高血壓、糖尿病；沒有請填「無」"},
   {k:"過敏資料",l:"過敏史／藥物反應",h:"例：藥物：Penicillin；沒有請填「無」"},
@@ -215,7 +215,7 @@
   if(head[0]==="<"){const d=new DOMParser().parseFromString(new TextDecoder().decode(buf),"text/html");const t=[...d.querySelectorAll("table")].find(t=>!t.parentElement.closest("table"));if(!t)throw new Error("no table");return[...t.rows].map(r=>[...r.cells].map(c=>c.textContent.replace(/\s+/g," ").trim()))}
   const wb=XLSX.read(buf,{cellDates:true});return XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,defval:"",raw:true})}
  // 凱琳匯出檔裡、表單用得到的欄位：一起存進「住民基本資料」工作表，填表時預填（身分證、地址、費用等不存）
- const BASIC_COLS=["個案姓名","入家編號","AREA_NAME","ROOM_NAME","BED_NAME","住民類別","服務類型","性別","出生日期","年齡","教育程度","宗教信仰","語言","婚姻狀況","飲食習慣","特殊習慣","身份別","健保身分","經濟狀況","身障類別","等級","失智程度","失能程度","CMS","家族史","個人疾病史","手術史","身高","體重","家庭狀況","過敏資料","溝通方式","入住方式","服藥方式","目前管路","洗腎","DNR","DNR說明","入住前職業","專長/興趣","主要照顧者姓名","主要照顧者電話","主要照顧服務決定者姓名","主要照顧服務決定者關係","聯絡家屬","聯絡電話","行動電話","簽約人姓名","簽約人關係","主護","負責社工","主責輔導員","備註"];
+ const BASIC_COLS=["個案姓名","入家編號","AREA_NAME","ROOM_NAME","BED_NAME","住民類別","服務類型","性別","出生日期","年齡","教育程度","宗教信仰","語言","婚姻狀況","飲食習慣","特殊習慣","身份別","健保身分","經濟狀況","身障類別","等級","失智程度","失能程度","CMS","家族史","個人疾病史","手術史","身高","體重","家庭狀況","過敏資料","溝通方式","入住方式","服藥方式","入住原因","兒子數","女兒數","吸菸","檳榔","飲酒","緊急醫療院所","籍貫","目前管路","洗腎","DNR","DNR說明","入住前職業","專長/興趣","主要照顧者姓名","主要照顧者電話","主要照顧服務決定者姓名","主要照顧服務決定者關係","聯絡家屬","聯絡電話","行動電話","簽約人姓名","簽約人關係","主護","負責社工","主責輔導員","備註"];
  function parseRoster(aoa){const hi=aoa.slice(0,20).findIndex(r=>r.some(h=>MAP.name.includes(norm(h))));if(hi<0)return null;
   const H=aoa[hi].map(norm),col=k=>H.findIndex(h=>MAP[k].includes(h)),at=(r,name)=>{const i=H.indexOf(name);return i<0?"":String(r[i]??"").trim()};
   const kaili=H.includes("BED_NAME")&&H.includes("個案姓名");let skipped=0;

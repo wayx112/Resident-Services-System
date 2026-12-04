@@ -696,19 +696,22 @@ function prefill(data,b){
  const pick=(sec,k,v)=>opt(sec,k).includes(v)?v:"";
  // 一、基本資訊
  set("s1.height",preNum(g("身高")));set("s1.weight",preNum(g("體重")));set("s1.barthel",preNum(g("巴氏量表")));set("s1.cms",preNum(g("CMS")));
- set("s1.welfare",[...new Set([g("經濟狀況").includes("低收")?g("經濟狀況"):"",...preSplit(g("身份別","健保身分"))])].filter(Boolean).join("、"));
+ set("s1.welfare",[...new Set([...preSplit(g("身份別","健保身分")),g("經濟狀況")])].filter(Boolean).join("、"));
  set("s1.diseases",[g("個人疾病史"),g("ICD10")?"ICD10："+g("ICD10"):""].filter(Boolean).join("；"));
  const who=g("主要照顧服務決定者姓名","主要照顧服務決定者","主要照顧者姓名","主要照顧者","簽約人姓名","簽約人"),rel=who===g("簽約人姓名","簽約人")?g("簽約人關係"):g("主要照顧服務決定者關係","決定者關係");
  set("s1.contact",who?who+(rel?`（${rel}）`:""):g("聯絡家屬"));
  set("s1.phone",g("主要照顧者電話","聯絡電話","行動電話","簽約人電話"));
- set("s1.family",g("家庭狀況"));
+ const kids=[preNum(b["兒子數"])?"兒子 "+preNum(b["兒子數"])+" 人":"",preNum(b["女兒數"])?"女兒 "+preNum(b["女兒數"])+" 人":""].filter(Boolean).join("、");
+ set("s1.family",[g("家庭狀況"),kids?"子女："+kids:""].filter(Boolean).join("\n"));
  // 三、照護風險警示
  const al=String(b["過敏資料"]||"");const alItems=al.split(/[;；]/).map(x=>x.trim()).filter(x=>x&&!PRE_NONE.test(x.split(/[:：]/).pop().trim()));
  if(al){set("s3.allergy",alItems.length?"有":"無");if(alItems.length)set("s3.allergyNote",alItems.join("；"))}
  const tube=g("目前管路"),dial=/^是/.test(b["洗腎"]||"");
  set("s3.risks",[alItems.length?"過敏："+alItems.join("；"):"",tube?"管路："+tube:"",dial?"洗腎":"",g("跌倒風險分數")?"跌倒風險："+g("跌倒風險分數")+" 分"+(preDate(b["跌倒評估日"])?`（${preDate(b["跌倒評估日"])}）`:""):"",g("DNR")?"DNR："+g("DNR")+(g("DNR說明")?"（"+g("DNR說明")+"）":""):""].filter(Boolean).join("\n"));
  // 四、意識及溝通
- const sp=String(b["SPMSQ結果"]||"");set("s4.dementia",/重度/.test(sp)?"重度":/中度/.test(sp)?"中度":/輕度/.test(sp)?"輕度":/正常|完整|無/.test(sp)?"無":pick("s4","dementia",String(b["失智程度"]||"").replace(/失智/,"")));
+ // 凱琳「失智程度」常是空的：有值就用它，沒有才看 SPMSQ 結果（輕度智力缺損／心智功能完好…；無法評估不帶）
+ const lv=x=>/重度/.test(x)?"重度":/中度/.test(x)?"中度":/輕度/.test(x)?"輕度":/正常|完整|完好|^無/.test(x)?"無":"";
+ set("s4.dementia",lv(String(b["失智程度"]||""))||lv(String(b["SPMSQ結果"]||"")));
  set("s4.spmsq",preNum(b["SPMSQ錯題數"]));set("s4.spmsqDate",preDate(b["SPMSQ評估日"]));
  // 八、皮膚（Braden）
  set("s8.braden",preNum(b["Braden分數"]));set("s8.bradenDate",preDate(b["Braden評估日"]));
@@ -716,11 +719,14 @@ function prefill(data,b){
  const com=b["溝通方式"]||"";set("s4.hearing",/重聽/.test(com)?"重聽":/失聰/.test(com)?"失聰":/正常/.test(com)?"良好":"");
  const langs=preSplit(b["語言"]);if(langs.length)set("s4.lang",[...new Set(langs.map(x=>opt("s4","lang").includes(x)?x:"其他"))]);
  // 五、移動
- const way=b["入住方式"]||"";set("s5.mobAid",/輪椅/.test(way)?["輪椅"]:/助行器/.test(way)?["助行器"]:[]);if(/推床/.test(way))set("s5.activity",["臥床"]);
+ const way=b["入住方式"]||"";set("s5.mobAid",/輪椅/.test(way)?["輪椅"]:/助行器/.test(way)?["助行器"]:/拐杖|柺杖/.test(way)?["拐杖"]:/步行|走/.test(way)?["無"]:[]);if(/推床/.test(way))set("s5.activity",["臥床"]);
+ set("s5.transfer",/推床|臥床/.test(way)?["全面協助","協助上下床"]:/步行|走/.test(way)&&!/扶|協助|拐|柺|助行/.test(way)?["獨立"]:/拐|柺|助行|扶/.test(way)?["部分協助"]:[]);
  // 六、營養
  const df=String(b["飲食型態(營養師)"]||"");
  set("s6.form",/NG|管灌|鼻胃|胃造/i.test(df)?"管灌":/全流/.test(df)?"攪打餐":/細碎|剁碎/.test(df)?"剁碎餐":/軟質|半流/.test(df)?"軟質餐":/普通/.test(df)?"普通餐":"");
  if(/管灌/.test(b["服藥方式"]||"")||/NG|鼻胃管|胃造/i.test(tube))set("s6.form","管灌");
+ set("s14.medNote",g("服藥方式")?"服藥方式："+g("服藥方式"):"");
+ set("s10.pref",[["吸菸","吸菸"],["檳榔","嚼檳榔"],["飲酒","飲酒"]].map(([k,l])=>g(k)?l+"："+g(k):"").filter(Boolean).join("；"));
  set("s6.kcal",preNum(g("一日目標熱量")));set("s6.water",preNum(g("一日建議飲水量")));
  set("s6.note",[g("飲食習慣")?"飲食習慣："+g("飲食習慣"):"",g("管灌配方")?"管灌配方："+g("管灌配方"):"",g("營養診斷")?"營養診斷："+g("營養診斷")+(preDate(b["營養評估日"])?`（${preDate(b["營養評估日"])}）`:""):""].filter(Boolean).join("\n"));
  // 十一、心靈及活動
