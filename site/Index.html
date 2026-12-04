@@ -121,6 +121,7 @@ tbody tr.due td:first-child{box-shadow:inset 4px 0 0 var(--coral)}
 .toc button:hover{color:var(--ink);background:var(--soft)}
 .toc button.done{color:var(--ink)}
 .toc button.done::after{content:" ✓";color:var(--accent2)}
+.toc button[data-prog]::after{content:" " attr(data-prog);color:var(--mute);font-size:14px;font-variant-numeric:tabular-nums}
 .toc button.cur{color:var(--accent);background:var(--lime);border-left-color:var(--rose);font-weight:700}
 .actions{position:sticky;bottom:0;background:var(--bg);border-top:1px solid var(--line);padding:12px 0 calc(12px + env(safe-area-inset-bottom,0px));display:flex;gap:8px;flex-wrap:wrap;align-items:center;z-index:2}
 .actions .msg{flex:1 1 200px;font-size:16px;color:var(--mute)}
@@ -649,6 +650,11 @@ function collect(){
  return {resident:r,header:h,data:d};
 }
 const filled=(form,s)=>s.fields.some(f=>{const v=form.data?.[s.id+"."+f.k];return Array.isArray(v)?v.length:v});
+// 每段完成度：異動備註、明細類、以及「有／其他」才需要的說明欄不算；全部填完才打勾
+const OPT_K=new Set(["note","problems"]);
+const NEED_IF={allergyNote:d=>d["s3.allergy"]==="有",detail:d=>d["s13.special"]==="有",catOther:d=>(d["s14.cats"]||[]).includes("其它"),medNote:d=>(d["s14.cats"]||[]).includes("藥物治療")};
+function progress(form,s){const d=form.data||{};const fs=s.fields.filter(f=>!OPT_K.has(f.k)&&(!NEED_IF[f.k]||NEED_IF[f.k](d)));
+ const done=fs.filter(f=>{const v=d[s.id+"."+f.k];return Array.isArray(v)?v.length:v!=null&&String(v).trim()!==""}).length;return[done,fs.length]}
 
 // ---------- 顯示設定（外觀、字體大小，記在這台裝置）、回到頂端 ----------
 const PREF={get(k,d){try{return localStorage.getItem("pref:"+k)||d}catch(e){return d}},set(k,v){try{localStorage.setItem("pref:"+k,v)}catch(e){}}};
@@ -748,7 +754,7 @@ function viewEdit(){
 let autoT=null;
 function autoSave(){if(S.view!=="edit"||!S.edit||!S.canWrite)return;clearTimeout(autoT);S.autoEdit=S.edit;const m=$("#saveMsg");if(m){m.textContent="編輯中…";m.style.color=""}autoT=setTimeout(()=>save(false,true),2500)}
 function flushAuto(){if(autoT&&$("#planForm"))save(false,true)}
-document.addEventListener("input",e=>{if(e.target.closest("#planForm"))autoSave()});
+document.addEventListener("input",e=>{if(e.target.closest("#planForm")){autoSave();markToc()}});
 document.addEventListener("click",e=>{if(e.target.closest("#planForm [data-phrase],#planForm [data-delprob]"))autoSave()});
 document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden")flushAuto()});
 addEventListener("beforeunload",e=>{if(autoT||S.saving){flushAuto();e.preventDefault();e.returnValue=""}});
@@ -764,7 +770,7 @@ function spyToc(){
  secs.forEach(x=>tocObs.observe(x));
 }
 document.addEventListener("click",e=>{const a=e.target.closest("#toc [data-go]");if(!a)return;e.preventDefault();const t=document.getElementById(a.dataset.go);if(t)t.scrollIntoView({behavior:"smooth",block:"start"})});
-function markToc(){const x=S.edit;if(!x)return;document.querySelectorAll("[data-toc]").forEach(a=>{const s=SECTIONS.find(s=>s.id===a.dataset.toc);a.classList.toggle("done",!!filled(x,s))})}
+function markToc(){const x=$("#planForm")?{data:collect().data}:S.edit;if(!x)return;document.querySelectorAll("[data-toc]").forEach(a=>{const s=SECTIONS.find(s=>s.id===a.dataset.toc),[n,t]=progress(x,s);a.classList.toggle("done",t>0&&n>=t);if(n&&n<t)a.dataset.prog=n+"/"+t;else delete a.dataset.prog;a.title=t?`已填 ${n}／${t} 項`:""})}
 function viewDetail(){
  const x=S.detail.form,app=$("#app");
  const dl=pairs=>`<dl>${pairs.filter(([,v])=>v!=="").map(([l,v])=>`<dt>${esc(l)}</dt><dd>${esc(v)}</dd>`).join("")||"<dd class=note>（未填）</dd>"}</dl>`;
