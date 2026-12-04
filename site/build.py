@@ -5,7 +5,7 @@ from pathlib import Path
 here = Path(__file__).parent
 page = (here.parent / "artifact" / "index.html").read_text(encoding="utf-8")
 shim = (here / "shim.js").read_text(encoding="utf-8")
-marker = '<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/'
+marker = '<script async src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/'
 assert page.count(marker) == 1
 page = page.replace(marker, "<script>\n" + shim + "</script>\n" + marker)
 page = page.replace("只有你（此頁擁有者）看得到這個總覽。其他人只看得到自己填的表單。",
