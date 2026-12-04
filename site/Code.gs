@@ -309,7 +309,7 @@ function rebuildStats_() {
   var res = {}; rows.forEach(function (x) { var r = x.resident || {}; res[(r.name || '') + '|' + (r.bedNo || '')] = 1; });
   var due = 0, over = 0, sub = 0;
   rows.forEach(function (x) { var n = daysTo_((x.header || {}).nextReview); if (n != null && n < 0) over++; else if (n != null && n <= 30) due++; if (x.status === 'submitted') sub++; });
-  push('住民人數', Object.keys(res).length); push('服務計畫份數', rows.length); push('已送出', sub); push('草稿', rows.length - sub);
+  push('住民人數（名冊）', readRoster_().length); push('已有服務計畫的住民', Object.keys(res).length); push('服務計畫份數', rows.length); push('已送出', sub); push('草稿', rows.length - sub);
   push('30 天內需評值', due); push('評值已逾期', over);
   push('平均年齡（歲）', avg_(rows.map(function (x) { return age_((x.resident || {}).birth); }).filter(function (a) { return a !== ''; })));
   push('表A 每週檢核筆數', d.weekly); push('表B 情緒行為紀錄筆數', d.behavior);

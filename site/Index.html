@@ -203,8 +203,9 @@ h2.sec{font-size:20px;margin:32px 0 12px}
   if(!rp){const s=snapOf(path.split("/")[1],null);L.forEach(l=>l.next(s));return}
   try{const j=await call("getDoc",rp,token());const s=snapOf(path.split("/")[1],j?JSON.parse(j):null);L.forEach(l=>l.next(s))}catch(e){L.forEach(l=>l.err&&l.err(e))}}
  async function fireCol(kind){const L=colL[kind];if(!L||!L.length)return;try{const rows=await call("listKind",kind);const docs=rows.map(r=>snapOf(r.id,r.json?JSON.parse(r.json):null));const q={docs,size:docs.length,empty:!docs.length,docChanges:()=>[],metadata:{fromCache:false,hasPendingWrites:false}};L.forEach(l=>l.next(q))}catch(e){L.forEach(l=>l.err&&l.err(e))}}
- setInterval(()=>{if(document.visibilityState==="visible")Object.keys(colL).forEach(fireCol)},60000);
- document.addEventListener("click",e=>{const t=e.target.closest&&e.target.closest("[data-tab]");if(t&&/^(admin|daily)$/.test(t.dataset.tab))Object.keys(colL).forEach(fireCol)},true);
+ setInterval(()=>{if(document.visibilityState==="visible"){if(SITE.admin)refreshRoster();Object.keys(colL).forEach(fireCol)}},60000);
+ document.addEventListener("click",e=>{const t=e.target.closest&&e.target.closest("[data-tab]");if(t&&/^(admin|daily)$/.test(t.dataset.tab)){Object.keys(colL).forEach(fireCol);refreshRoster()}},true);
+ async function refreshRoster(){try{SITE.roster=await call("getRosterPublic")}catch(e){}}
  const db={
   doc:path=>({path,id:path.split("/").pop(),
    get:async()=>{const rp=real(path);if(!rp)return snapOf(CUR,null);const j=await call("getDoc",rp,token());return snapOf(path.split("/")[1],j?JSON.parse(j):null)},
@@ -636,10 +637,11 @@ function viewAdmin(){
  const app=$("#app");
  if(!S.allLoaded){app.innerHTML='<p class="note">正在讀取全部住民資料…</p>';return}
  const all=S.all,res=new Set(all.map(x=>(x.resident?.name||"")+"|"+(x.resident?.bedNo||""))),drafts=all.filter(x=>x.status!=="submitted").length;
+ const roster=window.SITE?.roster,nRes=roster?roster.length:res.size,noPlan=roster?roster.filter(r=>!res.has(r.name+"|"+(r.bedNo||""))).length:0;
  const due=all.filter(x=>{const d=daysTo(x.header?.nextReview);return d!=null&&d<=30}).length;
  const rows=rowsAll();
  app.innerHTML=`<div class="figs">
-  <div class="fig"><b>${res.size}</b><span>位住民</span></div>
+  <div class="fig"><b>${nRes}</b><span>位住民${roster&&noPlan?`（${noPlan} 位還沒有計畫）`:""}</span></div>
   <div class="fig"><b>${all.length}</b><span>份服務計畫</span></div>
   <div class="fig"><b>${drafts}</b><span>份草稿未送出</span></div>
   <div class="fig${due?" warn":""}"><b>${due}</b><span>份 30 天內需評值或已逾期</span></div></div>
@@ -1304,7 +1306,7 @@ function statsSheet(rows){
  const res=new Set(rows.map(x=>(x.resident?.name||"")+"|"+(x.resident?.bedNo||"")));
  const due=rows.filter(x=>{const d=daysTo(x.header?.nextReview);return d!=null&&d>=0&&d<=30}).length;
  const over=rows.filter(x=>{const d=daysTo(x.header?.nextReview);return d!=null&&d<0}).length;
- out.push(["住民人數",res.size],["服務計畫份數",rows.length],["已送出",rows.filter(x=>x.status==="submitted").length],["草稿",rows.filter(x=>x.status!=="submitted").length],["30 天內需評值",due],["評值已逾期",over]);
+ const ros=window.SITE?.roster;out.push(["住民人數（名冊）",ros?ros.length:res.size],["已有服務計畫的住民",res.size],["服務計畫份數",rows.length],["已送出",rows.filter(x=>x.status==="submitted").length],["草稿",rows.filter(x=>x.status!=="submitted").length],["30 天內需評值",due],["評值已逾期",over]);
  const gender={};rows.forEach(x=>{const g=x.resident?.gender||"未填";gender[g]=(gender[g]||0)+1});
  const ages=rows.map(x=>age(x.resident?.birth)).filter(a=>a!=="");
  if(ages.length)out.push(["平均年齡（歲）",Math.round(ages.reduce((a,b)=>a+b,0)/ages.length*10)/10]);
