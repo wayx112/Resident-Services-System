@@ -202,7 +202,7 @@
  // ---------- 啟動 ----------
  const ready=(async()=>{
   const [who,roster]=await Promise.all([call("whoami").catch(()=>({admin:false})),call("getRosterPublic").catch(()=>[])]);
-  SITE.admin=!!who.admin;SITE.noAccess=!!who.noAccess;SITE.email=who.email||"";SITE.roster=roster;
+  call("getStaff").then(x=>{SITE.staff=x||[]}).catch(()=>{});SITE.admin=!!who.admin;SITE.noAccess=!!who.noAccess;SITE.email=who.email||"";SITE.roster=roster;
   const saved=store.get("rs_cred");
   if(saved&&roster.some(r=>r.rid===saved.rid)){try{SITE.resident=await call("openResident",saved.rid);cred={rid:saved.rid}}catch(e){store.set("rs_cred",null)}}
   const whenDom=()=>new Promise(r=>document.getElementById("app")?r():document.addEventListener("DOMContentLoaded",r,{once:true}));

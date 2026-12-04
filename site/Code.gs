@@ -274,6 +274,29 @@ function saveBasic(token, obj) {
   return openResident(r.rid);
 }
 
+/**
+ * 公開：員工名單（十五、團隊確認的人員下拉選單用）。來自「員工」工作表：姓名、職稱／角色、在職。
+ * 「在職」欄空白或寫 是／Y／在職／TRUE 都算在職。
+ */
+function getStaff() {
+  var sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('員工');
+  if (!sh || sh.getLastRow() < 2) return [];
+  var all = sh.getRange(1, 1, sh.getLastRow(), Math.max(sh.getLastColumn(), 1)).getValues();
+  var H = all[0].map(function (h) { return String(h).replace(/\s+/g, ''); });
+  var find = function (names) { for (var i = 0; i < H.length; i++) for (var j = 0; j < names.length; j++) if (H[i].indexOf(names[j]) >= 0) return i; return -1; };
+  var cName = find(['姓名', '名字']), cRole = find(['職稱', '角色', '職務', '職類']), cOn = find(['在職', '狀態']);
+  if (cName < 0) return [];
+  var out = [], seen = {};
+  all.slice(1).forEach(function (r) {
+    var name = String(r[cName] || '').trim();
+    var on = cOn < 0 ? '' : String(r[cOn]).trim();
+    if (!name || seen[name] || (on && !/^(是|Y|YES|在職|TRUE|1)$/i.test(on))) return;
+    seen[name] = 1;
+    out.push({ name: name.slice(0, 40), role: cRole < 0 ? '' : String(r[cRole] || '').trim().slice(0, 40) });
+  });
+  return out;
+}
+
 /** 公開：填表端新增一位名冊上沒有的住民。重複（同住民編號，或同姓名＋床號）會被擋下。 */
 function addResident(r) {
   r = r || {};

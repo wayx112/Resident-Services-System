@@ -420,8 +420,12 @@ function input(f,name,val,wide){
  return `<div class="f${w}">${lab}${ctl}</div>`;
 }
 // 十五、團隊確認：一個角色一行「姓名｜日期」，填姓名時日期自動帶今天
+// 人員下拉：來自試算表「員工」，依角色過濾；找不到符合角色的就列出全部，也可以直接打字
+const STAFF_ROLE={director:/主任|主管|院長|負責人|執行長|督導/,nurse:/護理|護士/,social:/社工/,aide:/照服|照顧服務|照護員/,diet:/營養|復健|治療|物理|職能/};
+function staffList(k){const all=window.SITE?.staff||[];if(!all.length||!STAFF_ROLE[k])return"";let l=all.filter(p=>STAFF_ROLE[k].test(p.role));if(!l.length)l=all;
+ return `<datalist id="dl_${k}">${l.map(p=>`<option value="${esc(p.name)}">${esc(p.role)}</option>`).join("")}</datalist>`}
 function signRows(s,x){const rows=[];let cur=[];for(const f of s.fields){cur.push(f);if(f.t==="date"){rows.push(cur);cur=[]}}if(cur.length)rows.push(cur);
- return `<div class="signs">${rows.map(r=>`<div class="sign${r.length>2?" three":""}">${r.map(f=>input(f,s.id+"."+f.k,x.data?.[s.id+"."+f.k])).join("")}</div>`).join("")}</div>`}
+ return `<div class="signs">${rows.map(r=>`<div class="sign${r.length>2?" three":""}">${r.map(f=>{let h=input(f,s.id+"."+f.k,x.data?.[s.id+"."+f.k]);const dl=staffList(f.k);if(dl)h=h.replace(`data-k="${s.id}.${f.k}"`,`data-k="${s.id}.${f.k}" list="dl_${f.k}" autocomplete="off" placeholder="點選或輸入姓名"`).replace(/<\/div>$/,dl+"</div>");return h}).join("")}</div>`).join("")}</div>`}
 let probN=0;
 function probRow(p){const n="p"+(probN++);return `<div class="prob" data-prob>${PROB.map(f=>input(f,n+"."+f.k,p[f.k],f.t==="textarea")).join("")}<div class="wide"><button type="button" class="btn danger" data-delprob>刪除此問題</button></div></div>`}
 function readField(root,f,name){
