@@ -4,12 +4,12 @@
 (function(){
  if(!(window.google&&google.script&&google.script.run))return;
  const CUR="current";
- const call=(fn,...a)=>new Promise((res,rej)=>google.script.run.withSuccessHandler(res).withFailureHandler(e=>{const m=String(e&&e.message||e);rej({code:/forbidden|bad_path|wrong_pin|locked|no_resident|exists|bad_pin|too_many|bad_body/.test(m)?"invalid_argument":"unavailable",message:m})})[fn](...a));
+ const call=(fn,...a)=>new Promise((res,rej)=>google.script.run.withSuccessHandler(res).withFailureHandler(e=>{const m=String(e&&e.message||e);rej({code:/forbidden|bad_path|no_resident|exists|too_many|bad_body/.test(m)?"invalid_argument":"unavailable",message:m})})[fn](...a));
  const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
  const store={get(k){try{return JSON.parse(localStorage.getItem(k)||"null")}catch(e){return null}},set(k,v){try{v==null?localStorage.removeItem(k):localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
  const SITE=window.SITE={admin:false,resident:null,roster:[]};
- let cred=null; // {rid,pin}
- const token=()=>cred?cred.rid+"~"+(cred.pin||""):"";
+ let cred=null; // {rid}
+ const token=()=>cred?cred.rid:"";
  const real=path=>{const [k,id]=path.split("/");if(id!==CUR)return path;if(!cred)return null;return k+"/"+cred.rid};
 
  // ---------- db ----------
@@ -40,43 +40,90 @@
  // ---------- 選住民 ----------
  const css=document.createElement("style");
  css.textContent=`#rsBar{max-width:1100px;margin:0 auto 16px;display:flex;gap:8px 12px;align-items:center;flex-wrap:wrap;padding:12px 0;border-bottom:1px solid var(--line)}#rsBar b{font-size:18px}#rsBar .grow{flex:1 1 200px}
-#rsPick{position:fixed;inset:0;z-index:50;background:var(--bg);overflow:auto;padding:24px max(5vw,16px) 48px}#rsPick .in{max-width:640px;margin:0 auto}#rsPick h2{font-size:26px;margin:0 0 4px}
-#rsList{display:grid;gap:8px;margin-top:12px}#rsList button{display:flex;gap:16px;align-items:center;text-align:left;font:inherit;font-size:19px;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:var(--r2);padding:12px 16px;cursor:pointer;min-height:52px}#rsList button:hover{border-color:var(--accent)}#rsList .bed{min-width:4.5em;color:var(--mute);font-variant-numeric:tabular-nums}
-#rsPin{display:flex;gap:8px;margin-top:16px}#rsPin input{max-width:180px;font-size:22px;letter-spacing:.3em}.rs-err{color:var(--coral);font-size:17px;margin-top:8px}
+#rsPick{position:fixed;inset:0;z-index:50;background:var(--bg);overflow:auto;padding:24px max(5vw,16px) 48px}#rsPick .in{max-width:900px;margin:0 auto}#rsPick h2{font-size:26px;margin:0 0 4px}
+#rsRooms{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}#rsRooms .chip[aria-pressed=true]{background:var(--accent);color:var(--onaccent);border-color:var(--accent);font-weight:700}
+#rsList{display:grid;gap:16px;margin-top:12px}.rs-room h3{display:flex;gap:12px;align-items:baseline;margin:8px 0 8px;font-size:20px;color:var(--accent)}.rs-g{display:grid;gap:8px;grid-template-columns:repeat(auto-fill,minmax(min(100%,220px),1fr))}.rs-g button{display:flex;gap:16px;align-items:center;text-align:left;font:inherit;font-size:19px;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:var(--r2);padding:12px 16px;cursor:pointer;min-height:52px}.rs-g button:hover{border-color:var(--accent)}#rsList .bed{min-width:2em;color:var(--mute);font-variant-numeric:tabular-nums}
+.rs-err{color:var(--coral);font-size:17px;margin-top:8px}
 .rsTable td,.rsTable th{white-space:nowrap}
-#rsAddOpen{margin-top:16px;width:100%;min-height:52px}#rsAdd{margin-top:16px;padding:16px}#rsAdd h3{margin:0 0 12px;font-size:19px}#rsAdd .g{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:12px 16px}#rsAdd .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}.rs-tag{font-size:14px;color:var(--accent);border:1px solid var(--accent);border-radius:4px;padding:1px 6px;margin-left:8px;white-space:nowrap}`;
+#rsAddOpen{margin-top:16px;width:100%;min-height:52px}#rsAdd{margin-top:16px;padding:16px}#rsAdd h3{margin:0 0 12px;font-size:19px}#rsAdd .g{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:12px 16px}#rsAdd .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}#rsBasic{position:fixed;inset:0;z-index:55;background:var(--bg);overflow:auto;padding:24px max(5vw,16px) 48px}#rsBasic .in{max-width:720px;margin:0 auto}#rsBasic h2{font-size:26px;margin:0 0 4px;color:var(--accent)}#rsBasic .g{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:12px 16px;margin-top:16px}#rsBasic .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:24px}
+.rs-tag{font-size:14px;color:var(--accent);border:1px solid var(--accent);border-radius:4px;padding:1px 6px;margin-left:8px;white-space:nowrap}`;
  document.head.appendChild(css);
  function bar(){
   let el=document.getElementById("rsBar");
   if(!el){el=document.createElement("div");el.id="rsBar";const app=document.getElementById("app");app.parentNode.insertBefore(el,app)}
   const r=SITE.resident;
   if(SITE.noAccess){el.innerHTML=`<div class="alert" style="flex:1 1 100%;margin:0">這個 Google 帳號${SITE.email?"（"+esc(SITE.email)+"）":""}沒有管理權限。請網站擁有者把資料試算表「共用」給這個帳號（編輯者），再重新開啟。</div>`;return}
-  el.innerHTML=r?`<div class="grow"><span class="note">目前填寫的住民</span><br><b>${esc(r.bedNo?r.bedNo+"　":"")}${esc(r.name)}</b></div><button class="btn ghost" id="rsSwitch" type="button">切換住民</button>`
+  el.innerHTML=r?`<div class="grow"><span class="note">目前填寫的住民</span><br><b>${esc(r.bedNo?r.bedNo+"　":"")}${esc(r.name)}</b></div>${missing().length?`<button class="btn ghost" id="rsFix" type="button">補齊基本資料（缺 ${missing().length} 項）</button>`:""}<button class="btn ghost" id="rsSwitch" type="button">切換住民</button>`
    :`<div class="grow"><span class="note">${SITE.admin?"要自己填表時，請先選擇住民。":"請先選擇住民。"}</span></div><button class="btn" id="rsSwitch" type="button">選擇住民</button>`;
   el.querySelector("#rsSwitch").onclick=()=>picker(true);
+  const fx=el.querySelector("#rsFix");if(fx)fx.onclick=()=>basicForm();
+ }
+ // ---------- 補齊住民基本資料：缺的欄位第一次填表時請填表人補上，寫回試算表，之後的表單就會預填 ----------
+ const BF=[
+  {k:"gender",l:"性別",o:["女","男"],ros:1},{k:"birth",l:"出生日期",t:"date",ros:1},
+  {k:"religion",l:"宗教",ros:1,h:"沒有請填「無」"},{k:"language",l:"主要語言",ros:1,h:"例：台語、國語"},
+  {k:"身高",l:"身高（公分）",t:"number"},{k:"CMS",l:"CMS 等級",t:"number"},
+  {k:"失智程度",l:"失智程度",o:["無","輕度","中度","重度","未鑑定"]},
+  {k:"溝通方式",l:"溝通方式",o:["正常","重聽","失聰","無法言語"]},
+  {k:"個人疾病史",l:"疾病史",h:"例：高血壓、糖尿病；沒有請填「無」"},
+  {k:"過敏資料",l:"過敏史／藥物反應",h:"例：藥物：Penicillin；沒有請填「無」"},
+  {k:"飲食習慣",l:"飲食習慣",h:"例：葷食、素食、不吃牛"},
+  {k:"主要照顧服務決定者",a:["主要照顧服務決定者姓名","主要照顧者","主要照顧者姓名","簽約人","簽約人姓名"],l:"主要聯絡人姓名"},
+  {k:"決定者關係",a:["主要照顧服務決定者關係","簽約人關係"],l:"與住民的關係",h:"例：兒子、女兒、配偶"},
+  {k:"主要照顧者電話",a:["聯絡電話","行動電話","簽約人電話"],l:"聯絡電話",t:"tel"},
+  {k:"家庭狀況",l:"家庭狀況與支持系統",h:"主要決策家屬、居住地、探訪情形"}];
+ const bval=f=>{const r=SITE.resident||{},b=r.basic||{};if(f.ros)return String(r[f.k]||"").trim();for(const k of[f.k,...(f.a||[])])if(String(b[k]||"").trim())return b[k];return""};
+ const missing=()=>SITE.resident?BF.filter(f=>!bval(f)):[];
+ function basicForm(){
+  const miss=missing();if(!miss.length)return;
+  document.getElementById("rsBasic")?.remove();
+  const el=document.createElement("div");el.id="rsBasic";const r=SITE.resident;
+  el.innerHTML=`<div class="in"><h2>補齊住民基本資料</h2><p style="margin:0">${esc(r.bedNo?r.bedNo+"　":"")}<b>${esc(r.name)}</b> 的基本資料還缺 ${miss.length} 項。第一次幫這位住民填表時請先補上，之後所有表單都會自動帶入，不用再填。</p>
+   <p class="note">不確定的可以先空著，按「先略過」直接填表；之後在上方「補齊基本資料」可以再補。</p>
+   <form id="rsBasicF" novalidate><div class="g">${miss.map(f=>`<label class="f"><span class="lab">${esc(f.l)}${f.h?` <span class="hint">${esc(f.h)}</span>`:""}</span>${f.o?`<select name="${esc(f.k)}"><option value=""></option>${f.o.map(o=>`<option>${esc(o)}</option>`).join("")}</select>`:`<input name="${esc(f.k)}" type="${f.t||"text"}" ${f.t==="number"?'inputmode="decimal"':""} maxlength="200" autocomplete="off">`}</label>`).join("")}</div>
+   <div class="rs-err" id="rsBasicErr"></div>
+   <div class="row"><button class="btn" type="submit">儲存並開始填表</button><button class="btn ghost" type="button" id="rsBasicSkip">先略過</button></div></form></div>`;
+  document.body.appendChild(el);window.scrollTo(0,0);
+  const f=el.querySelector("#rsBasicF"),err=el.querySelector("#rsBasicErr");
+  const close=()=>{store.set("rs_basic_seen_"+r.rid,1);el.remove();bar()};
+  el.querySelector("#rsBasicSkip").onclick=close;
+  f.onsubmit=async ev=>{ev.preventDefault();const o={};miss.forEach(x=>{const v=f.elements[x.k].value.trim();if(v)o[x.k]=v});
+   if(!Object.keys(o).length){close();return}
+   const b=f.querySelector("[type=submit]");b.disabled=true;b.textContent="儲存中…";err.textContent="";
+   try{SITE.resident=await call("saveBasic",token(),o);close()}catch(e){err.textContent="儲存失敗，請稍後再試。";b.disabled=false;b.textContent="儲存並開始填表"}};
  }
  // 瀏覽器／平板返回鍵：選住民畫面開著就先關掉（還沒選住民的填表人除外）
  SITE.onNav=()=>{const el=document.getElementById("rsPick");if(!el)return false;if(!SITE.resident&&!SITE.admin){window.__NAV?.push("pick");return true}el.remove();return false};
  let pickDone=null;
+ // 床號「1F-5番茄-A」→ 房間「番茄」（1F），床位「A」；沒有房間的歸到「其他」
+ function roomOf(bed){const p=String(bed||"").split("-").map(x=>x.trim()).filter(Boolean);
+  if(p.length<2)return{key:"_none",label:"未分房",floor:"",sort:"zzzz",bed:b=>b};
+  const roomRaw=p.length>=3?p[p.length-2]:p[0],floor=p.length>=3?p.slice(0,-2).join("-"):"";
+  const label=roomRaw.replace(/^\d+/,"")||roomRaw;
+  return{key:floor+"|"+roomRaw,label,floor,sort:floor+"|"+roomRaw.padStart(8,"0"),bed:b=>String(b||"").split("-").pop()}}
  function picker(canClose){
   const old=document.getElementById("rsPick");if(old)old.remove();
   const el=document.createElement("div");el.id="rsPick";
   el.innerHTML=`<div class="in"><h2>請選擇住民</h2><p class="note">選好後，這台裝置會記住，下次打開直接進入。</p>
    <input id="rsQ" type="search" placeholder="搜尋姓名或床號" aria-label="搜尋住民">
-   <div id="rsList"></div><div id="rsPinBox"></div>
+   <div id="rsRooms" role="group" aria-label="依房間篩選"></div><div id="rsList"></div><div id="rsErrBox"></div>
    <button class="btn ghost" id="rsAddOpen" type="button">＋ 名冊上沒有？新增住民</button><div id="rsAddBox"></div>${canClose&&(SITE.resident||SITE.admin)?`<p><button class="btn ghost" id="rsClose" type="button">${SITE.resident?"取消，回到 "+esc(SITE.resident.name):"返回"}</button></p>`:""}</div>`;
   document.body.appendChild(el);window.scrollTo(0,0);
   if(canClose)window.__NAV?.push("pick");
   const list=el.querySelector("#rsList"),q=el.querySelector("#rsQ");
-  const draw=()=>{const t=q.value.trim();const rs=SITE.roster.filter(r=>!t||(r.name+r.bedNo).includes(t));
-   list.innerHTML=rs.length?rs.map(r=>`<button type="button" data-rid="${esc(r.rid)}"><span class="bed">${esc(r.bedNo||"—")}</span><span>${esc(r.name)}</span></button>`).join("")
+  const rooms=el.querySelector("#rsRooms");let room=store.get("rs_room")||"";
+  const groups=()=>{const m=new Map();for(const r of SITE.roster){const g=roomOf(r.bedNo);if(!m.has(g.key))m.set(g.key,{...g,list:[]});m.get(g.key).list.push(r)}
+   return[...m.values()].sort((a,b)=>a.sort.localeCompare(b.sort,"zh-Hant",{numeric:true}))};
+  const draw=()=>{const t=q.value.trim(),gs=groups();if(room&&!gs.some(g=>g.key===room))room="";
+   rooms.innerHTML=gs.length>1?[`<button type="button" class="chip" data-room="" aria-pressed="${!room}">全部 ${SITE.roster.length}</button>`,...gs.map(g=>`<button type="button" class="chip" data-room="${esc(g.key)}" aria-pressed="${room===g.key}">${esc(g.label)} ${g.list.length}</button>`)].join(""):"";
+   const show=gs.map(g=>({...g,list:g.list.filter(r=>(!t||(r.name+r.bedNo).includes(t))&&(t||!room||room===g.key))})).filter(g=>g.list.length);
+   list.innerHTML=show.length?show.map(g=>`<section class="rs-room">${gs.length>1?`<h3>${esc(g.label)}${g.floor?`<span class="note">${esc(g.floor)}</span>`:""}<span class="note">${g.list.length} 位</span></h3>`:""}<div class="rs-g">${g.list.map(r=>`<button type="button" data-rid="${esc(r.rid)}"><span class="bed">${esc(gs.length>1&&g.bed(r.bedNo)||r.bedNo||"—")}</span><span>${esc(r.name)}</span></button>`).join("")}</div></section>`).join("")
     :`<div class="empty"><b>${SITE.roster.length?"找不到符合的住民":"名冊上還沒有住民"}</b>可以按下面的「新增住民」先建立，${SITE.admin?"或到「住民名冊」上傳 Excel。":"或請管理員上傳住民名冊。"}</div>`};
   draw();q.oninput=draw;
+  rooms.onclick=e=>{const b=e.target.closest("[data-room]");if(!b)return;room=b.dataset.room;store.set("rs_room",room);draw()};
   if(el.querySelector("#rsClose"))el.querySelector("#rsClose").onclick=()=>{try{history.back()}catch(e){}setTimeout(()=>el.remove(),300)};
-  list.onclick=e=>{const b=e.target.closest("[data-rid]");if(!b)return;const r=SITE.roster.find(x=>x.rid===b.dataset.rid);
-   if(r.needPin&&!SITE.admin){const box=el.querySelector("#rsPinBox");box.innerHTML=`<p style="margin:16px 0 0"><b>${esc(r.bedNo)}　${esc(r.name)}</b>：請輸入密碼</p><form id="rsPin"><input id="rsPinIn" type="password" inputmode="numeric" autocomplete="off" aria-label="密碼"><button class="btn" type="submit">進入</button></form><div class="rs-err" id="rsErr"></div>`;
-    const inp=box.querySelector("#rsPinIn");inp.focus();box.querySelector("#rsPin").onsubmit=ev=>{ev.preventDefault();choose(r.rid,inp.value,box.querySelector("#rsErr"))}}
-   else choose(r.rid,"",el.querySelector("#rsPinBox"))};
+  list.onclick=e=>{const b=e.target.closest("[data-rid]");if(!b)return;const r=SITE.roster.find(x=>x.rid===b.dataset.rid);if(!r)return;
+   choose(r.rid,el.querySelector("#rsErrBox"))};
   el.querySelector("#rsAddOpen").onclick=()=>addForm(el,q.value.trim());
   setTimeout(()=>q.focus(),50);
  }
@@ -91,61 +138,65 @@
    <label class="f"><span class="lab">出生日期</span><input name="birth" type="date"></label>
    <label class="f"><span class="lab">宗教</span><input name="religion" maxlength="20"></label>
    <label class="f"><span class="lab">主要語言</span><input name="language" maxlength="20"></label>
-   <label class="f"><span class="lab">密碼（選填，4–12 位數字或英文）</span><input name="pin" type="password" inputmode="numeric" maxlength="12" autocomplete="new-password"></label></div>
+</div>
    <div class="rs-err" id="rsAddErr"></div>
    <div class="row"><button class="btn" type="submit">建立並開始填表</button><button class="btn ghost" type="button" id="rsAddCancel">取消</button></div></form>`;
   const f=box.querySelector("#rsAdd"),err=box.querySelector("#rsAddErr");
   (f.name.value?f.bedNo:f.name).focus();
   box.querySelector("#rsAddCancel").onclick=()=>{box.innerHTML="";el.querySelector("#rsAddOpen").hidden=false};
-  f.onsubmit=async ev=>{ev.preventDefault();const o={};for(const k of["name","bedNo","residentNo","gender","birth","religion","language","pin"])o[k]=f[k].value.trim();
+  f.onsubmit=async ev=>{ev.preventDefault();const o={};for(const k of["name","bedNo","residentNo","gender","birth","religion","language"])o[k]=f[k].value.trim();
    if(!o.name){err.textContent="請填寫姓名。";f.name.focus();return}
-   if(o.pin&&!/^[0-9A-Za-z]{4,12}$/.test(o.pin)){err.textContent="密碼請用 4–12 位數字或英文，或留空。";return}
    const b=f.querySelector('[type=submit]');b.disabled=true;b.textContent="建立中…";err.textContent="";
-   try{const r=await call("addResident",o);SITE.roster.push(r);await choose(r.rid,o.pin,err)}
+   try{const r=await call("addResident",o);SITE.roster.push(r);await choose(r.rid,err)}
    catch(e){err.textContent=/exists/.test(e.message)?"名冊上已經有這位住民（同姓名＋床號，或同住民編號），請直接從上面的名單選。":/too_many/.test(e.message)?"這一小時新增的住民太多了，請稍後再試或請管理員上傳名冊。":"建立失敗，請重新整理後再試。";b.disabled=false;b.textContent="建立並開始填表"}};
  }
- async function choose(rid,pin,errEl){
-  try{const info=await call("openResident",rid+"~"+pin);cred={rid,pin};SITE.resident=info;store.set("rs_cred",cred);
+ async function choose(rid,errEl){
+  try{const info=await call("openResident",rid);cred={rid};SITE.resident=info;store.set("rs_cred",cred);
    const wasOpen=document.getElementById("rsPick");wasOpen?.remove();bar();if(wasOpen&&!pickDone&&window.__NAV)window.__NAV.replace(window.__NAV.cur||"mine");
    Object.keys(docL).forEach(fireDoc);
    if(pickDone){pickDone();pickDone=null}else document.querySelector('[data-tab="mine"]')?.click();
-  }catch(e){if(errEl)errEl.innerHTML=`<div class="rs-err">${/wrong_pin/.test(e.message)?"密碼不正確，請再試一次。":/locked/.test(e.message)?"密碼錯誤太多次，請 10 分鐘後再試。":"無法開啟這位住民，請重新整理後再試。"}</div>`}
+   if(!store.get("rs_basic_seen_"+rid))basicForm();
+  }catch(e){if(errEl)errEl.innerHTML=`<div class="rs-err">無法開啟這位住民，請重新整理後再試。</div>`}
  }
  // ---------- 管理員：住民名冊 ----------
- const MAP={name:["姓名","住民姓名","名字","個案姓名"],bedNo:["床號","床位"],residentNo:["住民編號","編號","入家編號"],gender:["性別"],birth:["出生日期","生日","出生年月日"],religion:["宗教","宗教信仰"],language:["主要語言","語言"],pin:["密碼","PIN","pin"]};
+ const MAP={name:["姓名","住民姓名","名字","個案姓名"],bedNo:["床號","床位"],residentNo:["住民編號","編號","入家編號"],gender:["性別"],birth:["出生日期","生日","出生年月日"],religion:["宗教","宗教信仰"],language:["主要語言","語言"]};
  const fmtDate=v=>{const p2=n=>String(n).padStart(2,"0");if(v instanceof Date&&!isNaN(v))return`${v.getFullYear()}-${p2(v.getMonth()+1)}-${p2(v.getDate())}`;if(typeof v==="number"&&v>1000&&v<80000&&window.XLSX){const d=XLSX.SSF.parse_date_code(v);if(d)return`${d.y}-${p2(d.m)}-${p2(d.d)}`}const s=String(v??"").trim().split("/").join("-");const m=s.match(/^(\d{2,4})\s*[年.-]\s*(\d{1,2})\s*[月.-]\s*(\d{1,2})/);if(!m)return s;let y=+m[1];if(y<1000)y+=1911;return`${y}-${p2(m[2])}-${p2(m[3])}`};
  const norm=h=>String(h??"").replace(/\s+/g,"");
  // 讀成二維陣列：一般 Excel／CSV 用 SheetJS；凱琳等系統匯出的「.xls」其實是網頁表格，用瀏覽器直接解析（只取最外層表格，內嵌小表格的文字併入同一格）
  async function readAoa(file){const buf=await file.arrayBuffer();const head=new TextDecoder().decode(buf.slice(0,4096)).replace(/^\uFEFF/,"").trim();
   if(head[0]==="<"){const d=new DOMParser().parseFromString(new TextDecoder().decode(buf),"text/html");const t=[...d.querySelectorAll("table")].find(t=>!t.parentElement.closest("table"));if(!t)throw new Error("no table");return[...t.rows].map(r=>[...r.cells].map(c=>c.textContent.replace(/\s+/g," ").trim()))}
   const wb=XLSX.read(buf,{cellDates:true});return XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,defval:"",raw:true})}
+ // 凱琳匯出檔裡、表單用得到的欄位：一起存進「住民基本資料」工作表，填表時預填（身分證、地址、費用等不存）
+ const BASIC_COLS=["個案姓名","入家編號","AREA_NAME","ROOM_NAME","BED_NAME","住民類別","服務類型","性別","出生日期","年齡","教育程度","宗教信仰","語言","婚姻狀況","飲食習慣","特殊習慣","身份別","健保身分","經濟狀況","身障類別","等級","失智程度","失能程度","CMS","家族史","個人疾病史","手術史","身高","體重","家庭狀況","過敏資料","溝通方式","入住方式","服藥方式","目前管路","洗腎","DNR","DNR說明","入住前職業","專長/興趣","主要照顧者姓名","主要照顧者電話","主要照顧服務決定者姓名","主要照顧服務決定者關係","聯絡家屬","聯絡電話","行動電話","簽約人姓名","簽約人關係","主護","負責社工","主責輔導員","備註"];
  function parseRoster(aoa){const hi=aoa.slice(0,20).findIndex(r=>r.some(h=>MAP.name.includes(norm(h))));if(hi<0)return null;
   const H=aoa[hi].map(norm),col=k=>H.findIndex(h=>MAP[k].includes(h)),at=(r,name)=>{const i=H.indexOf(name);return i<0?"":String(r[i]??"").trim()};
   const kaili=H.includes("BED_NAME")&&H.includes("個案姓名");let skipped=0;
   const rows=aoa.slice(hi+1).map(r=>{const o={};for(const k in MAP){const i=col(k);o[k]=i<0?"":(k==="birth"?fmtDate(r[i]):String(r[i]??"").trim())}
-   if(!o.bedNo&&H.includes("BED_NAME"))o.bedNo=[at(r,"ROOM_NAME")||at(r,"AREA_NAME"),at(r,"BED_NAME")].filter(Boolean).join("-");
-   if(o.name&&(at(r,"結案日期")||/結案|退住|死亡|出院/.test(at(r,"目前動態")))){skipped++;o.name=""}return o}).filter(o=>o.name);
-  return{rows,kaili,skipped}}
- let staged=null,full=null,rmsg="",keep=true;
- const added=()=>full.filter(x=>x.source&&!staged.some(o=>(o.residentNo&&o.residentNo===x.residentNo)||(o.name===x.name&&o.bedNo===x.bedNo)));
+   if(!o.bedNo&&H.includes("BED_NAME"))o.bedNo=[at(r,"AREA_NAME"),at(r,"ROOM_NAME"),at(r,"BED_NAME")].filter(Boolean).join("-");
+   if(kaili)o.source="凱琳匯入";if(o.name&&(at(r,"結案日期")||/結案|退住|死亡|出院/.test(at(r,"目前動態")))){skipped++;o.name=""}return o}).filter(o=>o.name);
+  let basic=null;if(kaili){const cols=BASIC_COLS.map(c=>H.indexOf(norm(c))).filter(i=>i>=0),names=new Set(rows.map(o=>o.name)),ni=H.indexOf("個案姓名");
+   basic={head:cols.map(i=>aoa[hi][i]),rows:aoa.slice(hi+1).filter(r=>names.has(String(r[ni]??"").trim())&&!at(r,"結案日期")).map(r=>cols.map(i=>{const h=H[i],v=String(r[i]??"").trim();return/日期/.test(h)?fmtDate(v):v}))}}
+  return{rows,kaili,skipped,basic}}
+ let staged=null,stagedBasic=null,full=null,rmsg="",keep=true;
+ const added=()=>full.filter(x=>/^填表端新增/.test(x.source||"")&&!staged.some(o=>(o.residentNo&&o.residentNo===x.residentNo)||(o.name===x.name&&o.bedNo===x.bedNo)));
  SITE.renderRoster=async app=>{
   if(!full){app.innerHTML='<p class="note">讀取名冊中…</p>';try{full=await call("getRoster")}catch(e){app.innerHTML='<div class="alert">讀取名冊失敗，請用管理網址開啟。</div>';return}}
   const rows=staged||full;
   app.innerHTML=`<div class="bar"><div class="grow"><p style="margin:0">${staged?`<b>預覽：共 ${staged.length} 位住民，尚未儲存。</b>`:`目前名冊共 <b>${full.length}</b> 位住民。填表的人會從這份名單選名字。`}</p>
-   <p class="note" style="margin:4px 0 0">Excel 第一列放欄位名稱：姓名（必填）、床號、住民編號、性別、出生日期、宗教、主要語言、密碼（選填，填了才需要輸入）。也可以直接上傳凱琳系統匯出的住民資料（.xls），會自動對應欄位。上傳會整份取代名冊，已填的表單依住民編號或姓名＋床號接回。</p></div></div>
+   <p class="note" style="margin:4px 0 0">Excel 第一列放欄位名稱：姓名（必填）、床號、住民編號、性別、出生日期、宗教、主要語言。也可以直接上傳凱琳系統匯出的住民資料（.xls），會自動對應欄位。上傳會整份取代名冊，已填的表單依住民編號或姓名＋床號接回。</p></div></div>
    <div class="bar">${staged?'<button class="btn" id="rsSave" type="button">儲存這份名冊</button><button class="btn ghost" id="rsCancel" type="button">取消</button>':'<label class="btn" for="rsFile" style="display:inline-flex;align-items:center">上傳住民 Excel</label><input id="rsFile" type="file" accept=".xlsx,.xls,.csv" hidden><button class="btn ghost" id="rsTpl" type="button">下載空白範本</button>'}</div>
    ${staged&&added().length?`<div class="alert"><label style="display:flex;gap:8px;align-items:center;min-height:44px"><input type="checkbox" id="rsKeep" ${keep?"checked":""} style="width:22px;height:22px;min-height:0">保留填表端新增、但這份 Excel 裡沒有的 ${added().length} 位住民（${added().map(r=>esc(r.name)).join("、")}）</label><span class="note">取消勾選，儲存後他們會從名單移除（已填的表單仍留在試算表）。</span></div>`:""}
    ${rmsg?`<p class="note">${esc(rmsg)}</p>`:""}
-   ${rows.length?`<div class="scroll"><table class="rsTable"><thead><tr><th>床號</th><th>姓名</th><th>住民編號</th><th>性別</th><th>出生日期</th><th>宗教</th><th>主要語言</th><th>密碼</th><th>來源</th></tr></thead><tbody>${rows.map(r=>`<tr style="cursor:default"><td>${esc(r.bedNo)}</td><td><b>${esc(r.name)}</b></td><td>${esc(r.residentNo)}</td><td>${esc(r.gender)}</td><td>${esc(r.birth)}</td><td>${esc(r.religion)}</td><td>${esc(r.language)}</td><td>${r.pin?esc(r.pin):'<span class="note">不需要</span>'}</td><td>${r.source?`<span class="rs-tag" style="margin:0">${esc(r.source)}</span>`:'<span class="note">Excel</span>'}</td></tr>`).join("")}</tbody></table></div>`:'<div class="empty"><b>還沒有住民名冊</b>按「上傳住民 Excel」開始。可先下載空白範本照格式填寫。</div>'}`;
+   ${rows.length?`<div class="scroll"><table class="rsTable"><thead><tr><th>床號</th><th>姓名</th><th>住民編號</th><th>性別</th><th>出生日期</th><th>宗教</th><th>主要語言</th><th>來源</th></tr></thead><tbody>${[...rows].sort((a,b)=>roomOf(a.bedNo).sort.localeCompare(roomOf(b.bedNo).sort,"zh-Hant",{numeric:true})||String(a.bedNo).localeCompare(String(b.bedNo))).map((r,i,arr)=>(i===0||roomOf(arr[i-1].bedNo).key!==roomOf(r.bedNo).key?`<tr style="cursor:default"><th colspan="8" style="text-align:left;color:var(--accent);font-size:17px;padding-top:16px">${esc(roomOf(r.bedNo).label)} <span class="note">${esc(roomOf(r.bedNo).floor)}</span></th></tr>`:"")+`<tr style="cursor:default"><td>${esc(r.bedNo)}</td><td><b>${esc(r.name)}</b></td><td>${esc(r.residentNo)}</td><td>${esc(r.gender)}</td><td>${esc(r.birth)}</td><td>${esc(r.religion)}</td><td>${esc(r.language)}</td><td>${r.source?`<span class="rs-tag" style="margin:0">${esc(r.source)}</span>`:'<span class="note">Excel</span>'}</td></tr>`).join("")}</tbody></table></div>`:'<div class="empty"><b>還沒有住民名冊</b>按「上傳住民 Excel」開始。可先下載空白範本照格式填寫。</div>'}`;
   const f=app.querySelector("#rsFile");
-  if(f)f.onchange=async()=>{const file=f.files[0];if(!file)return;try{const p=parseRoster(await readAoa(file));staged=p&&p.rows.length?p.rows:null;
-   rmsg=!p?"檔案裡找不到「姓名」欄，請確認有一列是欄位名稱。":!p.rows.length?"檔案裡沒有可匯入的住民。":(p.kaili?"已辨識為凱琳系統匯出的住民資料，":"")+`讀到 ${p.rows.length} 位住民`+(p.skipped?`，略過 ${p.skipped} 位已結案`:"")+"。只會存姓名、床號、住民編號、性別、出生日期、宗教、語言，其他欄位（例如身分證字號）不會存進系統。"}catch(e){staged=null;rmsg="無法讀取這個檔案，請存成 .xlsx 後再試。"}SITE.renderRoster(app)};
+  if(f)f.onchange=async()=>{const file=f.files[0];if(!file)return;try{const p=parseRoster(await readAoa(file));staged=p&&p.rows.length?p.rows:null;stagedBasic=staged&&p.basic||null;
+   rmsg=!p?"檔案裡找不到「姓名」欄，請確認有一列是欄位名稱。":!p.rows.length?"檔案裡沒有可匯入的住民。":(p.kaili?"已辨識為凱琳系統匯出的住民資料，":"")+`讀到 ${p.rows.length} 位住民`+(p.skipped?`，略過 ${p.skipped} 位已結案`:"")+"。"+(p.basic?`另外 ${p.basic.head.length} 個表單用得到的欄位（身高、疾病史、過敏、聯絡人等）會存到試算表「住民基本資料」，填表時自動預填。身分證字號、地址、費用等不會存。`:"")}catch(e){staged=null;rmsg="無法讀取這個檔案，請存成 .xlsx 後再試。"}SITE.renderRoster(app)};
   const t=app.querySelector("#rsTpl");
-  if(t)t.onclick=()=>{const ws=XLSX.utils.aoa_to_sheet([["姓名","床號","住民編號","性別","出生日期","宗教","主要語言","密碼"],["範例住民甲","A-101","R-0001","女","1938-03-15","佛教","台語",""],["範例住民乙","B-205","R-0002","男","1942-11-02","","國語","1234"]]);const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,"住民名冊");downloads.save({filename:"住民名冊範本.xlsx",data:XLSX.write(wb,{bookType:"xlsx",type:"array"})})};
+  if(t)t.onclick=()=>{const ws=XLSX.utils.aoa_to_sheet([["姓名","床號","住民編號","性別","出生日期","宗教","主要語言"],["範例住民甲","A-101","R-0001","女","1938-03-15","佛教","台語"],["範例住民乙","B-205","R-0002","男","1942-11-02","","國語"]]);const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,"住民名冊");downloads.save({filename:"住民名冊範本.xlsx",data:XLSX.write(wb,{bookType:"xlsx",type:"array"})})};
   const s=app.querySelector("#rsSave");
-  if(s)s.onclick=async()=>{s.disabled=true;s.textContent="儲存中…";try{full=await call("setRoster",staged,keep);keep=true;staged=null;rmsg=`已儲存，共 ${full.length} 位住民。`;SITE.roster=full.map(r=>({rid:r.rid,name:r.name,bedNo:r.bedNo,needPin:!!r.pin}))}catch(e){rmsg="儲存失敗："+e.message}SITE.renderRoster(app)};
+  if(s)s.onclick=async()=>{s.disabled=true;s.textContent="儲存中…";try{full=await call("setRoster",staged,keep,stagedBasic);keep=true;staged=null;stagedBasic=null;rmsg=`已儲存，共 ${full.length} 位住民。`;SITE.roster=full.map(r=>({rid:r.rid,name:r.name,bedNo:r.bedNo,}))}catch(e){rmsg="儲存失敗："+e.message}SITE.renderRoster(app)};
   const k=app.querySelector("#rsKeep");if(k)k.onchange=()=>{keep=k.checked};
-  const c=app.querySelector("#rsCancel");if(c)c.onclick=()=>{staged=null;rmsg="";SITE.renderRoster(app)};
+  const c=app.querySelector("#rsCancel");if(c)c.onclick=()=>{staged=null;stagedBasic=null;rmsg="";SITE.renderRoster(app)};
  };
 
  // ---------- 啟動 ----------
@@ -153,7 +204,7 @@
   const [who,roster]=await Promise.all([call("whoami").catch(()=>({admin:false})),call("getRosterPublic").catch(()=>[])]);
   SITE.admin=!!who.admin;SITE.noAccess=!!who.noAccess;SITE.email=who.email||"";SITE.roster=roster;
   const saved=store.get("rs_cred");
-  if(saved&&roster.some(r=>r.rid===saved.rid)){try{SITE.resident=await call("openResident",saved.rid+"~"+(saved.pin||""));cred=saved}catch(e){store.set("rs_cred",null)}}
+  if(saved&&roster.some(r=>r.rid===saved.rid)){try{SITE.resident=await call("openResident",saved.rid);cred={rid:saved.rid}}catch(e){store.set("rs_cred",null)}}
   const whenDom=()=>new Promise(r=>document.getElementById("app")?r():document.addEventListener("DOMContentLoaded",r,{once:true}));
   await whenDom();bar();
   if(!cred&&!SITE.admin&&!SITE.noAccess)await new Promise(r=>{pickDone=r;picker(false)});

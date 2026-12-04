@@ -3,9 +3,11 @@
  * 資料存在這個專案綁定的 Google 試算表：
  *   「roster」工作表：住民名冊（管理員上傳 Excel 後寫入）
  *   「docs」工作表：表單資料，一列一份（<類別>/<住民代碼>）
+ *   「住民基本資料」工作表：第一列是欄位名稱（沿用凱琳系統的欄位名，例如 個案姓名、入家編號、身高、過敏資料），
+ *     一列一位住民。上傳凱琳匯出檔或其他程式寫入都可以；填表時依住民編號（或姓名）找到那一列，預填表單。
  *
  * 權限設計：
- *  - 填表的人不用登入，先在名冊中選住民；若該住民有設定密碼，要輸入正確密碼。
+ *  - 填表的人不用登入，先在名冊中選住民，不需要密碼。
  *    只能讀寫該住民的資料。名冊上沒有的新住民，填表端也可以自行新增（名冊標示「填表端新增」）。
  *  - 管理員 = 試算表的擁有者，以及你把試算表「共用」為編輯者的 Google 帳號。
  *    管理網址的部署設定為「以存取網頁應用程式的使用者身分執行」，
@@ -15,8 +17,11 @@ var KINDS = ['plans', 'weekly', 'behavior'];   // 允許的資料類別
 var CHUNK = 45000;                             // 儲存格上限 50,000 字，JSON 分段存
 var DOCS = 'docs';
 var ROSTER = 'roster';
-var RCOLS = ['rid', 'name', 'bedNo', 'residentNo', 'gender', 'birth', 'religion', 'language', 'pin', 'source'];
-var RHEAD = ['住民代碼', '姓名', '床號', '住民編號', '性別', '出生日期', '宗教', '主要語言', '密碼', '來源'];
+var BASIC = '住民基本資料';
+// 不需要、也不該出現在表單的欄位：就算試算表裡有，也不會傳到填表頁
+var BASIC_DENY = /身分證|地址|月費|保證金|補助金額|補助公文|照片|家系圖|生態圖|貴重物品|簽約人生日/;
+var RCOLS = ['rid', 'name', 'bedNo', 'residentNo', 'gender', 'birth', 'religion', 'language', 'source'];
+var RHEAD = ['住民代碼', '姓名', '床號', '住民編號', '性別', '出生日期', '宗教', '主要語言', '來源'];
 
 function doGet() {
   return HtmlService.createTemplateFromFile('Index').evaluate()
@@ -44,7 +49,17 @@ function sheet_(name, head) {
   return sh;
 }
 function docs_() { return sheet_(DOCS, ['path', 'kind', 'id', 'updatedAt', 'json']); }
-function rosterSheet_() { return sheet_(ROSTER, RHEAD); }
+function rosterSheet_() {
+  var sh = sheet_(ROSTER, RHEAD);
+  // 舊版名冊有「密碼」欄，已不使用：整欄刪掉，其他欄位才對得上
+  var w = sh.getLastColumn();
+  if (w > 0) {
+    var head = sh.getRange(1, 1, 1, w).getValues()[0].map(String);
+    var i = head.indexOf('密碼');
+    if (i >= 0) sh.deleteColumn(i + 1);
+  }
+  return sh;
+}
 
 // ---------- 名冊 ----------
 function readRoster_() {
@@ -64,21 +79,21 @@ function findResident_(rid) {
   return null;
 }
 
-/** 公開：給填表頁選名字用，只回傳代碼、姓名、床號、是否需要密碼。 */
+/** 公開：給填表頁選名字用，只回傳代碼、姓名、床號。 */
 function getRosterPublic() {
   return readRoster_().map(function (r) {
-    return { rid: r.rid, name: r.name, bedNo: r.bedNo, needPin: !!r.pin };
+    return { rid: r.rid, name: r.name, bedNo: r.bedNo };
   });
 }
 
-/** 管理員：完整名冊（含密碼）。 */
+/** 管理員：完整名冊。 */
 function getRoster() {
   if (!isAdmin_()) throw new Error('forbidden');
   return readRoster_();
 }
 
 /** 管理員：整份取代名冊。沿用既有住民的代碼（以住民編號，或姓名＋床號比對），資料才接得上。 */
-function setRoster(rows, keepAdded) {
+function setRoster(rows, keepAdded, basic) {
   if (!isAdmin_()) throw new Error('forbidden');
   if (!Array.isArray(rows) || rows.length > 2000) throw new Error('bad_body');
   var old = readRoster_();
@@ -86,7 +101,7 @@ function setRoster(rows, keepAdded) {
   var out = rows.map(function (r) {
     var o = {};
     RCOLS.forEach(function (k) { o[k] = String(r[k] == null ? '' : r[k]).trim().slice(0, 100); });
-    o.source = '';
+    o.source = o.source === '凱琳匯入' ? o.source : '';
     if (!o.name) return null;
     var match = old.filter(function (x) {
       return !used[x.rid] && ((o.residentNo && x.residentNo === o.residentNo) || (x.name === o.name && x.bedNo === o.bedNo));
@@ -96,7 +111,7 @@ function setRoster(rows, keepAdded) {
     return o;
   }).filter(function (o) { return o; });
   // 填表端新增、但這份 Excel 裡沒有的住民：預設保留，資料才不會斷掉
-  if (keepAdded !== false) old.forEach(function (x) { if (x.source && !used[x.rid]) out.push(x); });
+  if (keepAdded !== false) old.forEach(function (x) { if (isAdded_(x) && !used[x.rid]) out.push(x); });
   var lock = LockService.getScriptLock();
   lock.waitLock(20000);
   try {
@@ -107,10 +122,156 @@ function setRoster(rows, keepAdded) {
       sh.getRange(2, 1, out.length, RCOLS.length).setNumberFormat('@')
         .setValues(out.map(function (o) { return RCOLS.map(function (k) { return o[k]; }); }));
     }
+    if (basic) writeBasic_(basic, out);
   } finally {
     lock.releaseLock();
   }
   return out;
+}
+
+function isAdded_(x) { return /^填表端新增/.test(x.source || ''); }
+
+// ---------- 住民基本資料（預填表單用） ----------
+function readBasic_() {
+  var sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(BASIC);
+  if (!sh || sh.getLastRow() < 2) return null;
+  var w = sh.getLastColumn();
+  var all = sh.getRange(1, 1, sh.getLastRow(), w).getValues();
+  return { head: all[0].map(function (h) { return String(h).trim(); }), rows: all.slice(1) };
+}
+
+/** 找某位住民在「住民基本資料」的那一列：先比住民編號，再比姓名（同名時再比床號）。 */
+function basicFor_(r) {
+  var b = readBasic_();
+  if (!b) return null;
+  var H = b.head;
+  var col = function (names) { for (var i = 0; i < names.length; i++) { var j = H.indexOf(names[i]); if (j >= 0) return j; } return -1; };
+  var cRid = col(['住民代碼']), cNo = col(['入家編號', '住民編號']), cName = col(['個案姓名', '姓名', '住民姓名']), cBed = col(['床號']);
+  var val = function (row, c) { return c < 0 ? '' : String(row[c] == null ? '' : row[c]).trim(); };
+  var hit = null;
+  if (cRid >= 0) hit = b.rows.filter(function (x) { return val(x, cRid) === r.rid; })[0];
+  if (!hit && r.residentNo && cNo >= 0) hit = b.rows.filter(function (x) { return val(x, cNo) === r.residentNo; })[0];
+  if (!hit && cName >= 0) {
+    var same = b.rows.filter(function (x) { return val(x, cName) === r.name; });
+    hit = same.length > 1 && cBed >= 0 ? (same.filter(function (x) { return val(x, cBed) === r.bedNo; })[0] || null) : same[0];
+  }
+  if (!hit) return null;
+  var o = {};
+  H.forEach(function (h, i) {
+    if (!h || BASIC_DENY.test(h)) return;
+    var v = hit[i];
+    if (v instanceof Date) v = Utilities.formatDate(v, Session.getScriptTimeZone(), 'yyyy-MM-dd');
+    v = String(v == null ? '' : v).trim();
+    if (v) o[h] = v.slice(0, 2000);
+  });
+  return o;
+}
+
+/** 管理員：整份取代「住民基本資料」。basic = { head: [...], rows: [[...], ...] } */
+function writeBasic_(basic, roster) {
+  if (!basic || !Array.isArray(basic.head) || !Array.isArray(basic.rows)) return;
+  var head = basic.head.map(function (h) { return String(h).trim().slice(0, 60); }).slice(0, 150);
+  var keep = [];
+  head.forEach(function (h, i) { if (h && !BASIC_DENY.test(h)) keep.push(i); });
+  // 第一欄補上「住民代碼」，對應 roster 工作表
+  var cNo = head.indexOf('入家編號') >= 0 ? head.indexOf('入家編號') : head.indexOf('住民編號');
+  var cName = head.indexOf('個案姓名') >= 0 ? head.indexOf('個案姓名') : head.indexOf('姓名');
+  var ridOf = function (r) {
+    var no = cNo >= 0 ? String(r[cNo] || '').trim() : '', nm = cName >= 0 ? String(r[cName] || '').trim() : '';
+    var m = (roster || []).filter(function (x) { return (no && x.residentNo === no) || (!no && x.name === nm); })[0];
+    return m ? m.rid : '';
+  };
+  var hasRid = head.indexOf('住民代碼') >= 0;
+  var rows = basic.rows.slice(0, 2000).map(function (r) {
+    var v = keep.map(function (i) { return String(r[i] == null ? '' : r[i]).slice(0, 2000); });
+    return hasRid ? v : [ridOf(r)].concat(v);
+  });
+  var outHead = keep.map(function (i) { return head[i]; });
+  if (!hasRid) outHead = ['住民代碼'].concat(outHead);
+  // 填表端補上的資料不能因為重新上傳就不見：新檔案空白的欄位，沿用舊的值（舊表才有的欄位也保留）
+  var old = readBasic_();
+  if (old) {
+    var oRid = old.head.indexOf('住民代碼'), byRid = {};
+    if (oRid >= 0) old.rows.forEach(function (r) { var id = String(r[oRid] || '').trim(); if (id) byRid[id] = r; });
+    var nRid = outHead.indexOf('住民代碼');
+    rows.forEach(function (row) {
+      var o = byRid[row[nRid]];
+      if (!o) return;
+      old.head.forEach(function (h, i) {
+        var v = String(o[i] == null ? '' : o[i]).trim();
+        if (!h || !v || BASIC_DENY.test(h)) return;
+        var j = outHead.indexOf(h);
+        if (j < 0) { outHead.push(h); j = outHead.length - 1; }
+        if (!String(row[j] == null ? '' : row[j]).trim()) row[j] = v;
+      });
+    });
+    rows.forEach(function (row) { while (row.length < outHead.length) row.push(''); });
+  }
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var sh = ss.getSheetByName(BASIC) || ss.insertSheet(BASIC);
+  sh.clear();
+  sh.getRange(1, 1, 1, outHead.length).setValues([outHead]);
+  if (rows.length) sh.getRange(2, 1, rows.length, outHead.length).setNumberFormat('@').setValues(rows);
+  sh.setFrozenRows(1);
+}
+
+/**
+ * 填表端補齊住民基本資料：寫回「住民基本資料」那一列（沒有就新增一列、沒有的欄位就新增一欄），
+ * 性別、出生日期、宗教、主要語言另外寫回名冊。只接受表單用得到的欄位。
+ */
+var BASIC_EDIT = /^(身高|體重|失智程度|CMS|個人疾病史|過敏資料|飲食習慣|溝通方式|家庭狀況|主要照顧服務決定者(姓名)?|決定者關係|主要照顧服務決定者關係|主要照顧者(姓名)?|主要照顧者電話|聯絡電話|行動電話|簽約人(姓名)?|簽約人關係|簽約人電話)$/;
+function saveBasic(token, obj) {
+  var r = residentOf_(token);
+  obj = obj || {};
+  var lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    // 名冊欄位
+    var ros = rosterSheet_(), list = readRoster_(), idx = -1;
+    for (var i = 0; i < list.length; i++) if (list[i].rid === r.rid) idx = i;
+    ['gender', 'birth', 'religion', 'language'].forEach(function (k) {
+      if (obj[k] == null || idx < 0) return;
+      var v = String(obj[k]).trim().slice(0, 100);
+      if (v) ros.getRange(idx + 2, RCOLS.indexOf(k) + 1, 1, 1).setNumberFormat('@').setValues([[v]]);
+    });
+    // 住民基本資料
+    var ss = SpreadsheetApp.getActiveSpreadsheet();
+    var sh = ss.getSheetByName(BASIC);
+    if (!sh) { sh = ss.insertSheet(BASIC); sh.getRange(1, 1, 1, 4).setValues([['住民代碼', '姓名', '床號', '住民編號']]); sh.setFrozenRows(1); }
+    var w = Math.max(sh.getLastColumn(), 1);
+    var head = sh.getRange(1, 1, 1, w).getValues()[0].map(function (h) { return String(h).trim(); });
+    var col = function (name) {
+      var j = head.indexOf(name);
+      if (j < 0) { head.push(name); j = head.length - 1; sh.getRange(1, j + 1, 1, 1).setValues([[name]]); }
+      return j;
+    };
+    var cRid = col('住民代碼');
+    var n = sh.getLastRow(), rows = n > 1 ? sh.getRange(2, 1, n - 1, head.length).getValues() : [];
+    var cNo = head.indexOf('入家編號') >= 0 ? head.indexOf('入家編號') : head.indexOf('住民編號');
+    var cName = head.indexOf('個案姓名') >= 0 ? head.indexOf('個案姓名') : head.indexOf('姓名');
+    var at = -1;
+    rows.forEach(function (x, i) {
+      if (at >= 0) return;
+      if (String(x[cRid]).trim() === r.rid || (r.residentNo && cNo >= 0 && String(x[cNo]).trim() === r.residentNo) ||
+          (!r.residentNo && cName >= 0 && String(x[cName]).trim() === r.name)) at = i;
+    });
+    var row = at >= 0 ? at + 2 : Math.max(n, 1) + 1;
+    var put = function (j, v) { sh.getRange(row, j + 1, 1, 1).setNumberFormat('@').setValues([[v]]); };
+    put(cRid, r.rid);
+    if (at < 0) {
+      if (cName >= 0) put(cName, r.name); else put(col('姓名'), r.name);
+      if (r.bedNo) put(col('床號'), r.bedNo);
+      if (r.residentNo) put(cNo >= 0 ? cNo : col('住民編號'), r.residentNo);
+    }
+    Object.keys(obj).forEach(function (k) {
+      if (!BASIC_EDIT.test(k)) return;
+      var v = String(obj[k] == null ? '' : obj[k]).trim().slice(0, 500);
+      if (v) put(col(k), v);
+    });
+  } finally {
+    lock.releaseLock();
+  }
+  return openResident(r.rid);
 }
 
 /** 公開：填表端新增一位名冊上沒有的住民。重複（同住民編號，或同姓名＋床號）會被擋下。 */
@@ -119,7 +280,6 @@ function addResident(r) {
   var o = {};
   RCOLS.forEach(function (k) { o[k] = String(r[k] == null ? '' : r[k]).trim().slice(0, 100); });
   if (!o.name) throw new Error('bad_body');
-  if (o.pin && !/^[0-9A-Za-z]{4,12}$/.test(o.pin)) throw new Error('bad_pin');
   var cache = CacheService.getScriptCache();
   var n = Number(cache.get('add_count') || 0);
   if (!isAdmin_() && n >= 30) throw new Error('too_many');   // 一小時最多新增 30 位，防止亂填
@@ -141,22 +301,14 @@ function addResident(r) {
     lock.releaseLock();
   }
   cache.put('add_count', String(n + 1), 3600);
-  return { rid: o.rid, name: o.name, bedNo: o.bedNo, needPin: !!o.pin };
+  return { rid: o.rid, name: o.name, bedNo: o.bedNo };
 }
 
 // ---------- 身分檢查 ----------
-// token 格式：「住民代碼~密碼」（沒設密碼的住民，密碼留空）
-function checkPin_(rid, pin) {
-  var cache = CacheService.getScriptCache();
-  var key = 'fail_' + rid;
-  var fails = Number(cache.get(key) || 0);
-  if (fails >= 10) throw new Error('locked');      // 10 分鐘內錯 10 次就暫停
-  var r = findResident_(rid);
+// 填表的人不用密碼：token 就是住民代碼（舊版「代碼~密碼」格式也接受）
+function residentOf_(token) {
+  var r = findResident_(String(token || '').split('~')[0]);
   if (!r) throw new Error('forbidden');
-  if (r.pin && String(pin) !== r.pin) {
-    cache.put(key, String(fails + 1), 600);
-    throw new Error('wrong_pin');
-  }
   return r;
 }
 
@@ -164,16 +316,14 @@ function checkOwn_(parts, token) {
   if (isAdmin_()) return;
   var t = String(token || '').split('~');
   if (t[0] !== parts[1]) throw new Error('forbidden');
-  checkPin_(t[0], t[1] || '');
+  residentOf_(t[0]);
 }
 
-/** 填表頁選好住民後呼叫：確認密碼並回傳該住民基本資料（帶入表單）。 */
+/** 填表頁選好住民後呼叫：回傳該住民基本資料，以及「住民基本資料」工作表裡的那一列（預填表單）。 */
 function openResident(token) {
-  var t = String(token || '').split('~');
-  var r = isAdmin_() ? findResident_(t[0]) : checkPin_(t[0], t[1] || '');
-  if (!r) throw new Error('forbidden');
+  var r = residentOf_(token);
   return { rid: r.rid, name: r.name, bedNo: r.bedNo, residentNo: r.residentNo, gender: r.gender,
-           birth: r.birth, religion: r.religion, language: r.language };
+           birth: r.birth, religion: r.religion, language: r.language, basic: basicFor_(r) };
 }
 
 // ---------- 表單資料 ----------

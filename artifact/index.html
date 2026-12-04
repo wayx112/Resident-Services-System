@@ -516,7 +516,7 @@ function viewEdit(){
  const x=S.edit,app=$("#app");probN=0;
  app.innerHTML=`<form id="planForm" novalidate><div class="formgrid"><nav class="toc" id="toc">
   <button type="button" data-go="sec-res">住民與計畫資料</button>${SECTIONS.map(s=>`<button type="button" data-go="sec-${s.id}" data-toc="${s.id}">${esc(s.title)}</button>`).join("")}</nav><div>
-  <section class="sheet" id="sec-res"><h2>住民與計畫資料</h2><div class="fields">${RES.map(f=>input(f,"r."+f.k,x.resident?.[f.k])).join("")}${HEAD.map(f=>input(f,"h."+f.k,x.header?.[f.k])).join("")}</div></section>
+  ${S.prefilled?`<div class="alert" style="margin:0 0 16px">已從住民基本資料預填 ${S.prefilled} 個欄位，請逐項確認，有變動直接修改。</div>`:""}<section class="sheet" id="sec-res"><h2>住民與計畫資料</h2><div class="fields">${RES.map(f=>input(f,"r."+f.k,x.resident?.[f.k])).join("")}${HEAD.map(f=>input(f,"h."+f.k,x.header?.[f.k])).join("")}</div></section>
   ${SECTIONS.map(s=>`<section class="sheet" id="sec-${s.id}"><h2>${esc(s.title)}${s.sub?`<small>${esc(s.sub)}</small>`:""}</h2><div class="fields">${s.fields.map(f=>input(f,s.id+"."+f.k,x.data?.[s.id+"."+f.k])).join("")}</div></section>`).join("")}
   <p class="note">標示「推測」的選項：原始紙本只印出已勾選項目，其餘選項為常見長照評估選項，機構可再調整。</p>
   <div class="actions"><span class="msg" id="saveMsg">${x.status==="submitted"?"這份已送出。修改會自動儲存，按「送出」確認更新。":"填寫內容會自動儲存成草稿，填完按「送出」。"}</span>
@@ -605,7 +605,46 @@ function exportXlsx(){
  if(!S.dl){S.msg="這個檢視無法下載檔案，請在瀏覽器或 Claude App 中開啟。";render();return}
  S.dl.save({filename:name,data:buf}).then(()=>{S.msg=`已匯出 ${name}`;viewAdmin()},e=>{S.msg=e?.code==="cancelled"||e?.code==="declined"?"已取消下載。":"下載失敗（"+(e?.code||"error")+"）";viewAdmin()});
 }
-function openForm(id){const f=S.mine[id];S.edit=f?JSON.parse(JSON.stringify(f)):{id:newId(),_new:1,status:"draft",resident:(r=>r?{name:r.name||"",gender:r.gender||"",birth:r.birth||"",bedNo:r.bedNo||"",residentNo:r.residentNo||"",religion:r.religion||"",language:r.language||""}:{})(window.SITE?.resident),header:{planType:"定期修訂",period:"3 個月",planDate:today(),nextReview:addMonths(today(),3)},data:{}};S.view="edit";render()}
+function openForm(id){const f=S.mine[id];S.edit=f?JSON.parse(JSON.stringify(f)):{id:newId(),_new:1,status:"draft",resident:(r=>r?{name:r.name||"",gender:r.gender||"",birth:r.birth||"",bedNo:r.bedNo||"",residentNo:r.residentNo||"",religion:r.religion||"",language:r.language||""}:{})(window.SITE?.resident),header:{planType:"定期修訂",period:"3 個月",planDate:today(),nextReview:addMonths(today(),3)},data:{}};S.prefilled=f?0:prefill(S.edit.data,window.SITE?.resident?.basic);S.view="edit";render()}
+// 預填：網站版選住民時，後端會帶回「住民基本資料」工作表的那一列（欄位名沿用凱琳系統）。新表單只填空白欄位，填表人都可以改。
+const PRE_NONE=/^(無|NIL|未知|不詳|否|未鑑定)$/i;
+const preNum=v=>{const m=String(v||"").match(/\d+(\.\d+)?/);return m?m[0]:""};
+const preSplit=v=>String(v||"").split(/[,，、;；\s]+/).map(x=>x.trim()).filter(Boolean);
+function prefill(data,b){
+ if(!b)return 0;const g=(...ks)=>{for(const k of ks)if(b[k]&&!PRE_NONE.test(b[k]))return b[k];return""};let n=0;
+ const set=(key,v)=>{const cur=data[key];if(v==null||v===""||(Array.isArray(v)&&!v.length))return;if(cur!=null&&cur!==""&&!(Array.isArray(cur)&&!cur.length))return;data[key]=v;n++};
+ const opt=(sec,k)=>SECTIONS.find(x=>x.id===sec)?.fields.find(f=>f.k===k)?.o||[];
+ const pick=(sec,k,v)=>opt(sec,k).includes(v)?v:"";
+ // 一、基本資訊
+ set("s1.height",preNum(g("身高")));set("s1.weight",preNum(g("體重")));set("s1.cms",preNum(g("CMS")));
+ set("s1.welfare",[...new Set([g("經濟狀況").includes("低收")?g("經濟狀況"):"",...preSplit(g("身份別","健保身分"))])].filter(Boolean).join("、"));
+ set("s1.diseases",[g("個人疾病史"),g("ICD10")?"ICD10："+g("ICD10"):""].filter(Boolean).join("；"));
+ const who=g("主要照顧服務決定者姓名","主要照顧服務決定者","主要照顧者姓名","主要照顧者","簽約人姓名","簽約人"),rel=who===g("簽約人姓名","簽約人")?g("簽約人關係"):g("主要照顧服務決定者關係","決定者關係");
+ set("s1.contact",who?who+(rel?`（${rel}）`:""):g("聯絡家屬"));
+ set("s1.phone",g("主要照顧者電話","聯絡電話","行動電話","簽約人電話"));
+ set("s1.family",g("家庭狀況"));
+ // 三、照護風險警示
+ const al=String(b["過敏資料"]||"");const alItems=al.split(/[;；]/).map(x=>x.trim()).filter(x=>x&&!PRE_NONE.test(x.split(/[:：]/).pop().trim()));
+ if(al){set("s3.allergy",alItems.length?"有":"無");if(alItems.length)set("s3.allergyNote",alItems.join("；"))}
+ const tube=g("目前管路"),dial=/^是/.test(b["洗腎"]||"");
+ set("s3.risks",[alItems.length?"過敏："+alItems.join("；"):"",tube?"管路："+tube:"",dial?"洗腎":"",g("DNR")?"DNR："+g("DNR")+(g("DNR說明")?"（"+g("DNR說明")+"）":""):""].filter(Boolean).join("\n"));
+ // 四、意識及溝通
+ set("s4.dementia",pick("s4","dementia",String(b["失智程度"]||"").replace(/失智/,"")));
+ const com=b["溝通方式"]||"";set("s4.hearing",/重聽/.test(com)?"重聽":/失聰/.test(com)?"失聰":/正常/.test(com)?"良好":"");
+ const langs=preSplit(b["語言"]);if(langs.length)set("s4.lang",[...new Set(langs.map(x=>opt("s4","lang").includes(x)?x:"其他"))]);
+ // 五、移動
+ const way=b["入住方式"]||"";set("s5.mobAid",/輪椅/.test(way)?["輪椅"]:/助行器/.test(way)?["助行器"]:[]);if(/推床/.test(way))set("s5.activity",["臥床"]);
+ // 六、營養
+ if(/管灌/.test(b["服藥方式"]||"")||/NG|鼻胃管|胃造/i.test(tube))set("s6.form","管灌");
+ if(g("飲食習慣"))set("s6.note","飲食習慣："+g("飲食習慣"));
+ // 十一、心靈及活動
+ set("s11.faith",g("宗教信仰"));set("s11.hobby",g("專長/興趣"));set("s11.work",g("入住前職業"));
+ // 十四、特殊護理計畫
+ set("s14.cats",[tube?"管路護理":"",dial?"洗腎治療":""].filter(Boolean));
+ // 十五、團隊
+ set("s15.nurse",g("主護"));set("s15.social",g("負責社工"));set("s15.family",who);set("s15.relation",rel);
+ return n}
+
 
 document.addEventListener("click",e=>{
  const t=e.target.closest("button,tr[data-open]");if(!t)return;
