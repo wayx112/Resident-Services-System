@@ -8,10 +8,10 @@
 /* VOICE work: a care home's quarterly care-plan binder, used by staff and the director
    IDEA the paper 服務計畫 binder: numbered sections 一 to 十五, each a ruled sheet with a goal, checkboxes and a 異動備註 margin
    PICTURE admin: the roster table of every resident's plan with review-due status; fill: the form itself
-   COLOUR white ground, deep green #00463c band, lime-white #e6f5c8 highlight, coral #e2553f for overdue
+   COLOUR white ground, navy #1b3461 band, pale blue #e1eafb highlight, coral #e2553f for overdue
    TYPE Inter Tight 800 for figures + Noto Sans TC
    LAYOUT green header band with title and figures; content below in one 1100px column; phone stacks */
-:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0e1513);--ink:light-dark(#15201d,#e7eeeb);--mute:light-dark(#5b6b66,#9aaba5);--line:light-dark(#d9e2df,#2a3834);--soft:light-dark(#f3f7f5,#15201d);--band:#00463c;--bandink:#f2fbe9;--lime:light-dark(#e6f5c8,#27412a);--accent:light-dark(#00634f,#7fd6b4);--coral:light-dark(#c8432e,#ff8a73);--coralbg:light-dark(#fde9e5,#3a1f1a)}
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0d1320);--ink:light-dark(#141c2b,#e6ebf3);--mute:light-dark(#5a6678,#9ba7ba);--line:light-dark(#d8dfe9,#28324a);--soft:light-dark(#f2f5fa,#151d2e);--band:#1b3461;--bandink:#eef3fc;--lime:light-dark(#e1eafb,#1f2d4a);--accent:light-dark(#22509b,#93b6f5);--coral:light-dark(#c8432e,#ff8a73);--coralbg:light-dark(#fde9e5,#3a1f1a)}
 :root[data-theme=light]{color-scheme:light}
 :root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
@@ -847,11 +847,11 @@ function startDaily(db,user){
 const ORG="嘉義縣私立雙福佛寶門老人長期照顧中心";
 function docxFor(x,filler){
  const D=window.docx,{Document,Paragraph,TextRun,Table,TableRow,TableCell,WidthType,AlignmentType,ShadingType,BorderStyle}=D;
- const FONT="Microsoft JhengHei",SZ=20,GREEN="00463C",SOFT="E8F0EC";
+ const FONT="Microsoft JhengHei",SZ=20,GREEN="1B3461",SOFT="E8EEF8";
  const run=(t,o={})=>new TextRun({text:String(t??""),font:FONT,size:o.size||SZ,bold:o.bold,color:o.color});
  const para=(parts,o={})=>new Paragraph({children:(Array.isArray(parts)?parts:[parts]).map(p=>typeof p==="string"?run(p):p),alignment:o.align,spacing:{after:o.after??40}});
  const lines=(t,o)=>String(t||"").split("\n").map(l=>para(l,o));
- const B={style:BorderStyle.SINGLE,size:4,color:"8AA39B"};
+ const B={style:BorderStyle.SINGLE,size:4,color:"9AA8BF"};
  const borders={top:B,bottom:B,left:B,right:B,insideHorizontal:B,insideVertical:B};
  const cell=(children,o={})=>new TableCell({children:children.length?children:[para("")],columnSpan:o.span,width:o.w?{size:o.w,type:WidthType.PERCENTAGE}:undefined,shading:o.fill?{type:ShadingType.CLEAR,color:"auto",fill:o.fill}:undefined,margins:{top:60,bottom:60,left:100,right:100}});
  const table=rows=>new Table({rows,width:{size:100,type:WidthType.PERCENTAGE},borders});
@@ -903,8 +903,8 @@ function docxFor(x,filler){
   }
   kids.push(para("",{after:80}));
  }
- kids.push(para(run(`填表人：${filler||blank}　狀態：${x.status==="submitted"?"已送出":"草稿"}　最後更新：${(x.updatedAt||"").slice(0,16).replace("T"," ")}`,{size:16,color:"5B6B66"})));
- kids.push(para(run("※ 本服務計畫原則每 3 個月評值修訂一次；遇住院返院、跌倒、壓傷惡化或病情顯著改變時，應於 72 小時至 1 週內啟動即時修訂。",{size:16,color:"5B6B66"})));
+ kids.push(para(run(`填表人：${filler||blank}　狀態：${x.status==="submitted"?"已送出":"草稿"}　最後更新：${(x.updatedAt||"").slice(0,16).replace("T"," ")}`,{size:16,color:"5A6678"})));
+ kids.push(para(run("※ 本服務計畫原則每 3 個月評值修訂一次；遇住院返院、跌倒、壓傷惡化或病情顯著改變時，應於 72 小時至 1 週內啟動即時修訂。",{size:16,color:"5A6678"})));
  return new Document({creator:"住民服務計畫",title:`${r.name||""} 個別化住民服務計畫`,sections:[{properties:{page:{size:{width:11906,height:16838},margin:{top:850,bottom:850,left:850,right:850}}},children:kids}]});
 }
 const docName=x=>`${(x.resident?.bedNo||"").replace(/[\\/:*?"<>|]/g,"")}_${(x.resident?.name||"未命名").replace(/[\\/:*?"<>|]/g,"")}_服務計畫_${x.header?.planDate||""}.docx`.replace(/^_/,"");
