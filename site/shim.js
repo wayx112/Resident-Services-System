@@ -112,7 +112,7 @@
  }
  // ---------- 管理員：住民名冊 ----------
  const MAP={name:["姓名","住民姓名","名字"],bedNo:["床號","床位"],residentNo:["住民編號","編號"],gender:["性別"],birth:["出生日期","生日","出生年月日"],religion:["宗教"],language:["主要語言","語言"],pin:["密碼","PIN","pin"]};
- const fmtDate=v=>{if(v instanceof Date&&!isNaN(v))return`${v.getFullYear()}-${String(v.getMonth()+1).padStart(2,"0")}-${String(v.getDate()).padStart(2,"0")}`;return String(v??"").trim().replace(/\//g,"-")};
+ const fmtDate=v=>{if(v instanceof Date&&!isNaN(v))return`${v.getFullYear()}-${String(v.getMonth()+1).padStart(2,"0")}-${String(v.getDate()).padStart(2,"0")}`;return String(v??"").trim().split("/").join("-")};
  let staged=null,full=null,rmsg="",keep=true;
  const added=()=>full.filter(x=>x.source&&!staged.some(o=>(o.residentNo&&o.residentNo===x.residentNo)||(o.name===x.name&&o.bedNo===x.bedNo)));
  SITE.renderRoster=async app=>{

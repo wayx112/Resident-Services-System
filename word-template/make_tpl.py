@@ -3,7 +3,7 @@
 用法：python3 make_tpl.py <原始範本.docx> <輸出.docx> [index.html]
 
 - 給了 index.html 時，會把範本的 base64 寫進頁面的 WORD_TPL，每段 500 字分行串接
-  （Apps Script 輸出網頁時會弄壞太長的單行，所以不能寫成一整行）。
+  （每段 500 字，斜線寫成 \\/：Apps Script 輸出網頁時會把「//」之後當註解刪掉）。
 
 - 只保留第一部（表 0–17 與第一節的版面設定、頁首頁尾），版面、字型、顏色、欄寬完全沿用原檔。
 - 原檔裡住民的內容全部換成 {{代號|預設}} 標記，網頁匯出時再填入；預設是原檔的空白底線。
@@ -186,7 +186,8 @@ print('ok', OUT, sum(i.compress_size for i in z.infolist()), 'bytes compressed')
 if HTML:
     import base64
     b = base64.b64encode(open(OUT, 'rb').read()).decode()
-    js = 'const WORD_TPL=[\n' + ',\n'.join('"%s"' % b[i:i + 500] for i in range(0, len(b), 500)) + '\n].join("");'
+    # Apps Script 會把每行「//」之後當註解刪掉，所以「/」一律寫成「\\/」（JS 讀到的內容不變）
+    js = 'const WORD_TPL=[\n' + ',\n'.join('"%s"' % b[i:i + 500].replace('/', '\\/') for i in range(0, len(b), 500)) + '\n].join("");'
     page = open(HTML, encoding='utf8').read()
     page, n = re.subn(r'const WORD_TPL=(?:"[^"]*"|\[[^\]]*\]\.join\(""\));', lambda m: js, page)
     assert n == 1, 'index.html 裡找不到 WORD_TPL'
