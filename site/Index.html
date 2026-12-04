@@ -1476,6 +1476,25 @@ function wordVals(x){
  if(!V.p.length)V.p=[{n:"一",title:"",steps:"",period:"",evalDate:"",result:PROB[4].o.map(o=>"□"+o).join(" ")}];
  for(const k of["director","nurse","social","aide","diet","family","relation"])on("s15."+k,d("s15."+k));
  for(const k of["director","nurse","social","aide","diet","family"])on(`s15.${k}Date`,dYMD(d(`s15.${k}Date`),true));
+ // 第二部：24 小時日常照顧執行表
+ const W=(k,v)=>{if(has(v))V["w."+k]=Array.isArray(v)?v.join("、"):String(v)};
+ W("age",age(r.birth));W("sex",r.gender);W("lang",has(d("s4.lang"))?d("s4.lang"):d("p2.lang"));W("faith",d("s11.faith")||r.religion);
+ W("mobAid",(d("s5.mobAid")||[]).filter(v=>v!=="無"));
+ for(const k of["risk","move","chronic","diet","choke"])V["w."+k]=bx("p2."+k);
+ W("side",String(d("p2.side")||"").replace("側",""));
+ for(const k of["alNote","dietNote","aid","target","kcal","water","cog","senseAid","calm"])W(k,d("p2."+k));W("lang2",d("p2.lang"));
+ for(const k of["wake","wakeMove","morning","meal","mealGoal","waterTool","bath","skin","spirit","napFrom","napTo","bed","turn","rehab","sleep","nightCare","patrol","nightRule"])W(k,d("p2t."+k));
+ // 第三部：最近一週表A、最近 6 筆表B（計畫日期以前 3 個月內），季評值
+ const rk=resKey(r),end=h.planDate||today(),start=plusDays(end,-91);
+ const wk=(S.owner?S.wkAll:Object.values(S.wkMine)).filter(w=>resKey(w.resident||{})===rk&&w.weekStart>=start&&w.weekStart<=end).sort((a,b)=>(b.weekStart||"").localeCompare(a.weekStart||""))[0];
+ if(wk){V["a.from"]=dSlash(wk.weekStart);V["a.to"]=dSlash(plusDays(wk.weekStart,6));(wk.rows||[]).slice(0,7).forEach((row,i)=>{(row.marks||[]).slice(0,7).forEach((m,j)=>{if(m)V[`a.${i}.${j}`]=m});if(row.note)V[`a.${i}.n`]=row.note})}
+ const bhs=(S.owner?S.bhAll:Object.values(S.bhMine)).filter(b=>resKey(b.resident||{})===rk&&b.date>=start&&b.date<=end).sort((a,b)=>((a.date||"")+(a.time||"")).localeCompare((b.date||"")+(b.time||""))).slice(-6);
+ const box=(o,v)=>o.map(x=>((Array.isArray(v)?v:[v]).includes(x)?"■":"□")+x).join(" ");
+ bhs.forEach((b,i)=>{const p=`b.${i}.`;V[p+"dt"]=`${(b.date||"").slice(5).replace("-","/")} ${b.time||""}`.trim();V[p+"beh"]=box(BH.beh,b.behaviors||[])+(b.behaviorOther?"（"+b.behaviorOther+"）":"");
+  V[p+"dur"]=b.duration||"";V[p+"trig"]=[(b.triggers||[]).join("、"),b.triggerOther].filter(Boolean).join("：");V[p+"act"]=[(b.interventions||[]).join("、"),b.interventionOther].filter(Boolean).join("：");
+  V[p+"resp"]=box(BH.resp,b.response);V[p+"rep"]=b.reported==="是"?"□否 ■是："+(b.reportedTo||"______"):b.reported==="否"?"■否 □是：______":"□否 □是：______";V[p+"by"]=b.recorder||""});
+ for(const k of["eat","water","wFrom","wTo","bhFrom","bhTo","events"])if(has(d("p3."+k)))V["q."+k]=String(d("p3."+k));
+ V["q.next"]=bx("p3.next");
  return V;
 }
 function fillTpl(xml,V){
