@@ -63,7 +63,7 @@ textarea{resize:vertical;line-height:1.55;min-height:88px}
 .staffpick{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-top:6px;max-height:300px;overflow:auto;border:1px solid var(--line);border-radius:var(--r1);background:var(--surface);padding:8px}.staffpick.one{grid-template-columns:minmax(0,1fr)}.staffpick[hidden]{display:none}
 .staffpick button{appearance:none;display:flex;flex-direction:column;align-items:flex-start;gap:0;text-align:left;font:inherit;color:var(--ink);background:var(--soft);border:1px solid var(--line);border-radius:var(--r1);padding:8px 10px;min-height:var(--tap);cursor:pointer}
 .staffpick button:hover{border-color:var(--accent)}.staffpick button span{font-size:15px;color:var(--mute)}.staffpick .note{grid-column:1/-1}
-.stbox{margin:0 0 24px}.stchips{display:flex;gap:8px;flex-wrap:wrap;padding:12px 16px 0}.stchips .chip[aria-pressed=true]{background:var(--accent);color:var(--onaccent);border-color:var(--accent);font-weight:700}
+tr.grp th{background:var(--soft);text-align:left;font-size:15px;padding:6px 12px}.stbox{margin:0 0 24px}.stchips{display:flex;gap:8px;flex-wrap:wrap;padding:12px 16px 0}.stchips .chip[aria-pressed=true]{background:var(--accent);color:var(--onaccent);border-color:var(--accent);font-weight:700}
 .stchips .chip[aria-pressed=true]::before,#rsSt .chip[aria-pressed=true]::before{border-color:currentColor;background:currentColor}
 .stlist{display:flex;flex-wrap:wrap;gap:8px 16px;padding:12px 16px 16px}.stname{white-space:nowrap}
 .st-none::before,.st-draft::before,.st-sub::before{content:"";display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:2px}
@@ -871,7 +871,7 @@ function tabs(){
  const prev=tabs.at;if(prev){bar.style.transition="none";put(prev[0],prev[1]);bar.offsetWidth;bar.style.transition=""}
  put(sel.offsetLeft,sel.offsetWidth);tabs.at=[sel.offsetLeft,sel.offsetWidth];
 }
-function render(){if(S.view!=="edit")flushAuto();NAV.sync();tabs();if(!S.ready&&S.view!=="edit"){$("#app").innerHTML='<p class="note">載入中…</p>';return}({admin:viewAdmin,mine:viewMine,edit:viewEdit,detail:viewDetail,weekly:viewWeekly,wkEdit:viewWkEdit,behavior:viewBehavior,bhEdit:viewBhEdit,daily:viewDaily,roster:()=>window.SITE?.renderRoster?.($("#app"))}[S.view]||viewMine)();if(S.view!==S.lastView||S.view==="detail"){S.lastView=S.view;try{window.scrollTo(0,0)}catch(e){}}}
+function render(){if(S.view!=="edit")flushAuto();NAV.sync();tabs();if(!S.ready&&S.view!=="edit"){$("#app").innerHTML='<p class="note">載入中…</p>';return}({admin:viewAdmin,mine:viewMine,edit:viewEdit,detail:viewDetail,weekly:viewWeekly,wkEdit:viewWkEdit,behavior:viewBehavior,bhEdit:viewBhEdit,daily:viewDaily,part2:()=>viewPartAll("p2"),part3:()=>viewPartAll("p3"),roster:()=>window.SITE?.renderRoster?.($("#app"))}[S.view]||viewMine)();if(S.view!==S.lastView||S.view==="detail"){S.lastView=S.view;try{window.scrollTo(0,0)}catch(e){}}}
 
 function rowsAll(){
  const q=S.q.trim();
@@ -923,8 +923,7 @@ function viewMine(){
 // 第一部、第二部、第三部分開成三個分頁，資料都存在同一份服務計畫（Word 匯出三部合一）
 const PART_TITLE={p1:"第一部　個別化服務計畫",p2:"第二部　24 小時日常照顧執行表",p3:"第三部　PDCA 季評值彙整"};
 const partSecs=part=>SECTIONS.filter(s=>part==="p2"?s.id.startsWith("p2"):part==="p3"?s.id==="p3":s.id.startsWith("s"));
-function openPart(part){if(S.owner&&window.SITE&&!window.SITE.resident){S.view="mine";S.msg="要填第二部、第三部，請先按上方「選擇住民」。";render();document.getElementById("rsSwitch")?.click();return}
-const f=Object.values(S.mine).sort((a,b)=>(b.header?.planDate||"").localeCompare(a.header?.planDate||""))[0];
+function openPart(part){const f=Object.values(S.mine).sort((a,b)=>(b.header?.planDate||"").localeCompare(a.header?.planDate||""))[0];
  if(f&&!S.canWrite){S.detail={form:f,uid:S.uid,from:"mine"};S.view="detail";render();return}
  S.editPart=part;openForm(f?.id)}
 function viewEdit(){
@@ -967,7 +966,7 @@ function viewDetail(){
  const dl=pairs=>`<dl>${pairs.filter(([,v])=>v!=="").map(([l,v])=>`<dt>${esc(l)}</dt><dd>${esc(v)}</dd>`).join("")||"<dd class=note>（未填）</dd>"}</dl>`;
  app.innerHTML=`<div class="bar"><button class="btn ghost" id="back">← 返回</button><button class="btn" id="word">下載 Word</button><button class="btn ghost" type="button" onclick="window.print()">列印</button>${S.owner&&S.detail.from==="admin"?'<button class="btn danger" type="button" id="delAny">刪除</button>':S.detail.from==="mine"&&S.canWrite&&canDelPlan(x)?`<button class="btn danger" type="button" data-delmine="${esc(x.id)}">刪除</button>`:""}<div class="grow"><b style="font-size:22px">${esc(x.resident?.name||"")}</b> <span class="note">床號 ${esc(x.resident?.bedNo||"—")}・${esc(x.header?.planType||"")}・${x.status==="submitted"?"已送出":"草稿"}${S.names[S.detail.uid]?"・填表人 "+esc(S.names[S.detail.uid]):""}</span></div></div>
  ${S.msg?`<p class="note">${esc(S.msg)}</p>`:""}<div class="detail"><section class="sheet"><h2>住民與計畫資料</h2>${dl([...RES.map(f=>[f.l,show(f,x.resident?.[f.k])]),["年齡",String(age(x.resident?.birth))],...HEAD.map(f=>[f.l,show(f,x.header?.[f.k])])])}</section>
- ${SECTIONS.map(s=>`${s.id==="s1"||s.id==="p2"||s.id==="p3"?`<h2 class="sec">${PART_TITLE[s.id==="s1"?"p1":s.id]}</h2>`:""}<section class="sheet"><h2>${esc(s.title)}</h2>${dl(s.fields.map(f=>[f.l,show(f,x.data?.[s.id+"."+f.k])]))}</section>`).join("")}</div>`;
+ ${SECTIONS.map(s=>`${s.id==="s1"||s.id==="p2"||s.id==="p3"?`<h2 class="sec" id="part-${s.id==="s1"?"p1":s.id}">${PART_TITLE[s.id==="s1"?"p1":s.id]}</h2>`:""}<section class="sheet"><h2>${esc(s.title)}</h2>${dl(s.fields.map(f=>[f.l,show(f,x.data?.[s.id+"."+f.k])]))}</section>`).join("")}</div>`;
 }
 
 // ---------- 動作 ----------
@@ -1142,16 +1141,18 @@ function pdcaCalc(x){
 
 document.addEventListener("click",e=>{
  const t=e.target.closest("button,tr[data-open]");if(!t)return;
- if(t.dataset.tab==="part2"||t.dataset.tab==="part3"){S.msg="";openPart(t.dataset.tab==="part2"?"p2":"p3")}
+ if((t.dataset.tab==="part2"||t.dataset.tab==="part3")&&!S.owner){S.msg="";openPart(t.dataset.tab==="part2"?"p2":"p3")}
  else if(t.dataset.tab){S.view=t.dataset.tab;S.msg="";render()}
  else if(t.id==="new"){S.editPart="p1";openForm()}
  else if(t.dataset.edit)S.canWrite?(S.editPart="p1",openForm(t.dataset.edit)):(S.detail={form:S.mine[t.dataset.edit],uid:S.uid,from:"mine"},S.view="detail",render());
  else if(t.dataset.view){S.detail={form:S.mine[t.dataset.view],uid:S.uid,from:"mine"};S.view="detail";render()}
- else if(t.dataset.open){const [uid,id]=t.dataset.open.split("|");const f=S.all.find(x=>x.uid===uid&&x.id===id);if(f){S.msg="";S.detail={form:f,uid,from:"admin"};S.view="detail";render()}}
+ else if(t.dataset.open){const [uid,id]=t.dataset.open.split("|");const f=S.all.find(x=>x.uid===uid&&x.id===id);if(f){S.msg="";S.detail={form:f,uid,from:t.dataset.from||"admin"};S.view="detail";render();if(t.dataset.from)document.getElementById(t.dataset.from==="part2"?"part-p2":"part-p3")?.scrollIntoView()}}
  else if(t.id==="back"){S.view=S.detail?.from||"mine";render()}
  else if(t.id==="cancel"){S.view="mine";S.edit=null;render()}
  else if(t.id==="del")delForm();
  else if(t.dataset.delmine){delMine(t.dataset.delmine).then(()=>{if(S.view==="detail"&&!S.mine[S.detail?.form?.id]){S.view="mine";render()}})}
+ else if(t.dataset.pf){const k="pf"+t.dataset.part;S[k]=S[k]===t.dataset.pf?"":t.dataset.pf;render()}
+ else if(t.id==="pxlsx")exportPart(t.dataset.part);
  else if(t.dataset.stf){S.stf=S.stf===t.dataset.stf?"":t.dataset.stf;render()}
  else if(t.id==="refill"){const c=collect();S.edit={...S.edit,...c};const n=prefill(S.edit.data,window.SITE?.resident?.basic);const y=window.scrollY;S.prefilled=n||0;viewEdit();window.scrollTo(0,y);if(n)autoSave();else{const m=$("#saveMsg");if(m)m.textContent="沒有可以補的空白欄位。"}}
  else if(t.id==="p2fill"||t.id==="pdca"){const c=collect();S.edit={...S.edit,...c};let n=0,msg="";
@@ -1213,6 +1214,49 @@ function needLogin(){
 const roAlert=()=>S.canWrite?"":`<div class="alert"><b>你目前只有檢視權限，無法送出。</b>請管理員把你在分享名單中的權限調高後再試。</div>`;
 
 // ----- 表A -----
+// 管理端：第二部／第三部總覽（每位住民最新一份服務計畫，依房間分組）
+function partRows(part){
+ const latest={};S.all.forEach(x=>{const k=resKey(x.resident);if(!latest[k]||(x.header?.planDate||"")>(latest[k].header?.planDate||""))latest[k]=x});
+ const roster=window.SITE?.roster||[],seen=new Set(),out=[];
+ roster.forEach(r=>{const k=resKey(r);seen.add(k);out.push({name:r.name,bedNo:r.bedNo||"",x:latest[k]})});
+ Object.entries(latest).forEach(([k,x])=>{if(!seen.has(k))out.push({name:x.resident?.name||"（未填姓名）",bedNo:x.resident?.bedNo||"",x})});
+ const fs=partSecs(part).flatMap(s=>s.fields.map(f=>[s.id+"."+f.k,f]));
+ out.forEach(r=>{const d=r.x?.data||{},n=fs.filter(([k])=>{const v=d[k];return v!=null&&v!==""&&!(Array.isArray(v)&&!v.length)}).length;r.n=n;r.t=fs.length;r.st=!n?"none":part==="p3"||n>=fs.length?"done":"part"});
+ return {rows:out.sort((a,b)=>a.bedNo.localeCompare(b.bedNo,"zh-Hant",{numeric:true})),fs};
+}
+const roomOf=b=>(b||"").replace(/-[^-]*$/,"")||"未填床號";
+function viewPartAll(part){
+ const app=$("#app");
+ if(!S.allLoaded){app.innerHTML='<p class="note">正在讀取全部住民資料…</p>';return}
+ const {rows}=partRows(part),q=(S.pq||"").trim(),f=S["pf"+part]||"";
+ const lab=part==="p2"?{none:"還沒填",part:"填寫中",done:"已填完"}:{none:"還沒填",done:"已填"};
+ const shown=rows.filter(r=>(!f||r.st===f)&&(!q||[r.name,r.bedNo].some(v=>v.includes(q))));
+ const d=r=>r.x?.data||{},v=(r,k)=>{const x=d(r)[k];return Array.isArray(x)?x.join("、"):x??""};
+ const cols=part==="p2"?[["高風險",r=>v(r,"p2.risk")],["移位",r=>v(r,"p2.move")],["餐食",r=>v(r,"p2.diet")],["飲水目標",r=>v(r,"p2.water")?v(r,"p2.water")+" C.C.":""],["慢性病監測",r=>v(r,"p2.chronic")]]
+  :[["進食達標",r=>v(r,"p3.eat")!==""?v(r,"p3.eat")+"%":""],["飲水達標",r=>v(r,"p3.water")!==""?v(r,"p3.water")+"%":""],["體重",r=>v(r,"p3.wFrom")||v(r,"p3.wTo")?`${v(r,"p3.wFrom")||"—"} → ${v(r,"p3.wTo")||"—"}`:""],["異常行為／週",r=>v(r,"p3.bhFrom")!==""||v(r,"p3.bhTo")!==""?`${v(r,"p3.bhFrom")||"—"} → ${v(r,"p3.bhTo")||"—"}`:""],["跌倒／壓傷",r=>v(r,"p3.events")!==""?v(r,"p3.events")+" 件":""],["下季方向",r=>v(r,"p3.next")]];
+ const pill=r=>r.st==="done"?`<span class="pill ok">${lab.done}</span>`:r.st==="part"?`<span class="pill">填寫中 ${r.n}/${r.t}</span>`:`<span class="pill due">${r.x?"還沒填":"沒有服務計畫"}</span>`;
+ let room=null;const body=shown.map(r=>{const rm=roomOf(r.bedNo),h=rm!==room?`<tr class="grp"><th colspan="${cols.length+4}">${esc(rm)}</th></tr>`:"";room=rm;
+  return h+`<tr${r.x?` data-open="${esc(r.x.uid)}|${esc(r.x.id)}" data-from="${part==="p2"?"part2":"part3"}"`:""}><td data-l="床號" class="nw">${esc(r.bedNo||"—")}</td><td data-l="住民姓名"><b>${esc(r.name)}</b></td><td data-l="狀態">${pill(r)}</td>${cols.map(([l,fn])=>`<td data-l="${l}">${esc(fn(r))||'<span class="note">—</span>'}</td>`).join("")}<td data-l="最後更新" class="nw">${esc((r.x?.updatedAt||"").slice(0,16).replace("T"," "))}</td></tr>`}).join("");
+ app.innerHTML=`<div class="bar"><div class="grow"><p style="margin:0"><b>${esc(PART_TITLE[part])}</b><br><span class="note">每位住民最新一份服務計畫的${part==="p2"?"第二部":"第三部"}，點一列可檢視完整內容。</span></p></div></div>
+ <div class="bar"><div class="grow"><input id="pq" type="search" placeholder="搜尋姓名或床號" value="${esc(S.pq||"")}" aria-label="搜尋"></div><button class="btn" id="pxlsx" data-part="${part}"${shown.length?"":" disabled"}>匯出 Excel（${shown.length} 位）</button></div>
+ ${S.msg?`<p class="note" id="msg">${esc(S.msg)}</p>`:""}
+ <div class="stchips" style="padding:0 0 12px" role="group" aria-label="篩選填寫狀態">${Object.entries(lab).map(([k,l])=>`<button type="button" class="chip st-${k}" data-pf="${k}" data-part="${part}" aria-pressed="${f===k}">${l} ${rows.filter(r=>r.st===k).length}</button>`).join("")}</div>
+ ${rows.length?`<div class="scroll"><table class="stack"><thead><tr><th>床號</th><th>住民姓名</th><th>狀態</th>${cols.map(([l])=>`<th>${l}</th>`).join("")}<th>最後更新</th></tr></thead><tbody>${body}</tbody></table></div>${shown.length?"":'<p class="note">沒有符合的住民。</p>'}`
+ :'<div class="empty"><b>還沒有住民資料</b>匯入名冊或有人填寫服務計畫後會出現在這裡。</div>'}`;
+ const i=$("#pq");i.oninput=()=>{S.pq=i.value;const p=i.selectionStart;viewPartAll(part);const n=$("#pq");n.focus();n.setSelectionRange(p,p)};
+}
+function exportPart(part){
+ if(!window.XLSX){S.msg="Excel 元件尚未載入，請稍後再試。";render();return}
+ const {rows,fs}=partRows(part),q=(S.pq||"").trim(),f=S["pf"+part]||"";
+ const shown=rows.filter(r=>(!f||r.st===f)&&(!q||[r.name,r.bedNo].some(v=>v.includes(q))));
+ const head=["床號","住民姓名","擬訂／修訂日期","最後更新",...fs.map(([k,x])=>x.l+(x.u?`（${x.u}）`:""))];
+ const aoa=[head,...shown.map(r=>[r.bedNo,r.name,r.x?.header?.planDate||"",(r.x?.updatedAt||"").slice(0,16).replace("T"," "),...fs.map(([k,x])=>{const v=r.x?.data?.[k];return x.t==="number"&&v!==""&&v!=null&&!isNaN(+v)?+v:show({...x,u:""},v)??""})])];
+ const wb=XLSX.utils.book_new(),ws=XLSX.utils.aoa_to_sheet(aoa);ws["!cols"]=head.map((h,i)=>({wch:i<4?12:Math.min(40,Math.max(10,h.length*2))}));
+ const nm=part==="p2"?"第二部24小時執行表":"第三部季評值";XLSX.utils.book_append_sheet(wb,ws,nm);
+ const buf=XLSX.write(wb,{bookType:"xlsx",type:"array"}),name=`${nm}_${today()}.xlsx`;
+ if(!S.dl){S.msg="這個檢視無法下載檔案，請在瀏覽器或 Claude App 中開啟。";render();return}
+ S.dl.save({filename:name,data:buf}).then(()=>{S.msg=`已匯出 ${name}`;render()},e=>{S.msg=e?.code==="cancelled"||e?.code==="declined"?"已取消下載。":"下載失敗（"+(e?.code||"error")+"）";render()});
+}
 function viewWeekly(){
  if(needLogin())return;
  if(!S.wkLoaded){$("#app").innerHTML='<p class="note">正在讀取你的表A 紀錄…</p>';return}
@@ -1648,7 +1692,7 @@ async function start(hot){
   db.collection("plans").onSnapshot(async snap=>{clearTimeout(t2);
    S.all=snap.docs.flatMap(d=>Object.values(d.data()?.forms||{}).map(f=>({...migForm(f),uid:d.id})));S.allLoaded=true;
    try{const ids=[...new Set(S.all.map(x=>x.uid))];const ps=await user?.profiles?.(ids);ids.forEach(i=>S.names[i]=ps?.[i]?.name||(i.startsWith("sample")?"範例資料":""))}catch(e){}
-   if(S.view==="admin"){const a=document.activeElement,q=a?.id==="q"?a.selectionStart:null;render();if(q!=null){const n=$("#q");if(n){n.focus();n.setSelectionRange(q,q)}}}},e=>{S.allLoaded=true;S.msg="讀取失敗（"+(e?.code||"error")+"）";if(S.view==="admin")render()});
+   if(["part2","part3"].includes(S.view))render();if(S.view==="admin"){const a=document.activeElement,q=a?.id==="q"?a.selectionStart:null;render();if(q!=null){const n=$("#q");if(n){n.focus();n.setSelectionRange(q,q)}}}},e=>{S.allLoaded=true;S.msg="讀取失敗（"+(e?.code||"error")+"）";if(S.view==="admin")render()});
  }
 }
 window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
