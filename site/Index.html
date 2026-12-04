@@ -639,7 +639,7 @@ function input(f,name,val,wide){
 }
 // 十五、團隊確認：一個角色一行「姓名｜日期」，填姓名時日期自動帶今天
 // 人員下拉：來自試算表「員工」，依角色過濾；找不到符合角色的就列出全部，也可以直接打字
-const STAFF_ROLE={director:/主任|主管|院長|負責人|執行長|督導/,nurse:/護理|護士/,social:/社工/,aide:/照服|照顧服務|照護員/,diet:/營養|復健|治療|物理|職能/};
+const STAFF_ROLE={director:/主任|主管|院長|負責人|執行長|總監|督導/,nurse:/護理|護士/,social:/社工/,aide:/照服|照顧服務|照護員/,diet:/營養|復健|治療|物理|職能/};
 function staffList(k){const all=window.SITE?.staff||[];if(!all.length||!STAFF_ROLE[k])return"";let l=all.filter(p=>STAFF_ROLE[k].test(p.role));if(!l.length)l=all;
  return `<datalist id="dl_${k}">${l.map(p=>`<option value="${esc(p.name)}">${esc(p.role)}</option>`).join("")}</datalist>`}
 function signRows(s,x){const rows=[];let cur=[];for(const f of s.fields){cur.push(f);if(f.t==="date"){rows.push(cur);cur=[]}}if(cur.length)rows.push(cur);
@@ -843,6 +843,7 @@ function openForm(id){const f=S.mine[id];S.edit=f?JSON.parse(JSON.stringify(f)):
 // 預填：網站版選住民時，後端會帶回「住民基本資料」工作表的那一列（欄位名沿用凱琳系統）。新表單只填空白欄位，填表人都可以改。
 const PRE_NONE=/^(無|NIL|未知|不詳|否|未鑑定)$/i;
 const preNum=v=>{const m=String(v||"").match(/\d+(\.\d+)?/);return m?m[0]:""};
+const preDate=v=>{const m=String(v||"").match(/(\d{4})\D(\d{1,2})\D(\d{1,2})/);return m?`${m[1]}-${m[2].padStart(2,"0")}-${m[3].padStart(2,"0")}`:""};
 const preSplit=v=>String(v||"").split(/[,，、;；\s]+/).map(x=>x.trim()).filter(Boolean);
 function prefill(data,b){
  if(!b)return 0;const g=(...ks)=>{for(const k of ks)if(b[k]&&!PRE_NONE.test(b[k]))return b[k];return""};let n=0;
@@ -850,7 +851,7 @@ function prefill(data,b){
  const opt=(sec,k)=>SECTIONS.find(x=>x.id===sec)?.fields.find(f=>f.k===k)?.o||[];
  const pick=(sec,k,v)=>opt(sec,k).includes(v)?v:"";
  // 一、基本資訊
- set("s1.height",preNum(g("身高")));set("s1.weight",preNum(g("體重")));set("s1.cms",preNum(g("CMS")));
+ set("s1.height",preNum(g("身高")));set("s1.weight",preNum(g("體重")));set("s1.barthel",preNum(g("巴氏量表")));set("s1.cms",preNum(g("CMS")));
  set("s1.welfare",[...new Set([g("經濟狀況").includes("低收")?g("經濟狀況"):"",...preSplit(g("身份別","健保身分"))])].filter(Boolean).join("、"));
  set("s1.diseases",[g("個人疾病史"),g("ICD10")?"ICD10："+g("ICD10"):""].filter(Boolean).join("；"));
  const who=g("主要照顧服務決定者姓名","主要照顧服務決定者","主要照顧者姓名","主要照顧者","簽約人姓名","簽約人"),rel=who===g("簽約人姓名","簽約人")?g("簽約人關係"):g("主要照顧服務決定者關係","決定者關係");
@@ -861,16 +862,23 @@ function prefill(data,b){
  const al=String(b["過敏資料"]||"");const alItems=al.split(/[;；]/).map(x=>x.trim()).filter(x=>x&&!PRE_NONE.test(x.split(/[:：]/).pop().trim()));
  if(al){set("s3.allergy",alItems.length?"有":"無");if(alItems.length)set("s3.allergyNote",alItems.join("；"))}
  const tube=g("目前管路"),dial=/^是/.test(b["洗腎"]||"");
- set("s3.risks",[alItems.length?"過敏："+alItems.join("；"):"",tube?"管路："+tube:"",dial?"洗腎":"",g("DNR")?"DNR："+g("DNR")+(g("DNR說明")?"（"+g("DNR說明")+"）":""):""].filter(Boolean).join("\n"));
+ set("s3.risks",[alItems.length?"過敏："+alItems.join("；"):"",tube?"管路："+tube:"",dial?"洗腎":"",g("跌倒風險分數")?"跌倒風險："+g("跌倒風險分數")+" 分"+(preDate(b["跌倒評估日"])?`（${preDate(b["跌倒評估日"])}）`:""):"",g("DNR")?"DNR："+g("DNR")+(g("DNR說明")?"（"+g("DNR說明")+"）":""):""].filter(Boolean).join("\n"));
  // 四、意識及溝通
- set("s4.dementia",pick("s4","dementia",String(b["失智程度"]||"").replace(/失智/,"")));
+ const sp=String(b["SPMSQ結果"]||"");set("s4.dementia",/重度/.test(sp)?"重度":/中度/.test(sp)?"中度":/輕度/.test(sp)?"輕度":/正常|完整|無/.test(sp)?"無":pick("s4","dementia",String(b["失智程度"]||"").replace(/失智/,"")));
+ set("s4.spmsq",preNum(b["SPMSQ錯題數"]));set("s4.spmsqDate",preDate(b["SPMSQ評估日"]));
+ // 八、皮膚（Braden）
+ set("s8.braden",preNum(b["Braden分數"]));set("s8.bradenDate",preDate(b["Braden評估日"]));
+ const br=String(b["Braden風險"]||"");set("s8.risk",/高/.test(br)?"高風險":/中/.test(br)?"中風險":/低|無/.test(br)?"低風險":"");
  const com=b["溝通方式"]||"";set("s4.hearing",/重聽/.test(com)?"重聽":/失聰/.test(com)?"失聰":/正常/.test(com)?"良好":"");
  const langs=preSplit(b["語言"]);if(langs.length)set("s4.lang",[...new Set(langs.map(x=>opt("s4","lang").includes(x)?x:"其他"))]);
  // 五、移動
  const way=b["入住方式"]||"";set("s5.mobAid",/輪椅/.test(way)?["輪椅"]:/助行器/.test(way)?["助行器"]:[]);if(/推床/.test(way))set("s5.activity",["臥床"]);
  // 六、營養
+ const df=String(b["飲食型態(營養師)"]||"");
+ set("s6.form",/NG|管灌|鼻胃|胃造/i.test(df)?"管灌":/全流/.test(df)?"攪打餐":/細碎|剁碎/.test(df)?"剁碎餐":/軟質|半流/.test(df)?"軟質餐":/普通/.test(df)?"普通餐":"");
  if(/管灌/.test(b["服藥方式"]||"")||/NG|鼻胃管|胃造/i.test(tube))set("s6.form","管灌");
- if(g("飲食習慣"))set("s6.note","飲食習慣："+g("飲食習慣"));
+ set("s6.kcal",preNum(g("一日目標熱量")));set("s6.water",preNum(g("一日建議飲水量")));
+ set("s6.note",[g("飲食習慣")?"飲食習慣："+g("飲食習慣"):"",g("管灌配方")?"管灌配方："+g("管灌配方"):"",g("營養診斷")?"營養診斷："+g("營養診斷")+(preDate(b["營養評估日"])?`（${preDate(b["營養評估日"])}）`:""):""].filter(Boolean).join("\n"));
  // 十一、心靈及活動
  set("s11.faith",g("宗教信仰"));set("s11.hobby",g("專長/興趣"));set("s11.work",g("入住前職業"));
  // 十四、特殊護理計畫
