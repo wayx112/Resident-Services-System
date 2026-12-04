@@ -590,7 +590,7 @@ function tabs(){
  const prev=tabs.at;if(prev){bar.style.transition="none";put(prev[0],prev[1]);bar.offsetWidth;bar.style.transition=""}
  put(sel.offsetLeft,sel.offsetWidth);tabs.at=[sel.offsetLeft,sel.offsetWidth];
 }
-function render(){if(S.view!=="edit")flushAuto();NAV.sync();tabs();if(!S.ready&&S.view!=="edit"){$("#app").innerHTML='<p class="note">載入中…</p>';return}({admin:viewAdmin,mine:viewMine,edit:viewEdit,detail:viewDetail,weekly:viewWeekly,wkEdit:viewWkEdit,behavior:viewBehavior,bhEdit:viewBhEdit,daily:viewDaily,part2:()=>viewPartAll("p2"),part3:()=>viewPartAll("p3"),roster:()=>window.SITE?.renderRoster?.($("#app"))}[S.view]||viewMine)();if(S.view!==S.lastView||S.view==="detail"){S.lastView=S.view;try{window.scrollTo(0,0)}catch(e){}}}
+function render(){if(S.view!=="edit")flushAuto();NAV.sync();tabs();if(!S.ready&&S.view!=="edit"){$("#app").innerHTML='<p class="note">載入中…</p>';return}({admin:viewAdmin,mine:viewMine,edit:viewEdit,detail:viewDetail,weekly:()=>S.owner?viewDaily("wk"):viewWeekly(),wkEdit:viewWkEdit,behavior:()=>S.owner?viewDaily("bh"):viewBehavior(),bhEdit:viewBhEdit,daily:viewDaily,part2:()=>viewPartAll("p2"),part3:()=>viewPartAll("p3"),roster:()=>window.SITE?.renderRoster?.($("#app"))}[S.view]||viewMine)();if(S.view!==S.lastView||S.view==="detail"){S.lastView=S.view;try{window.scrollTo(0,0)}catch(e){}}}
 
 function rowsAll(){
  const q=S.q.trim();
@@ -872,6 +872,7 @@ document.addEventListener("click",e=>{
  else if(t.dataset.delmine){delMine(t.dataset.delmine).then(()=>{if(S.view==="detail"&&!S.mine[S.detail?.form?.id]){S.view="mine";render()}})}
  else if(t.dataset.pf){const k="pf"+t.dataset.part;S[k]=S[k]===t.dataset.pf?"":t.dataset.pf;render()}
  else if(t.id==="pxlsx")exportPart(t.dataset.part);
+ else if(t.dataset.addp){const p=t.dataset.part,go=()=>{S.msg="";openPart(p)};t.disabled=true;window.SITE.resident?.rid===t.dataset.addp?go():window.SITE.choose(t.dataset.addp,go)}
  else if(t.dataset.stf){S.stf=S.stf===t.dataset.stf?"":t.dataset.stf;render()}
  else if(t.id==="refill"){const c=collect();S.edit={...S.edit,...c};const n=prefill(S.edit.data,window.SITE?.resident?.basic);const y=window.scrollY;S.prefilled=n||0;viewEdit();window.scrollTo(0,y);if(n)autoSave();else{const m=$("#saveMsg");if(m)m.textContent="沒有可以補的空白欄位。"}}
  else if(t.id==="p2fill"||t.id==="pdca"){const c=collect();S.edit={...S.edit,...c};let n=0,msg="";
@@ -937,8 +938,8 @@ const roAlert=()=>S.canWrite?"":`<div class="alert"><b>你目前只有檢視權�
 function partRows(part){
  const latest={};S.all.forEach(x=>{const k=resKey(x.resident);if(!latest[k]||(x.header?.planDate||"")>(latest[k].header?.planDate||""))latest[k]=x});
  const roster=window.SITE?.roster||[],seen=new Set(),out=[];
- roster.forEach(r=>{const k=resKey(r);seen.add(k);out.push({name:r.name,bedNo:r.bedNo||"",x:latest[k]})});
- Object.entries(latest).forEach(([k,x])=>{if(!seen.has(k))out.push({name:x.resident?.name||"（未填姓名）",bedNo:x.resident?.bedNo||"",x})});
+ roster.forEach(r=>{const k=resKey(r);seen.add(k);out.push({name:r.name,bedNo:r.bedNo||"",rid:r.rid||latest[k]?.uid,x:latest[k]})});
+ Object.entries(latest).forEach(([k,x])=>{if(!seen.has(k))out.push({name:x.resident?.name||"（未填姓名）",bedNo:x.resident?.bedNo||"",rid:x.uid,x})});
  const fs=partSecs(part).flatMap(s=>s.fields.map(f=>[s.id+"."+f.k,f]));
  out.forEach(r=>{const d=r.x?.data||{},n=fs.filter(([k])=>{const v=d[k];return v!=null&&v!==""&&!(Array.isArray(v)&&!v.length)}).length;r.n=n;r.t=fs.length;r.st=!n?"none":part==="p3"||n>=fs.length?"done":"part"});
  return {rows:out.sort((a,b)=>a.bedNo.localeCompare(b.bedNo,"zh-Hant",{numeric:true})),fs};
@@ -954,13 +955,13 @@ function viewPartAll(part){
  const cols=part==="p2"?[["高風險",r=>v(r,"p2.risk")],["移位",r=>v(r,"p2.move")],["餐食",r=>v(r,"p2.diet")],["飲水目標",r=>v(r,"p2.water")?v(r,"p2.water")+" C.C.":""],["慢性病監測",r=>v(r,"p2.chronic")]]
   :[["進食達標",r=>v(r,"p3.eat")!==""?v(r,"p3.eat")+"%":""],["飲水達標",r=>v(r,"p3.water")!==""?v(r,"p3.water")+"%":""],["體重",r=>v(r,"p3.wFrom")||v(r,"p3.wTo")?`${v(r,"p3.wFrom")||"—"} → ${v(r,"p3.wTo")||"—"}`:""],["異常行為／週",r=>v(r,"p3.bhFrom")!==""||v(r,"p3.bhTo")!==""?`${v(r,"p3.bhFrom")||"—"} → ${v(r,"p3.bhTo")||"—"}`:""],["跌倒／壓傷",r=>v(r,"p3.events")!==""?v(r,"p3.events")+" 件":""],["下季方向",r=>v(r,"p3.next")]];
  const pill=r=>r.st==="done"?`<span class="pill ok">${lab.done}</span>`:r.st==="part"?`<span class="pill">填寫中 ${r.n}/${r.t}</span>`:`<span class="pill due">${r.x?"還沒填":"沒有服務計畫"}</span>`;
- let room=null;const body=shown.map(r=>{const rm=roomOf(r.bedNo),h=rm!==room?`<tr class="grp"><th colspan="${cols.length+4}">${esc(rm)}</th></tr>`:"";room=rm;
-  return h+`<tr${r.x?` data-open="${esc(r.x.uid)}|${esc(r.x.id)}" data-from="${part==="p2"?"part2":"part3"}"`:""}><td data-l="床號" class="nw">${esc(r.bedNo||"—")}</td><td data-l="住民姓名"><b>${esc(r.name)}</b></td><td data-l="狀態">${pill(r)}</td>${cols.map(([l,fn])=>`<td data-l="${l}">${esc(fn(r))||'<span class="note">—</span>'}</td>`).join("")}<td data-l="最後更新" class="nw">${esc((r.x?.updatedAt||"").slice(0,16).replace("T"," "))}</td></tr>`}).join("");
- app.innerHTML=`<div class="bar"><div class="grow"><p style="margin:0"><b>${esc(PART_TITLE[part])}</b><br><span class="note">每位住民最新一份服務計畫的${part==="p2"?"第二部":"第三部"}，點一列可檢視完整內容。</span></p></div></div>
+ let room=null;const body=shown.map(r=>{const rm=roomOf(r.bedNo),h=rm!==room?`<tr class="grp"><th colspan="${cols.length+5}">${esc(rm)}</th></tr>`:"";room=rm;
+  return h+`<tr${r.x?` data-open="${esc(r.x.uid)}|${esc(r.x.id)}" data-from="${part==="p2"?"part2":"part3"}"`:""}><td data-l="床號" class="nw">${esc(r.bedNo||"—")}</td><td data-l="住民姓名"><b>${esc(r.name)}</b></td><td data-l="狀態">${pill(r)}</td>${cols.map(([l,fn])=>`<td data-l="${l}">${esc(fn(r))||'<span class="note">—</span>'}</td>`).join("")}<td data-l="最後更新" class="nw">${esc((r.x?.updatedAt||"").slice(0,16).replace("T"," "))}</td><td>${window.SITE&&r.rid?`<button class="btn ghost" type="button" data-addp="${esc(r.rid)}" data-part="${part}">${r.st==="none"?"填寫":"加入新資料"}</button>`:""}</td></tr>`}).join("");
+ app.innerHTML=`<div class="bar"><div class="grow"><p style="margin:0"><b>${esc(PART_TITLE[part])}</b><br><span class="note">每位住民最新一份服務計畫的${part==="p2"?"第二部":"第三部"}，點一列可檢視完整內容，按「加入新資料」可直接補充或更新。</span></p></div></div>
  <div class="bar"><div class="grow"><input id="pq" type="search" placeholder="搜尋姓名或床號" value="${esc(S.pq||"")}" aria-label="搜尋"></div><button class="btn" id="pxlsx" data-part="${part}"${shown.length?"":" disabled"}>匯出 Excel（${shown.length} 位）</button></div>
  ${S.msg?`<p class="note" id="msg">${esc(S.msg)}</p>`:""}
  <div class="stchips" style="padding:0 0 12px" role="group" aria-label="篩選填寫狀態">${Object.entries(lab).map(([k,l])=>`<button type="button" class="chip st-${k}" data-pf="${k}" data-part="${part}" aria-pressed="${f===k}">${l} ${rows.filter(r=>r.st===k).length}</button>`).join("")}</div>
- ${rows.length?`<div class="scroll"><table class="stack"><thead><tr><th>床號</th><th>住民姓名</th><th>狀態</th>${cols.map(([l])=>`<th>${l}</th>`).join("")}<th>最後更新</th></tr></thead><tbody>${body}</tbody></table></div>${shown.length?"":'<p class="note">沒有符合的住民。</p>'}`
+ ${rows.length?`<div class="scroll"><table class="stack"><thead><tr><th>床號</th><th>住民姓名</th><th>狀態</th>${cols.map(([l])=>`<th>${l}</th>`).join("")}<th>最後更新</th><th></th></tr></thead><tbody>${body}</tbody></table></div>${shown.length?"":'<p class="note">沒有符合的住民。</p>'}`
  :'<div class="empty"><b>還沒有住民資料</b>匯入名冊或有人填寫服務計畫後會出現在這裡。</div>'}`;
  const i=$("#pq");i.oninput=()=>{S.pq=i.value;const p=i.selectionStart;viewPartAll(part);const n=$("#pq");n.focus();n.setSelectionRange(p,p)};
 }
@@ -1120,7 +1121,7 @@ function dRows(){
  const bh=S.bhAll.filter(x=>x.date>=from&&x.date<=to&&hit(x)).sort((a,b)=>(b.date+b.time).localeCompare(a.date+a.time));
  return {wk,bh};
 }
-function viewDaily(){
+function viewDaily(kind){
  const app=$("#app");
  if(!S.dAllLoaded){app.innerHTML='<p class="note">正在讀取全部住民的表A／表B…</p>';return}
  const [from,to]=dRange(),{wk,bh}=dRows();
@@ -1139,15 +1140,15 @@ function viewDaily(){
   <div class="fig${bad?" warn":""}"><b>${bad}</b><span>個 ✕ 異常（共 ${marks.filter(v=>v).length} 格已檢核）</span></div>
   <div class="fig"><b>${bh.length}</b><span>筆表B 情緒行為紀錄</span></div>
   <div class="fig${persist?" warn":""}"><b>${persist}</b><span>筆安撫後仍持續</span></div></div>
- <h2 class="sec">表A 每週核心指標</h2>
+ ${kind==="bh"?"":`<h2 class="sec">表A 每週核心指標</h2>
  ${wk.length?`<div class="scroll"><table class="stack"><thead><tr><th>住民</th><th>紀錄週期</th><th>✓</th><th>✕</th><th>異常項目與說明</th><th>填表人</th></tr></thead><tbody>
  ${wk.map(x=>{const rows=x.rows||[],ms=rows.flatMap(r=>r.marks||[]),probs=rows.filter(r=>(r.marks||[]).includes("✕")||r.note).map(r=>{const days=(r.marks||[]).map((v,i)=>v==="✕"?WEEKDAYS[i].slice(1):"").filter(Boolean).join("");return `${r.label}${days?`（✕ ${days}）`:""}${r.note?"："+r.note:""}`});
   return `<tr><td data-l="住民"><b>${esc(resLabel(x.resident))}</b></td><td data-l="紀錄週期" class="nw">${esc(x.weekStart)} ～ ${esc(md(plusDays(x.weekStart,6)))}</td><td data-l="✓" class="nw">${ms.filter(v=>v==="✓").length}</td><td data-l="✕" class="nw">${ms.filter(v=>v==="✕").length?`<span class="pill due">${ms.filter(v=>v==="✕").length}</span>`:"0"}</td><td data-l="異常項目與說明">${esc(probs.join("；"))}</td><td data-l="填表人">${esc(S.names[x.uid]||"")}</td></tr>`}).join("")}
- </tbody></table></div>`:'<p class="note">此區間沒有表A 紀錄。</p>'}
- <h2 class="sec">表B 情緒行為追蹤</h2>
+ </tbody></table></div>`:'<p class="note">此區間沒有表A 紀錄。</p>'}`}
+ ${kind==="wk"?"":`<h2 class="sec">表B 情緒行為追蹤</h2>
  ${bh.length?`<div class="scroll"><table class="stack"><thead><tr><th>日期／時段</th><th>住民</th><th>情緒行為表現</th><th>持續時間</th><th>可能誘發因素</th><th>採行安撫措施</th><th>安撫後反應</th><th>是否回報</th><th>紀錄人員</th></tr></thead><tbody>
  ${bh.map(x=>`<tr><td data-l="日期／時段" class="nw">${esc(x.date)} ${esc(x.time)}</td><td data-l="住民"><b>${esc(resLabel(x.resident))}</b></td><td data-l="情緒行為表現">${esc(others(x.behaviors,x.behaviorOther))}</td><td data-l="持續時間">${esc(x.duration)}</td><td data-l="可能誘發因素">${esc(others(x.triggers,x.triggerOther))}</td><td data-l="採行安撫措施">${esc(others(x.interventions,x.interventionOther))}</td><td data-l="安撫後反應">${x.response==="持續"?'<span class="pill due">持續</span>':esc(x.response)}</td><td data-l="是否回報">${esc(reportedText(x))}</td><td data-l="紀錄人員">${esc(x.recorder||S.names[x.uid]||"")}</td></tr>`).join("")}
- </tbody></table></div>`:'<p class="note">此區間沒有表B 紀錄。</p>'}
+ </tbody></table></div>`:'<p class="note">此區間沒有表B 紀錄。</p>'}`}
  <p class="note">只有你（此頁擁有者）看得到這個總覽。其他人只看得到自己填的紀錄。</p>`;
 }
 function addDailySheets(wb,wk,bh){
@@ -1162,11 +1163,11 @@ function addDailySheets(wb,wk,bh){
  XLSX.utils.book_append_sheet(wb,wsB,"表B 情緒行為追蹤");
 }
 function exportDaily(){
- if(!window.XLSX){S.dMsg="Excel 元件尚未載入，請稍後再試。";viewDaily();return}
- if(!S.dl){S.dMsg="這個檢視無法下載檔案，請在瀏覽器或 Claude App 中開啟。";viewDaily();return}
+ if(!window.XLSX){S.dMsg="Excel 元件尚未載入，請稍後再試。";render();return}
+ if(!S.dl){S.dMsg="這個檢視無法下載檔案，請在瀏覽器或 Claude App 中開啟。";render();return}
  const [from,to]=dRange(),{wk,bh}=dRows(),wb=XLSX.utils.book_new();addDailySheets(wb,wk,bh);
  const name=`每日紀錄表AB_${from}_${to}.xlsx`;
- S.dl.save({filename:name,data:XLSX.write(wb,{bookType:"xlsx",type:"array"})}).then(()=>{S.dMsg=`已匯出 ${name}`;viewDaily()},e=>{S.dMsg=e?.code==="cancelled"||e?.code==="declined"?"已取消下載。":"下載失敗（"+(e?.code||"error")+"）";viewDaily()});
+ S.dl.save({filename:name,data:XLSX.write(wb,{bookType:"xlsx",type:"array"})}).then(()=>{S.dMsg=`已匯出 ${name}`;render()},e=>{S.dMsg=e?.code==="cancelled"||e?.code==="declined"?"已取消下載。":"下載失敗（"+(e?.code||"error")+"）";render()});
 }
 
 // ----- 事件 -----
@@ -1198,21 +1199,21 @@ document.addEventListener("change",e=>{
   if(ex){S.wk=JSON.parse(JSON.stringify(ex));S.wkMsg="這位住民這一週已有紀錄，已為你開啟。";viewWkEdit()}
   else if(S.wk.rows.every(r=>!r.marks.some(v=>v)&&!r.note)){const labels=wkLabelsFor(S.wk.resident);if(labels.join()!==S.wk.rows.map(r=>r.label).join()){S.wk.rows=labels.map(l=>({label:l,marks:Array(7).fill(""),note:""}));viewWkEdit()}}}
  else if(id==="bhName"&&!$("#bhBed").value){const k=knownResidents().find(r=>r.name===e.target.value.trim());if(k?.bedNo)$("#bhBed").value=k.bedNo}
- else if(id==="dFrom"||id==="dTo"){S[id]=e.target.value;S.dMsg="";viewDaily()}
+ else if(id==="dFrom"||id==="dTo"){S[id]=e.target.value;S.dMsg="";render()}
 });
-document.addEventListener("input",e=>{if(e.target.id==="dq"){S.dq=e.target.value;const p=e.target.selectionStart;viewDaily();const n=$("#dq");n.focus();n.setSelectionRange(p,p)}});
+document.addEventListener("input",e=>{if(e.target.id==="dq"){S.dq=e.target.value;const p=e.target.selectionStart;render();const n=$("#dq");n.focus();n.setSelectionRange(p,p)}});
 
 function startDaily(db,user){
  const sub=(kind,flag,key)=>{const t=setTimeout(()=>{if(!S[flag]){S[flag]=true;render()}},10000);
   db.doc(kind+"/"+S.uid).onSnapshot(s=>{clearTimeout(t);S[key]={...(s.data()?.entries||{})};S[flag]=true;if(["weekly","behavior"].includes(S.view))render()},()=>{clearTimeout(t);S[flag]=true;if(["weekly","behavior"].includes(S.view))render()})};
  sub("weekly","wkLoaded","wkMine");sub("behavior","bhLoaded","bhMine");
  if(!S.owner)return;
- const got={weekly:false,behavior:false},t=setTimeout(()=>{if(!S.dAllLoaded){S.dAllLoaded=true;S.dMsg="資料暫時讀不到，可能不是最新的。";if(S.view==="daily")render()}},10000);
+ const got={weekly:false,behavior:false},t=setTimeout(()=>{if(!S.dAllLoaded){S.dAllLoaded=true;S.dMsg="資料暫時讀不到，可能不是最新的。";if(["daily","weekly","behavior"].includes(S.view))render()}},10000);
  const all=(kind,key)=>db.collection(kind).onSnapshot(async snap=>{
   S[key]=snap.docs.flatMap(d=>Object.values(d.data()?.entries||{}).map(x=>({...x,uid:d.id})));got[kind]=true;
   if(got.weekly&&got.behavior){clearTimeout(t);S.dAllLoaded=true}
   try{const ids=[...new Set(S[key].map(x=>x.uid))].filter(i=>!(i in S.names));if(ids.length){const ps=await user?.profiles?.(ids);ids.forEach(i=>S.names[i]=ps?.[i]?.name||(i.startsWith("sample")?"範例資料":""))}}catch(e){}
-  if(S.view==="daily")render()},e=>{got[kind]=true;S.dAllLoaded=true;S.dMsg="讀取失敗（"+(e?.code||"error")+"）";if(S.view==="daily")render()});
+  if(["daily","weekly","behavior"].includes(S.view))render()},e=>{got[kind]=true;S.dAllLoaded=true;S.dMsg="讀取失敗（"+(e?.code||"error")+"）";if(["daily","weekly","behavior"].includes(S.view))render()});
  all("weekly","wkAll");all("behavior","bhAll");
 }
 

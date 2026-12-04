@@ -198,6 +198,7 @@
    try{const r=await call("addResident",o,passVal());SITE.roster.push(r);await choose(r.rid,err)}
    catch(e){err.textContent=/exists/.test(e.message)?"名冊上已經有這位住民（同姓名＋床號，或同住民編號），請直接從上面的名單選。":/too_many/.test(e.message)?"這一小時新增的住民太多了，請稍後再試或請管理員上傳名冊。":"建立失敗，請重新整理後再試。";b.disabled=false;b.textContent="建立並開始填表"}};
  }
+ SITE.choose=(rid,done)=>{pickDone=done;return choose(rid)};
  async function choose(rid,errEl){
   try{const o=await call("openAll",rid+"~"+passVal());const info=o.resident;primeOpen(o);cred={rid};SITE.resident=info;store.set("rs_cred",cred);
    const wasOpen=document.getElementById("rsPick");wasOpen?.remove();bar();if(wasOpen&&!pickDone&&window.__NAV)window.__NAV.replace(window.__NAV.cur||"mine");
