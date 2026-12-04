@@ -1,0 +1,883 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head><base target="_top"><meta charset="utf-8"></head><body>
+<title>住民服務計畫</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Inter+Tight:wght@600;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a care home's quarterly care-plan binder, used by staff and the director
+   IDEA the paper 服務計畫 binder: numbered sections 一 to 十五, each a ruled sheet with a goal, checkboxes and a 異動備註 margin
+   PICTURE admin: the roster table of every resident's plan with review-due status; fill: the form itself
+   COLOUR white ground, deep green #00463c band, lime-white #e6f5c8 highlight, coral #e2553f for overdue
+   TYPE Inter Tight 800 for figures + Noto Sans TC
+   LAYOUT green header band with title and figures; content below in one 1100px column; phone stacks */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0e1513);--ink:light-dark(#15201d,#e7eeeb);--mute:light-dark(#5b6b66,#9aaba5);--line:light-dark(#d9e2df,#2a3834);--soft:light-dark(#f3f7f5,#15201d);--band:#00463c;--bandink:#f2fbe9;--lime:light-dark(#e6f5c8,#27412a);--accent:light-dark(#00634f,#7fd6b4);--coral:light-dark(#c8432e,#ff8a73);--coralbg:light-dark(#fde9e5,#3a1f1a)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.6 "Noto Sans TC",system-ui,sans-serif;overflow-x:clip;margin:0}
+.wrap{max-width:1100px;margin:0 auto}
+.band{padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+header.band{background:var(--band);color:var(--bandink);margin-top:calc(-1*env(safe-area-inset-top,0px));padding-top:calc(env(safe-area-inset-top,0px) + 28px);padding-bottom:0}
+.org{font-size:14px;opacity:.8;margin:0}
+h1{font-size:clamp(30px,4.5vw,44px);line-height:1.1;letter-spacing:-.02em;margin:4px 0 18px;font-weight:900}
+.tabs{display:flex;gap:4px;flex-wrap:wrap}
+.tab{appearance:none;border:0;background:transparent;color:var(--bandink);font:inherit;font-size:15px;padding:10px 16px;border-radius:10px 10px 0 0;cursor:pointer;opacity:.8}
+.tab[aria-selected=true]{background:var(--bg);color:var(--ink);opacity:1;font-weight:700}
+.tab:hover{opacity:1}
+main.band{padding-block:24px 64px}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(9em,1fr));gap:12px;margin:0 0 22px}
+.fig{border-top:3px solid var(--accent);padding:10px 2px 0}
+.fig b{display:block;font:800 clamp(28px,4vw,38px)/1.1 "Inter Tight",sans-serif;font-variant-numeric:tabular-nums}
+.fig span{font-size:14px;color:var(--mute)}
+.fig.warn{border-color:var(--coral)}.fig.warn b{color:var(--coral)}
+.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:0 0 14px}
+.bar .grow{flex:1 1 220px}
+input,select,textarea{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:9px 11px;width:100%}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--accent);outline-offset:1px;border-color:transparent}
+textarea{resize:vertical;line-height:1.55}
+.btn{appearance:none;font:inherit;font-size:15px;font-weight:700;border-radius:9px;padding:10px 18px;cursor:pointer;border:1px solid var(--accent);background:var(--accent);color:light-dark(#fff,#0e1513);min-height:44px;white-space:nowrap}
+.btn.ghost{background:transparent;color:var(--accent)}
+.btn.danger{background:transparent;border-color:var(--coral);color:var(--coral)}
+.btn:disabled{opacity:.5;cursor:default}
+.btn:hover:not(:disabled){filter:brightness(1.08)}
+.scroll{overflow-x:auto;border:1px solid var(--line);border-radius:12px}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:13px;color:var(--mute);font-weight:500;background:var(--soft);white-space:nowrap}
+tbody tr{cursor:pointer}
+tbody tr:hover{background:var(--soft)}
+tbody tr:last-child td{border-bottom:0}
+.nw{white-space:nowrap;font-variant-numeric:tabular-nums}
+.pill{display:inline-block;font-size:13px;padding:2px 9px;border-radius:99px;background:var(--soft);white-space:nowrap}
+.pill.ok{background:var(--lime)}
+.pill.due{background:var(--coralbg);color:var(--coral);font-weight:700}
+.empty{border:1px dashed var(--line);border-radius:12px;padding:36px 20px;text-align:center;color:var(--mute)}
+.empty b{display:block;color:var(--ink);font-size:18px;margin-bottom:6px}
+.note{font-size:14px;color:var(--mute)}
+.alert{background:var(--coralbg);color:var(--ink);border-left:4px solid var(--coral);padding:12px 14px;border-radius:8px;margin:0 0 16px}
+.formgrid{display:grid;grid-template-columns:210px minmax(0,1fr);gap:28px;align-items:start}
+.toc{position:sticky;top:12px;font-size:14px;display:flex;flex-direction:column;gap:1px;max-height:calc(100vh - 24px);overflow:auto}
+.toc a{color:var(--mute);text-decoration:none;padding:5px 10px;border-radius:7px;border-left:3px solid transparent}
+.toc a:hover{color:var(--ink);background:var(--soft)}
+.toc a.done{color:var(--ink);border-left-color:var(--accent)}
+.sheet{border:1px solid var(--line);border-radius:12px;margin:0 0 18px;overflow:hidden;scroll-margin-top:12px}
+.sheet>h2{margin:0;font-size:19px;padding:12px 16px;background:var(--soft);border-bottom:1px solid var(--line);line-height:1.35}
+.sheet>h2 small{display:block;font-size:13px;font-weight:400;color:var(--mute)}
+.fields{padding:14px 16px 16px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:14px 18px}
+.f{display:flex;flex-direction:column;gap:5px}
+.f.wide{grid-column:1/-1}
+.f>label,.f>.lab{font-size:14px;font-weight:700}
+.f .hint{font-size:13px;color:var(--mute);font-weight:400}
+.unit{display:flex;align-items:center;gap:8px}.unit span{white-space:nowrap;color:var(--mute);font-size:14px}
+.opts{display:flex;flex-wrap:wrap;gap:6px}
+.opts label{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:8px;padding:7px 11px;cursor:pointer;font-size:15px;min-height:40px}
+.opts input{width:auto;margin:0;accent-color:var(--accent)}
+.opts label:has(input:checked){background:var(--lime);border-color:var(--accent)}
+.prob{border:1px solid var(--line);border-radius:10px;padding:12px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:12px;margin-bottom:10px}
+.prob .wide{grid-column:1/-1}
+.actions{position:sticky;bottom:0;background:var(--bg);border-top:1px solid var(--line);padding:12px 0 calc(12px + env(safe-area-inset-bottom,0px));display:flex;gap:10px;flex-wrap:wrap;align-items:center;z-index:2}
+.actions .msg{flex:1 1 200px;font-size:14px;color:var(--mute)}
+.detail dl{margin:0;padding:12px 16px;display:grid;grid-template-columns:minmax(120px,220px) minmax(0,1fr);gap:6px 16px}
+.detail dt{color:var(--mute);font-size:14px}
+.detail dd{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr));gap:12px}
+.card{border:1px solid var(--line);border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:6px}
+.card h3{margin:0;font-size:18px}
+.card .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:auto;padding-top:6px}
+/* 第三部 附表：表A 每週格、表B 小卡 */
+.wk th,.wk td{text-align:center;padding:6px 4px}
+.wk th:first-child,.wk td:first-child{text-align:left;min-width:14em;padding-left:10px}
+.wk td:last-child{min-width:12em}
+.wk tbody tr{cursor:default}
+.wk tbody tr:hover{background:transparent}
+.wk input{padding:7px 9px}
+.mk{appearance:none;font:700 20px/1 "Inter Tight",sans-serif;width:42px;height:42px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--mute);cursor:pointer}
+.mk[data-v="✓"]{background:var(--lime);border-color:var(--accent);color:var(--accent)}
+.mk[data-v="✕"]{background:var(--coralbg);border-color:var(--coral);color:var(--coral)}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:14px;color:var(--mute);margin:0 0 10px}
+.subtabs{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 16px}
+h2.sec{font-size:20px;margin:28px 0 10px}
+@media(max-width:600px){.wk th:first-child,.wk td:first-child{min-width:10em;position:sticky;left:0;background:var(--bg);z-index:1}.wk th:first-child{background:var(--soft)}.mk{width:38px;height:38px}}
+@media(max-width:860px){.formgrid{grid-template-columns:minmax(0,1fr)}.toc{display:none}}
+@media(max-width:600px){table{font-size:14px}th,td{padding:8px 6px}.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--line)}.stack td{display:flex;justify-content:space-between;gap:12px;border:0;padding:3px 10px}.stack td::before{content:attr(data-l);color:var(--mute);font-size:13px}.detail dl{grid-template-columns:minmax(0,1fr)}.detail dt{margin-top:6px}}
+/* 版面微調：間距 4/8/12/16/24/32，圓角 6（控制項）／10（容器），勾選仿紙本 ■／□ */
+main.band{padding-block:24px 64px}
+.figs{gap:0;border-top:2px solid var(--ink);border-bottom:1px solid var(--line);margin:0 0 24px}
+.fig{border-top:0;padding:12px 16px 12px 0}
+.fig+.fig{border-left:1px solid var(--line);padding-left:16px}
+.fig.warn{border-color:var(--line)}
+.fig b{font-size:clamp(28px,3.6vw,36px)}
+.bar{gap:8px;margin:0 0 16px}
+input,select,textarea,.btn{border-radius:6px}
+.btn{padding:10px 16px}
+.scroll,.sheet,.card,.empty{border-radius:10px}
+.prob{border-radius:6px;gap:12px}
+.toc a{border-radius:6px}
+.alert{border-radius:6px}
+.sheet{margin:0 0 16px}
+.sheet>h2{background:transparent;color:var(--accent);font-size:18px;padding:12px 16px 8px;border-bottom:1px solid var(--line)}
+.sheet>h2 small{color:var(--mute)}
+.fields{padding:16px;gap:16px 24px}
+.opts{gap:4px 8px}
+.opts label{border:0;border-radius:6px;padding:8px 8px 8px 4px;gap:8px;min-height:40px}
+.opts label:hover{background:var(--soft)}
+.opts label:has(input:checked){background:transparent;font-weight:700}
+.opts input{appearance:none;-webkit-appearance:none;width:18px;height:18px;flex:none;border:1.5px solid var(--ink);border-radius:2px;background:var(--bg);padding:0;margin:0;cursor:pointer}
+.opts input:checked{background:var(--ink);box-shadow:inset 0 0 0 2px var(--bg)}
+.opts input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+tbody tr.due td:first-child{box-shadow:inset 4px 0 0 var(--coral)}
+th{background:transparent;border-bottom:1px solid var(--ink)}
+.card{gap:8px;padding:16px}
+@media(max-width:600px){.fig{padding:12px 8px 12px 0}.fig+.fig{padding-left:8px}.figs{grid-template-columns:repeat(2,minmax(0,1fr))}.fig:nth-child(3){border-left:0;padding-left:0}.fig:nth-child(n+3){border-top:1px solid var(--line)}tbody tr.due{box-shadow:inset 4px 0 0 var(--coral)}tbody tr.due td:first-child{box-shadow:none}}
+@media(max-width:600px){.tabs{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.tab{flex:none;padding:10px 12px}}
+@media print{header.band,.actions,.bar,.toc{display:none}.sheet{break-inside:avoid}}
+</style>
+
+<header class="band"><div class="wrap">
+  <p class="org">住民服務計畫暨 24 小時日常照顧整合手冊</p>
+  <h1>個別化住民服務計畫</h1>
+  <nav class="tabs" id="tabs" role="tablist"></nav>
+</div></header>
+<main class="band"><div class="wrap" id="app"><p class="note">載入中…</p></div></main>
+
+<script>
+// 讓同一份頁面程式在 Google Apps Script 網站上執行：把 Claude 成品的 db／user／downloads 換成 google.script.run
+(function(){
+ if(!(window.google&&google.script&&google.script.run))return;
+ const call=(fn,...a)=>new Promise((res,rej)=>google.script.run.withSuccessHandler(res).withFailureHandler(e=>{const m=String(e&&e.message||e);rej({code:/forbidden|bad_path/.test(m)?"invalid_argument":"unavailable",message:m})})[fn](...a));
+ let token="";
+ try{token=localStorage.getItem("rs_token")||""}catch(e){}
+ if(!/^[a-f0-9]{32}$/.test(token)){const b=new Uint8Array(16);crypto.getRandomValues(b);token=[...b].map(x=>x.toString(16).padStart(2,"0")).join("");try{localStorage.setItem("rs_token",token)}catch(e){}}
+ const who=call("whoami").catch(()=>({admin:false}));
+ const snapOf=(id,obj)=>({id,exists:!!obj,data:()=>obj||undefined,metadata:{fromCache:false,hasPendingWrites:false}});
+ const docL={},colL={};
+ async function fireDoc(path){const L=docL[path];if(!L||!L.length)return;try{const j=await call("getDoc",path,token);const s=snapOf(path.split("/")[1],j?JSON.parse(j):null);L.forEach(l=>l.next(s))}catch(e){L.forEach(l=>l.err&&l.err(e))}}
+ async function fireCol(kind){const L=colL[kind];if(!L||!L.length)return;try{const rows=await call("listKind",kind);const docs=rows.map(r=>snapOf(r.id,r.json?JSON.parse(r.json):null));const q={docs,size:docs.length,empty:!docs.length,docChanges:()=>[],metadata:{fromCache:false,hasPendingWrites:false}};L.forEach(l=>l.next(q))}catch(e){L.forEach(l=>l.err&&l.err(e))}}
+ setInterval(()=>{if(document.visibilityState==="visible")Object.keys(colL).forEach(fireCol)},60000);
+ const db={
+  doc:path=>({path,id:path.split("/").pop(),
+   get:async()=>{const j=await call("getDoc",path,token);return snapOf(path.split("/")[1],j?JSON.parse(j):null)},
+   set:async data=>{await call("setDoc",path,token,JSON.stringify(data));fireDoc(path);fireCol(path.split("/")[0])},
+   onSnapshot:(next,err)=>{(docL[path]=docL[path]||[]).push({next,err});fireDoc(path);return()=>{docL[path]=docL[path].filter(l=>l.next!==next)}}}),
+  collection:kind=>{const q={path:kind,where:()=>q,orderBy:()=>q,limit:()=>q,
+   get:async()=>{const rows=await call("listKind",kind);const docs=rows.map(r=>snapOf(r.id,JSON.parse(r.json||"null")));return{docs,size:docs.length,empty:!docs.length}},
+   onSnapshot:(next,err)=>{(colL[kind]=colL[kind]||[]).push({next,err});fireCol(kind);return()=>{colL[kind]=colL[kind].filter(l=>l.next!==next)}}};return q}
+ };
+ const user={isOwner:async()=>(await who).admin,canEdit:async()=>(await who).admin,id:async()=>token,me:async()=>({id:token}),can:async()=>true,profiles:async()=>({})};
+ const downloads={save:async({filename,data})=>{const blob=data instanceof Blob?data:new Blob([data]);const u=URL.createObjectURL(blob);const a=document.createElement("a");a.href=u;a.download=filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),30000)}};
+ const caps={db,user,downloads};
+ window.claude={use:async n=>caps[n]||null};
+})();
+</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/docx@8.5.0/build/index.umd.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script>
+{
+// ---------- 表單定義（第一部 十五項）。選項標 * 為推測，待機構確認 ----------
+const NOTE={k:"note",l:"異動／專業補強備註",t:"textarea"};
+const GOAL={k:"goal",l:"照護目標",t:"textarea"};
+const AS=["自理","部分協助","全面協助"];
+const SECTIONS=[
+ {id:"s1",title:"一、基本資訊",fields:[
+  {k:"height",l:"身高",t:"number",u:"公分"},{k:"weight",l:"體重",t:"number",u:"公斤"},
+  {k:"welfare",l:"福利身份",t:"text"},{k:"barthel",l:"失能程度：巴氏量表",t:"number",u:"分"},
+  {k:"cms",l:"CMS 等級",t:"number",u:"級"},{k:"diseases",l:"疾病史",t:"text"},
+  {k:"contact",l:"主要連絡人",t:"text"},{k:"phone",l:"聯絡電話",t:"text"},
+  {k:"family",l:"家庭狀況與支持系統",t:"textarea",h:"主要決策家屬、居住地及探訪支援情形"}]},
+ {id:"s2",title:"二、服務目標",sub:"個案、家屬、機構共同討論：阿公阿嬤會想怎麼過？",fields:[
+  {k:"goal",l:"服務目標",t:"textarea"},{k:"focus",l:"季評值追蹤重點",t:"textarea"},NOTE]},
+ {id:"s3",title:"三、照護風險警示",sub:"過敏、藥物反應、跌倒、慢性病、吞嚥與情緒行為風險",fields:[
+  {k:"risks",l:"風險項目（一行一項）",t:"textarea"},{k:"allergy",l:"過敏史／藥物反應",t:"radio",o:["無","有"]},
+  {k:"allergyNote",l:"過敏說明",t:"text"},NOTE]},
+ {id:"s4",title:"四、意識及溝通評估",sub:"SPMSQ & 身體評估",fields:[GOAL,
+  {k:"dementia",l:"失智程度（SPMSQ）",t:"radio",o:["無","輕度","中度","重度"]},
+  {k:"spmsq",l:"SPMSQ 錯題數",t:"number",u:"題"},{k:"spmsqDate",l:"SPMSQ 評估日",t:"date"},
+  {k:"conscious",l:"意識狀態",t:"radio",o:["清醒","嗜睡","混亂","昏迷"]},
+  {k:"vision",l:"視力",t:"radio",o:["良好","模糊","失明"]},{k:"hearing",l:"聽力",t:"radio",o:["良好","重聽","失聰"]},
+  {k:"speech",l:"說話",t:"radio",o:["有意願","無意願","無法言語"]},
+  {k:"lang",l:"使用語言",t:"checks",o:["國語","台語","客語","原住民語","其他"]},
+  {k:"express",l:"表達能力",t:"radio",o:["有","部分","無"]},
+  {k:"aid",l:"使用輔具",t:"radio",o:["無","眼鏡","助聽器","溝通板","其他"]},NOTE]},
+ {id:"s5",title:"五、移動及位移評估",sub:"ADLs & IADLs & 大小肌肉控制評估",fields:[GOAL,
+  {k:"activity",l:"活動型態",t:"checks",o:["獨立行走","他人攙扶","監督移動","鼓勵活動能力","臥床"]},
+  {k:"mobAid",l:"使用輔具",t:"checks",o:["無","拐杖","助行器","輪椅"]},
+  {k:"knee",l:"膝關節",t:"radio",o:["正常","異常"]},
+  {k:"ru",l:"右上肢肌力（0–5）",t:"number",u:"分"},{k:"lu",l:"左上肢肌力（0–5）",t:"number",u:"分"},
+  {k:"rl",l:"右下肢肌力（0–5）",t:"number",u:"分"},{k:"ll",l:"左下肢肌力（0–5）",t:"number",u:"分"},
+  {k:"transfer",l:"移位輔助",t:"checks",o:["獨立","部分協助","全面協助","協助上下床"]},
+  {k:"side",l:"協助側",t:"radio",o:["左側","右側"]},NOTE]},
+ {id:"s6",title:"六、營養及水分評估",sub:"營養評估 & 飲食規劃 & 營養計畫",fields:[GOAL,
+  {k:"oral",l:"口腔狀況",t:"radio",o:["正常","異常"]},{k:"chew",l:"咀嚼能力",t:"radio",o:["良好","普通","不佳"]},
+  {k:"intake",l:"進食量",t:"radio",o:["全量","3/4","1/2","1/4 以下"]},
+  {k:"speed",l:"進食時間",t:"radio",o:["正常","比同儕慢"]},
+  {k:"form",l:"飲食型態",t:"radio",o:["普通餐","軟質餐","剁碎餐","攪打餐","管灌"]},
+  {k:"freq",l:"進食頻率",t:"radio",o:["正常","異常"]},
+  {k:"tools",l:"用餐協助工具",t:"checks",o:["易握餐具","用餐圍巾","餐桌板"]},
+  {k:"diet",l:"特殊飲食",t:"checks",o:["無","控糖／糖尿病飲食","低鹽","低蛋白","其他"]},
+  {k:"kcal",l:"一日目標熱量",t:"number",u:"大卡"},
+  {k:"drink",l:"喝水習慣",t:"radio",o:["主動喝","需提醒","需餵食"]},
+  {k:"drinkTool",l:"喝水協助工具",t:"checks",o:["杯子","吸管","湯匙"]},
+  {k:"water",l:"一日平均飲水量",t:"number",u:"C.C."},
+  {k:"thick",l:"輔助物",t:"radio",o:["無","增稠劑"]},NOTE]},
+ {id:"s7",title:"七、排泄評估",sub:"身體評估及排泄照護計畫",fields:[GOAL,
+  {k:"urine",l:"排尿型態",t:"radio",o:["正常","頻尿","失禁","存留導尿"]},
+  {k:"diaper",l:"尿布使用",t:"radio",o:["無","夜間","全日"]},
+  {k:"toiletAid",l:"如廁輔助設備",t:"radio",o:["無","便盆椅","扶手"]},
+  {k:"toiletHelp",l:"如廁協助",t:"radio",o:["自理","部分協助","尿布全日使用"]},
+  {k:"bowelFreq",l:"排便次數",t:"text",h:"例：每天 1 次"},
+  {k:"bowelAmt",l:"排便量",t:"radio",o:["正常","偶爾多偶爾少","少"]},
+  {k:"bowelType",l:"排便型態",t:"radio",o:["正常","便秘","腹瀉"]},
+  {k:"bowelAid",l:"輔助方式",t:"checks",o:["無","腹部按摩","補水","軟便劑","灌腸"]},NOTE]},
+ {id:"s8",title:"八、皮膚照護評估",sub:"壓力性損傷危險評估 & 傷口紀錄",fields:[GOAL,
+  {k:"risk",l:"壓瘡風險",t:"radio",o:["低風險","中風險","高風險"]},
+  {k:"braden",l:"Braden Scale 評分",t:"number",u:"分"},{k:"bradenDate",l:"Braden 評估日",t:"date"},
+  {k:"aids",l:"減壓輔具",t:"checks",o:["氣墊床","輪椅減壓坐墊"]},
+  {k:"relief",l:"減壓處置",t:"checks",o:["床上翻身","椅子上減壓"]},
+  {k:"reliefMin",l:"椅上減壓頻率（每幾分鐘一次）",t:"number",u:"分鐘"},
+  {k:"skin",l:"皮膚狀況",t:"checks",o:["完整","易尿布疹","皮膚乾燥","有傷口"]},
+  {k:"products",l:"輔助品",t:"checks",o:["潤膚乳","皮膚乳膏"]},NOTE]},
+ {id:"s9",title:"九、個人衛生清潔評估",sub:"日常生活清潔與尊嚴維護",fields:[GOAL,
+  {k:"bath",l:"洗澡模式",t:"radio",o:AS},{k:"bathWay",l:"洗澡方式",t:"radio",o:["坐式淋浴","站立淋浴","床上擦澡","盆浴"]},
+  {k:"bathFreq",l:"洗澡頻率",t:"radio",o:["一天一次","兩天一次","一週兩次"]},
+  {k:"bathItems",l:"洗澡輔助品",t:"checks",o:["沐浴乳","乳液"]},
+  {k:"dress",l:"穿脫衣",t:"radio",o:AS},{k:"dressReq",l:"著裝要求",t:"checks",o:["透氣","寬鬆","保暖"]},
+  {k:"hair",l:"頭髮",t:"radio",o:AS},{k:"nails",l:"指甲／足部護理",t:"radio",o:AS},
+  {k:"teeth",l:"牙齒",t:"radio",o:AS},{k:"denture",l:"假牙",t:"radio",o:[...AS,"無假牙"]},NOTE]},
+ {id:"s10",title:"十、日常作息及睡眠評估",sub:"生活節律與夜間安全維護",fields:[GOAL,
+  {k:"wake",l:"起床時間",t:"time"},{k:"nap",l:"午休時間",t:"text",h:"例：12:00～14:00"},
+  {k:"sleep",l:"睡覺時間",t:"time"},{k:"pillow",l:"寢具",t:"radio",o:["需要枕頭","不需要枕頭"]},
+  {k:"sleepAid",l:"助眠",t:"radio",o:["無","有"]},{k:"rail",l:"床欄／保護",t:"radio",o:["無","單側","雙側"]},
+  {k:"night",l:"夜間模式",t:"checks",o:["安穩","頻繁醒來","難入睡"]},
+  {k:"pref",l:"其他偏好",t:"text"},{k:"round",l:"夜間巡查",t:"radio",o:["每 2 小時","每 4 小時"]},NOTE]},
+ {id:"s11",title:"十一、心靈及活動評估",sub:"社會功能評估 & 個別化活動評估",fields:[GOAL,
+  {k:"willing",l:"參與活動",t:"radio",o:["有意願","無意願"]},
+  {k:"visit",l:"家人／朋友探訪聯繫頻率",t:"text"},{k:"faith",l:"宗教信仰／文化習俗",t:"text"},
+  {k:"hobby",l:"愛好／興趣",t:"text"},{k:"work",l:"工作經歷",t:"text"},
+  {k:"acts",l:"活動參與",t:"checks",o:["體能活動","認知促進","手作料理","人際互動","宗教活動"]},NOTE]},
+ {id:"s12",title:"十二、情緒及行為評估",sub:"BSRS-5 & GDS-15",fields:[GOAL,
+  {k:"bsrs",l:"BSRS-5",t:"number",u:"分"},{k:"gds",l:"GDS-15",t:"number",u:"分"},
+  {k:"scaleDate",l:"量表評估日",t:"date"},{k:"abnormal",l:"異常行為",t:"radio",o:["無","有"]},
+  {k:"emotion",l:"情緒",t:"checks",o:["不斷哭泣","焦慮","憂鬱","易怒"]},
+  {k:"verbal",l:"言語",t:"checks",o:["無","謾罵","重複言語","吵鬧"]},
+  {k:"body",l:"身體",t:"checks",o:["無","躁動不安","遊走","攻擊"]},
+  {k:"strategy",l:"情緒協助策略",t:"checks",o:["人員安撫","外出散步","音樂／宗教","活動轉移"]},NOTE]},
+ {id:"s13",title:"十三、附加備註",sub:"特殊需求、約束確認、疼痛、熱敷／輔助治療、心律調節器等",fields:[
+  {k:"special",l:"特殊事項",t:"radio",o:["無特殊事項","有"]},{k:"detail",l:"說明",t:"textarea"},
+  {k:"note",l:"評估備註",t:"textarea"}]},
+ {id:"s14",title:"十四、特殊護理計畫",sub:"高風險與專案追蹤項目",fields:[
+  {k:"cats",l:"啟用之特殊護理計畫類別",t:"checks",o:["藥物治療","疼痛管理","管路護理","復健療法","約束管理","傷口護理","洗腎治療","緩和安寧","其它"]},
+  {k:"catOther",l:"其它類別說明",t:"text"},{k:"problems",l:"護理問題計畫明細",t:"problems"}]},
+ {id:"s15",title:"十五、跨專業團隊審查暨共同討論確認",sub:"輸入姓名代表確認；正式紙本可列印後親簽",fields:[
+  {k:"director",l:"機構主管／主任",t:"text"},{k:"directorDate",l:"日期",t:"date"},
+  {k:"nurse",l:"主責護理師",t:"text"},{k:"nurseDate",l:"日期",t:"date"},
+  {k:"social",l:"社工師／社工員",t:"text"},{k:"socialDate",l:"日期",t:"date"},
+  {k:"aide",l:"主責照服員",t:"text"},{k:"aideDate",l:"日期",t:"date"},
+  {k:"diet",l:"營養師／復健治療師",t:"text"},{k:"dietDate",l:"日期",t:"date"},
+  {k:"family",l:"住民或主要家屬",t:"text"},{k:"relation",l:"關係",t:"text"},{k:"familyDate",l:"日期",t:"date"}]}
+];
+const PROB=[{k:"title",l:"護理問題",t:"text"},{k:"steps",l:"具體介入措施",t:"textarea"},{k:"period",l:"預計期間",t:"text"},
+ {k:"evalDate",l:"完成／評值日",t:"date"},{k:"result",l:"評值結果",t:"radio",o:["達成","部分達成","未達成（修訂）"]},{k:"evalNote",l:"評值結果與備註",t:"textarea"}];
+const RES=[{k:"name",l:"住民姓名",t:"text",req:1},{k:"gender",l:"性別",t:"radio",o:["女","男"]},{k:"birth",l:"出生日期",t:"date"},
+ {k:"bedNo",l:"床號",t:"text"},{k:"residentNo",l:"住民編號",t:"text"},{k:"religion",l:"宗教",t:"text"},{k:"language",l:"主要語言",t:"text"}];
+const HEAD=[{k:"planType",l:"計畫類別",t:"radio",o:["定期修訂","新進初評"]},{k:"period",l:"計畫期間",t:"text"},
+ {k:"planDate",l:"擬訂／修訂日期",t:"date"},{k:"nextReview",l:"下次評值日期",t:"date"}];
+
+// ---------- 工具 ----------
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const pad=n=>String(n).padStart(2,"0");
+const ymd=d=>`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const today=()=>ymd(new Date());
+const addMonths=(s,m)=>{const [y,mo,d]=s.split("-").map(Number);const dt=new Date(y,mo-1+m,d);return ymd(dt)};
+const daysTo=s=>{if(!s)return null;const [y,m,d]=s.split("-").map(Number);const t=new Date();t.setHours(0,0,0,0);return Math.round((new Date(y,m-1,d)-t)/864e5)};
+const age=b=>{if(!b)return"";const [y,m,d]=b.split("-").map(Number);const t=new Date();let a=t.getFullYear()-y;if(t.getMonth()+1<m||(t.getMonth()+1===m&&t.getDate()<d))a--;return a>=0?a:""};
+const show=(f,v)=>v==null||v===""||(Array.isArray(v)&&!v.length)?"":f.t==="checks"?v.join("、"):f.t==="problems"?v.map((p,i)=>`問題${i+1}：${p.title||""}${p.steps?"\n措施：\n"+p.steps:""}${p.period?"\n預計期間："+p.period:""}${p.evalDate?"\n評值日："+p.evalDate:""}${p.result?"\n結果："+p.result:""}${p.evalNote?"\n備註："+p.evalNote:""}`).join("\n\n"):f.u?`${v} ${f.u}`:String(v);
+const newId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+
+// ---------- 狀態 ----------
+const S={ready:false,lastView:null,db:null,user:null,uid:null,owner:false,canWrite:true,mine:{},mineLoaded:false,all:[],allLoaded:false,names:{},view:"",edit:null,detail:null,q:"",msg:""};
+
+// ---------- 欄位輸入元件 ----------
+function input(f,name,val,wide){
+ const id="i_"+name.replace(/[^\w-]/g,"_");
+ const w=wide||f.t==="textarea"||f.t==="problems"||(f.t==="checks"&&f.o.length>4)?" wide":"";
+ let ctl="";
+ if(f.t==="textarea")ctl=`<textarea id="${id}" data-k="${name}" rows="3">${esc(val)}</textarea>`;
+ else if(f.t==="radio")ctl=`<div class="opts" role="radiogroup">${f.o.map(o=>`<label><input type="radio" name="${name}" data-k="${name}" value="${esc(o)}"${val===o?" checked":""}>${esc(o)}</label>`).join("")}</div>`;
+ else if(f.t==="checks")ctl=`<div class="opts">${f.o.map(o=>`<label><input type="checkbox" data-k="${name}" value="${esc(o)}"${(val||[]).includes(o)?" checked":""}>${esc(o)}</label>`).join("")}</div>`;
+ else if(f.t==="problems")ctl=`<div id="probs">${(val&&val.length?val:[{}]).map(probRow).join("")}</div><div><button type="button" class="btn ghost" id="addProb">＋ 新增護理問題</button></div>`;
+ else{const ty=f.t==="number"?"number":f.t;const inp=`<input id="${id}" type="${ty}" data-k="${name}" value="${esc(val)}"${f.t==="number"?' step="any" inputmode="decimal"':""}${f.req?" required":""}>`;ctl=f.u?`<div class="unit">${inp}<span>${esc(f.u)}</span></div>`:inp}
+ const lab=f.t==="radio"||f.t==="checks"||f.t==="problems"?`<span class="lab">${esc(f.l)}</span>`:`<label for="${id}">${esc(f.l)}${f.req?" *":""}${f.h?` <span class="hint">${esc(f.h)}</span>`:""}</label>`;
+ return `<div class="f${w}">${lab}${ctl}</div>`;
+}
+let probN=0;
+function probRow(p){const n="p"+(probN++);return `<div class="prob" data-prob>${PROB.map(f=>input(f,n+"."+f.k,p[f.k],f.t==="textarea")).join("")}<div class="wide"><button type="button" class="btn danger" data-delprob>刪除此問題</button></div></div>`}
+function readField(root,f,name){
+ if(f.t==="radio")return root.querySelector(`input[data-k="${CSS.escape(name)}"]:checked`)?.value||"";
+ if(f.t==="checks")return [...root.querySelectorAll(`input[data-k="${CSS.escape(name)}"]:checked`)].map(e=>e.value);
+ if(f.t==="problems")return [...root.querySelectorAll("[data-prob]")].map(el=>{const n=el.querySelector("[data-k]").dataset.k.split(".")[0];const o={};PROB.forEach(pf=>o[pf.k]=readField(el,pf,n+"."+pf.k));return o}).filter(o=>Object.values(o).some(v=>v));
+ const el=root.querySelector(`[data-k="${CSS.escape(name)}"]`);return el?el.value.trim():"";
+}
+function collect(){
+ const root=$("#planForm"),r={},h={},d={};
+ RES.forEach(f=>r[f.k]=readField(root,f,"r."+f.k));
+ HEAD.forEach(f=>h[f.k]=readField(root,f,"h."+f.k));
+ SECTIONS.forEach(s=>s.fields.forEach(f=>{const n=s.id+"."+f.k;d[n]=readField(root,f,n)}));
+ return {resident:r,header:h,data:d};
+}
+const filled=(form,s)=>s.fields.some(f=>{const v=form.data?.[s.id+"."+f.k];return Array.isArray(v)?v.length:v});
+
+// ---------- 畫面 ----------
+function tabs(){
+ const t=[];if(S.owner)t.push(["admin","管理總覽"],["daily","每日紀錄總覽"]);t.push(["mine",S.owner?"我填的表單":"我的表單"],["weekly","表A 每週檢核"],["behavior","表B 情緒行為"]);
+ const cur=S.view==="edit"?"mine":S.view==="detail"?(S.detail?.from||"admin"):S.view==="wkEdit"?"weekly":S.view==="bhEdit"?"behavior":S.view;
+ $("#tabs").innerHTML=t.map(([v,l])=>`<button class="tab" role="tab" data-tab="${v}" aria-selected="${cur===v}">${l}</button>`).join("");
+}
+function render(){tabs();if(!S.ready&&S.view!=="edit"){$("#app").innerHTML='<p class="note">載入中…</p>';return}({admin:viewAdmin,mine:viewMine,edit:viewEdit,detail:viewDetail,weekly:viewWeekly,wkEdit:viewWkEdit,behavior:viewBehavior,bhEdit:viewBhEdit,daily:viewDaily}[S.view]||viewMine)();if(S.view!==S.lastView||S.view==="detail"){S.lastView=S.view;try{window.scrollTo(0,0)}catch(e){}}}
+
+function rowsAll(){
+ const q=S.q.trim();
+ return S.all.filter(x=>!q||[x.resident?.name,x.resident?.bedNo,x.resident?.residentNo,S.names[x.uid]].some(v=>(v||"").includes(q)))
+  .sort((a,b)=>(a.resident?.bedNo||"").localeCompare(b.resident?.bedNo||"","zh-Hant",{numeric:true})||(b.header?.planDate||"").localeCompare(a.header?.planDate||""));
+}
+function dueCell(x){const d=daysTo(x.header?.nextReview);if(d==null)return'<span class="pill">未填</span>';if(d<0)return`<span class="pill due">逾期 ${-d} 天</span>`;if(d<=30)return`<span class="pill due">${d} 天後</span>`;return`<span class="pill ok">${esc(x.header.nextReview)}</span>`}
+function viewAdmin(){
+ const app=$("#app");
+ if(!S.allLoaded){app.innerHTML='<p class="note">正在讀取全部住民資料…</p>';return}
+ const all=S.all,res=new Set(all.map(x=>(x.resident?.name||"")+"|"+(x.resident?.bedNo||""))),drafts=all.filter(x=>x.status!=="submitted").length;
+ const due=all.filter(x=>{const d=daysTo(x.header?.nextReview);return d!=null&&d<=30}).length;
+ const rows=rowsAll();
+ app.innerHTML=`<div class="figs">
+  <div class="fig"><b>${res.size}</b><span>位住民</span></div>
+  <div class="fig"><b>${all.length}</b><span>份服務計畫</span></div>
+  <div class="fig"><b>${drafts}</b><span>份草稿未送出</span></div>
+  <div class="fig${due?" warn":""}"><b>${due}</b><span>份 30 天內需評值或已逾期</span></div></div>
+ <div class="bar"><div class="grow"><input id="q" type="search" placeholder="搜尋姓名、床號、編號或填表人" value="${esc(S.q)}" aria-label="搜尋"></div>
+  <button class="btn ghost" id="wordAll"${rows.length?"":" disabled"}>全部 Word（ZIP）</button><button class="btn" id="xlsx"${rows.length?"":" disabled"}>匯出 Excel（${rows.length} 份）</button></div>
+ ${S.msg?`<p class="note" id="msg">${esc(S.msg)}</p>`:""}
+ ${all.length?`<div class="scroll"><table class="stack"><thead><tr><th>床號</th><th>住民姓名</th><th>年齡</th><th>計畫類別</th><th>擬訂日期</th><th>下次評值</th><th>狀態</th><th>填表人</th><th>最後更新</th></tr></thead><tbody>
+ ${rows.map(x=>`<tr${(d=>d!=null&&d<=30?' class="due"':"")(daysTo(x.header?.nextReview))} data-open="${esc(x.uid)}|${esc(x.id)}"><td data-l="床號" class="nw">${esc(x.resident?.bedNo||"—")}</td><td data-l="住民姓名"><b>${esc(x.resident?.name||"（未填姓名）")}</b></td><td data-l="年齡" class="nw">${esc(age(x.resident?.birth))}</td><td data-l="計畫類別">${esc(x.header?.planType||"")}</td><td data-l="擬訂日期" class="nw">${esc(x.header?.planDate||"")}</td><td data-l="下次評值">${dueCell(x)}</td><td data-l="狀態">${x.status==="submitted"?'<span class="pill ok">已送出</span>':'<span class="pill">草稿</span>'}</td><td data-l="填表人">${esc(S.names[x.uid]||"")}</td><td data-l="最後更新" class="nw">${esc((x.updatedAt||"").slice(0,16).replace("T"," "))}</td></tr>`).join("")}
+ </tbody></table></div>${rows.length?"":'<p class="note">沒有符合搜尋的資料。</p>'}`
+ :`<div class="empty"><b>還沒有人填寫服務計畫</b>分享這個頁面給填表的人，他們送出後會即時出現在這裡。你也可以到「我填的表單」自己先填一份。</div>`}
+ <p class="note">只有你（網站擁有者，登入 Google）看得到這個總覽。填表的人只看得到自己在這台裝置填的表單。</p>`;
+ const q=$("#q");q.oninput=()=>{S.q=q.value;const pos=q.selectionStart;viewAdmin();const n=$("#q");n.focus();n.setSelectionRange(pos,pos)};
+}
+function viewMine(){
+ const app=$("#app"),list=Object.values(S.mine).sort((a,b)=>(b.updatedAt||"").localeCompare(a.updatedAt||""));
+ if(!S.db||!S.uid){app.innerHTML=`<div class="alert"><b>目前無法填寫。</b>請先登入 claude.ai，並請管理員把你加入這個頁面的分享名單（需有可編輯資料的權限）後重新開啟。</div>`;return}
+ if(!S.mineLoaded){app.innerHTML='<p class="note">正在讀取你的表單…</p>';return}
+ app.innerHTML=`${S.canWrite?"":`<div class="alert"><b>你目前只有檢視權限，無法送出。</b>請管理員把你在分享名單中的權限調高後再試。</div>`}
+ <div class="bar"><div class="grow"><p style="margin:0">每位住民每 3 個月評值修訂一次。草稿會保留，送出後管理員即可看到。</p></div><button class="btn" id="new"${S.canWrite?"":" disabled"}>＋ 新增服務計畫</button></div>
+ ${list.length?`<div class="cards">${list.map(x=>`<div class="card"><h3>${esc(x.resident?.name||"（未填姓名）")}</h3>
+  <div class="note">床號 ${esc(x.resident?.bedNo||"—")}・${esc(x.header?.planType||"")}・擬訂 ${esc(x.header?.planDate||"—")}</div>
+  <div>${x.status==="submitted"?'<span class="pill ok">已送出</span>':'<span class="pill">草稿</span>'} <span class="note">已填 ${SECTIONS.filter(s=>filled(x,s)).length}／15 項</span></div>
+  <div class="row"><button class="btn ghost" data-edit="${esc(x.id)}">${S.canWrite?"編輯":"檢視"}</button><button class="btn ghost" data-view="${esc(x.id)}">檢視</button></div></div>`).join("")}</div>`
+ :`<div class="empty"><b>你還沒有填寫任何服務計畫</b>按「新增服務計畫」開始，表單分十五項，可以先存草稿分次完成。</div>`}`;
+}
+function viewEdit(){
+ const x=S.edit,app=$("#app");probN=0;
+ app.innerHTML=`<form id="planForm" novalidate><div class="formgrid"><nav class="toc" id="toc">
+  <a href="#sec-res">住民與計畫資料</a>${SECTIONS.map(s=>`<a href="#sec-${s.id}" data-toc="${s.id}">${esc(s.title)}</a>`).join("")}</nav><div>
+  <section class="sheet" id="sec-res"><h2>住民與計畫資料</h2><div class="fields">${RES.map(f=>input(f,"r."+f.k,x.resident?.[f.k])).join("")}${HEAD.map(f=>input(f,"h."+f.k,x.header?.[f.k])).join("")}</div></section>
+  ${SECTIONS.map(s=>`<section class="sheet" id="sec-${s.id}"><h2>${esc(s.title)}${s.sub?`<small>${esc(s.sub)}</small>`:""}</h2><div class="fields">${s.fields.map(f=>input(f,s.id+"."+f.k,x.data?.[s.id+"."+f.k])).join("")}</div></section>`).join("")}
+  <p class="note">標示「推測」的選項：原始紙本只印出已勾選項目，其餘選項為常見長照評估選項，機構可再調整。</p>
+  <div class="actions"><span class="msg" id="saveMsg">${x.status==="submitted"?"這份已送出，修改後再按送出會更新。":"尚未送出。"}</span>
+   <button type="button" class="btn ghost" id="cancel">返回</button>
+   ${x._new?"":'<button type="button" class="btn danger" id="del">刪除</button>'}
+   <button type="button" class="btn ghost" id="draft">存草稿</button><button type="submit" class="btn" id="submit">送出</button></div>
+ </div></div></form>`;
+ markToc();
+}
+function markToc(){const x=S.edit;if(!x)return;document.querySelectorAll("[data-toc]").forEach(a=>{const s=SECTIONS.find(s=>s.id===a.dataset.toc);a.classList.toggle("done",!!filled(x,s))})}
+function viewDetail(){
+ const x=S.detail.form,app=$("#app");
+ const dl=pairs=>`<dl>${pairs.filter(([,v])=>v!=="").map(([l,v])=>`<dt>${esc(l)}</dt><dd>${esc(v)}</dd>`).join("")||"<dd class=note>（未填）</dd>"}</dl>`;
+ app.innerHTML=`<div class="bar"><button class="btn ghost" id="back">← 返回</button><button class="btn" id="word">下載 Word</button><div class="grow"><b style="font-size:22px">${esc(x.resident?.name||"")}</b> <span class="note">床號 ${esc(x.resident?.bedNo||"—")}・${esc(x.header?.planType||"")}・${x.status==="submitted"?"已送出":"草稿"}${S.names[S.detail.uid]?"・填表人 "+esc(S.names[S.detail.uid]):""}</span></div></div>
+ ${S.msg?`<p class="note">${esc(S.msg)}</p>`:""}<div class="detail"><section class="sheet"><h2>住民與計畫資料</h2>${dl([...RES.map(f=>[f.l,show(f,x.resident?.[f.k])]),["年齡",String(age(x.resident?.birth))],...HEAD.map(f=>[f.l,show(f,x.header?.[f.k])])])}</section>
+ ${SECTIONS.map(s=>`<section class="sheet"><h2>${esc(s.title)}</h2>${dl(s.fields.map(f=>[f.l,show(f,x.data?.[s.id+"."+f.k])]))}</section>`).join("")}</div>`;
+}
+
+// ---------- 動作 ----------
+async function saveMine(){
+ const d=S.db.doc("plans/"+S.uid);
+ await d.set({forms:S.mine,updatedAt:new Date().toISOString()});
+}
+async function save(submit){
+ const btns=document.querySelectorAll(".actions .btn");btns.forEach(b=>b.disabled=true);
+ const m=$("#saveMsg"),c=collect();
+ if(submit&&!c.resident.name){m.textContent="請填寫住民姓名後再送出。";m.style.color="var(--coral)";btns.forEach(b=>b.disabled=false);$("[data-k='r.name']").focus();return}
+ const now=new Date().toISOString(),prev=S.edit;
+ const form={id:prev.id,...c,status:submit?"submitted":(prev.status||"draft"),createdAt:prev.createdAt||now,updatedAt:now};
+ const before=S.mine[form.id];S.mine={...S.mine,[form.id]:form};
+ try{await saveMine();S.edit={...form};markToc();
+  if(submit){S.view="mine";S.edit=null;render()}else{m.textContent="草稿已儲存（"+now.slice(11,16)+"）";m.style.color=""}
+ }catch(e){if(before)S.mine={...S.mine,[form.id]:before};else{const {[form.id]:_,...rest}=S.mine;S.mine=rest}
+  if(e?.code==="invalid_argument"){S.canWrite=false;m.textContent="你沒有寫入權限，請管理員調整分享權限。"}
+  else if(e?.code==="quota_exceeded")m.textContent="儲存空間已滿，請刪除舊的表單後再試。";
+  else m.textContent="儲存失敗，請稍後再試。（"+(e?.code||"error")+"）";m.style.color="var(--coral)"}
+ btns.forEach(b=>b.disabled=false);
+}
+const DEL={armed:false};
+async function delForm(){
+ const b=$("#del");if(!DEL.armed){DEL.armed=true;b.textContent="再按一次確認刪除";setTimeout(()=>{DEL.armed=false;if($("#del"))$("#del").textContent="刪除"},4000);return}
+ DEL.armed=false;const id=S.edit.id,before=S.mine;const {[id]:_,...rest}=S.mine;S.mine=rest;
+ try{await saveMine();S.view="mine";S.edit=null;render()}catch(e){S.mine=before;$("#saveMsg").textContent="刪除失敗，請稍後再試。"}
+}
+function exportXlsx(){
+ const rows=rowsAll();if(!rows.length||!window.XLSX){S.msg="Excel 元件尚未載入，請稍後再試。";render();return}
+ const base=["住民姓名","性別","出生日期","年齡","床號","住民編號","宗教","主要語言","計畫類別","計畫期間","擬訂／修訂日期","下次評值日期","狀態","填表人","最後更新"];
+ const sf=[];SECTIONS.forEach(s=>s.fields.forEach(f=>sf.push([s,f])));
+ const head=[...base,...sf.map(([s,f])=>`${s.title.split("、")[0]}、${f.l}${f.u?`（${f.u}）`:""}`)];
+ const main=rows.map(x=>[x.resident?.name,x.resident?.gender,x.resident?.birth,age(x.resident?.birth),x.resident?.bedNo,x.resident?.residentNo,x.resident?.religion,x.resident?.language,x.header?.planType,x.header?.period,x.header?.planDate,x.header?.nextReview,x.status==="submitted"?"已送出":"草稿",S.names[x.uid]||"",(x.updatedAt||"").slice(0,16).replace("T"," "),
+  ...sf.map(([s,f])=>{const v=x.data?.[s.id+"."+f.k];return f.t==="number"&&v!==""&&v!=null&&!isNaN(+v)?+v:show({...f,u:""},v)})].map(v=>v??""));
+ const probs=[["住民姓名","床號","擬訂／修訂日期","#",...PROB.map(f=>f.l)]];
+ rows.forEach(x=>(x.data?.["s14.problems"]||[]).forEach((p,i)=>probs.push([x.resident?.name||"",x.resident?.bedNo||"",x.header?.planDate||"",i+1,...PROB.map(f=>p[f.k]||"")])));
+ const wb=XLSX.utils.book_new();
+ const ws=XLSX.utils.aoa_to_sheet([head,...main]);ws["!cols"]=head.map((h,i)=>({wch:i<base.length?12:Math.min(40,Math.max(12,h.length*2))}));ws["!freeze"]={xSplit:1,ySplit:1};
+ XLSX.utils.book_append_sheet(wb,ws,"服務計畫");
+ const ws2=XLSX.utils.aoa_to_sheet(probs);ws2["!cols"]=[{wch:12},{wch:8},{wch:14},{wch:4},{wch:24},{wch:50},{wch:10},{wch:14},{wch:14},{wch:30}];
+ XLSX.utils.book_append_sheet(wb,ws2,"護理問題明細");
+ const ws0=XLSX.utils.aoa_to_sheet(statsSheet(rows));ws0["!cols"]=[{wch:30},{wch:10},{wch:10}];XLSX.utils.book_append_sheet(wb,ws0,"統計");wb.SheetNames.unshift(wb.SheetNames.pop());
+ addDailySheets(wb,S.wkAll,S.bhAll);
+ const buf=XLSX.write(wb,{bookType:"xlsx",type:"array"});
+ const name=`住民服務計畫_${today()}.xlsx`;
+ if(!S.dl){S.msg="這個檢視無法下載檔案，請在瀏覽器或 Claude App 中開啟。";render();return}
+ S.dl.save({filename:name,data:buf}).then(()=>{S.msg=`已匯出 ${name}`;viewAdmin()},e=>{S.msg=e?.code==="cancelled"||e?.code==="declined"?"已取消下載。":"下載失敗（"+(e?.code||"error")+"）";viewAdmin()});
+}
+function openForm(id){const f=S.mine[id];S.edit=f?JSON.parse(JSON.stringify(f)):{id:newId(),_new:1,status:"draft",resident:{},header:{planType:"定期修訂",period:"3 個月",planDate:today(),nextReview:addMonths(today(),3)},data:{}};S.view="edit";render()}
+
+document.addEventListener("click",e=>{
+ const t=e.target.closest("button,tr[data-open]");if(!t)return;
+ if(t.dataset.tab){S.view=t.dataset.tab;S.msg="";render()}
+ else if(t.id==="new")openForm();
+ else if(t.dataset.edit)S.canWrite?openForm(t.dataset.edit):(S.detail={form:S.mine[t.dataset.edit],uid:S.uid,from:"mine"},S.view="detail",render());
+ else if(t.dataset.view){S.detail={form:S.mine[t.dataset.view],uid:S.uid,from:"mine"};S.view="detail";render()}
+ else if(t.dataset.open){const [uid,id]=t.dataset.open.split("|");const f=S.all.find(x=>x.uid===uid&&x.id===id);if(f){S.msg="";S.detail={form:f,uid,from:"admin"};S.view="detail";render()}}
+ else if(t.id==="back"){S.view=S.detail?.from||"mine";render()}
+ else if(t.id==="cancel"){S.view="mine";S.edit=null;render()}
+ else if(t.id==="draft")save(false);
+ else if(t.id==="del")delForm();
+ else if(t.id==="xlsx")exportXlsx();
+ else if(t.id==="wordAll"){t.disabled=true;t.textContent="產生中…";saveAllWord()}
+ else if(t.id==="word"&&S.detail)saveWord(S.detail.form,S.detail.uid);
+ else if(t.id==="addProb"){$("#probs").insertAdjacentHTML("beforeend",probRow({}))}
+ else if(t.hasAttribute("data-delprob")){const box=t.closest("[data-prob]");if(document.querySelectorAll("[data-prob]").length>1)box.remove();else box.querySelectorAll("input,textarea").forEach(i=>i.type==="radio"?i.checked=false:i.value="")}
+});
+document.addEventListener("submit",e=>{if(e.target.id==="planForm"){e.preventDefault();save(true)}});
+document.addEventListener("change",e=>{
+ if(e.target.dataset?.k==="h.planDate"){const n=$("[data-k='h.nextReview']");if(n&&e.target.value)n.value=addMonths(e.target.value,3)}
+ if(S.view==="edit"&&S.edit){S.edit={...S.edit,...collect()};markToc()}
+});
+
+// ---------- 第三部（附表）：表A 每週核心指標檢核、表B 情緒行為追蹤 ----------
+// 資料：weekly/<填表人 uid> = {entries:{<id>:{id,resident:{name,bedNo},weekStart,rows:[{label,marks[7],note}],createdAt,updatedAt}}}
+//       behavior/<填表人 uid> = {entries:{<id>:{id,resident:{name,bedNo},date,time,behaviors[],behaviorOther,duration,triggers[],triggerOther,interventions[],interventionOther,response,reported,reportedTo,recorder,createdAt,updatedAt}}}
+const WEEKDAYS=["週一","週二","週三","週四","週五","週六","週日"];
+// 推測：原表 7 項依個案計畫撰寫；此為通用預設，填表時可直接修改項目文字，下週會沿用上週的項目
+const WK_DEFAULT=["三餐進食達 3/4 量且無嗆咳","全日飲水總量達目標","定時減壓／翻身與皮膚完整","沐浴、潤膚與皮膚防護完成","排便正常（填寫次數／性狀）","血壓／血糖監測與按時給藥正常、無頭暈","夜間每 2 小時巡查完成、無跌倒／翻欄風險"];
+const BH={beh:["哭泣","躁動","其他"],trig:["生理不適","想家","吵雜","日落","其他"],act:["陪伴","外出散步","音樂宗教","活動"],resp:["緩解","部分","持續"]};
+Object.assign(S,{wkMine:{},bhMine:{},wkLoaded:false,bhLoaded:false,wkAll:[],bhAll:[],dAllLoaded:false,wk:null,bh:null,dq:"",dFrom:"",dTo:"",dMsg:""});
+
+const parseYmd=s=>{const [y,m,d]=(s||"").split("-").map(Number);return y?new Date(y,m-1,d):null};
+const mondayOf=s=>{const d=parseYmd(s);if(!d)return"";d.setDate(d.getDate()-(d.getDay()+6)%7);return ymd(d)};
+const plusDays=(s,n)=>{const d=parseYmd(s);d.setDate(d.getDate()+n);return ymd(d)};
+const md=s=>{const d=parseYmd(s);return d?`${d.getMonth()+1}/${d.getDate()}`:""};
+const resKey=r=>(r?.name||"").trim()+"|"+(r?.bedNo||"").trim();
+const resLabel=r=>`${r?.name||"（未填姓名）"}${r?.bedNo?"（床號 "+r.bedNo+"）":""}`;
+const others=(arr,other)=>{const has=(arr||[]).includes("其他"),v=(arr||[]).filter(x=>x!=="其他");if(has)v.push(other?"其他："+other:"其他");else if(other)v.push(other);return v.join("、")};
+const reportedText=x=>x.reported==="是"?"是"+(x.reportedTo?`（${x.reportedTo}）`:""):x.reported==="否"?"否":"";
+const byRes=(a,b)=>(a.resident?.bedNo||"").localeCompare(b.resident?.bedNo||"","zh-Hant",{numeric:true})||(a.resident?.name||"").localeCompare(b.resident?.name||"","zh-Hant");
+
+// 住民選單：自己填過的服務計畫與紀錄裡出現過的住民
+function knownResidents(){
+ const m=new Map();
+ [...Object.values(S.mine),...Object.values(S.wkMine),...Object.values(S.bhMine)].forEach(x=>{const r=x.resident;if(r?.name)m.set(resKey(r),{name:r.name.trim(),bedNo:(r.bedNo||"").trim()})});
+ return [...m.values()].sort((a,b)=>byRes({resident:a},{resident:b}));
+}
+function resInputs(r,pre){
+ const known=knownResidents();
+ return `<div class="f"><label for="${pre}Name">住民姓名 *</label><input id="${pre}Name" data-res="name" list="${pre}List" value="${esc(r?.name)}" autocomplete="off" required>
+  <datalist id="${pre}List">${known.map(k=>`<option value="${esc(k.name)}">${esc(k.bedNo?"床號 "+k.bedNo:"")}</option>`).join("")}</datalist></div>
+ <div class="f"><label for="${pre}Bed">床號</label><input id="${pre}Bed" data-res="bedNo" value="${esc(r?.bedNo)}"></div>`;
+}
+function needLogin(){
+ if(!S.db||!S.uid){$("#app").innerHTML=`<div class="alert"><b>目前無法填寫。</b>請先登入 claude.ai，並請管理員把你加入這個頁面的分享名單（需有可編輯資料的權限）後重新開啟。</div>`;return true}
+ return false;
+}
+const roAlert=()=>S.canWrite?"":`<div class="alert"><b>你目前只有檢視權限，無法送出。</b>請管理員把你在分享名單中的權限調高後再試。</div>`;
+
+// ----- 表A -----
+function viewWeekly(){
+ if(needLogin())return;
+ if(!S.wkLoaded){$("#app").innerHTML='<p class="note">正在讀取你的表A 紀錄…</p>';return}
+ const list=Object.values(S.wkMine).sort((a,b)=>(b.weekStart||"").localeCompare(a.weekStart||"")||byRes(a,b));
+ $("#app").innerHTML=`${roAlert()}
+ <div class="bar"><div class="grow"><p style="margin:0"><b>【表 A】每週日常照護核心指標快速檢核</b><br><span class="note">每位住民每週一張，週一到週日逐日檢核：達標打 ✓，異常打 ✕ 並註記異常說明與交班處置。</span></p></div>
+  <button class="btn" data-wk-new${S.canWrite?"":" disabled"}>＋ 新增本週檢核表</button></div>
+ ${list.length?`<div class="scroll"><table class="stack"><thead><tr><th>紀錄週期</th><th>住民</th><th>✓</th><th>✕</th><th>異常說明</th><th></th></tr></thead><tbody>
+ ${list.map(x=>{const ms=(x.rows||[]).flatMap(r=>r.marks||[]);const notes=(x.rows||[]).filter(r=>r.note).length;
+  return `<tr data-wk-open="${esc(x.id)}"><td data-l="紀錄週期" class="nw">${esc(x.weekStart)} ～ ${esc(md(plusDays(x.weekStart,6)))}</td><td data-l="住民"><b>${esc(resLabel(x.resident))}</b></td><td data-l="✓" class="nw">${ms.filter(v=>v==="✓").length}</td><td data-l="✕" class="nw">${ms.filter(v=>v==="✕").length?`<span class="pill due">${ms.filter(v=>v==="✕").length}</span>`:"0"}</td><td data-l="異常說明">${notes?notes+" 項有說明":""}</td><td><button class="btn ghost" data-wk-open="${esc(x.id)}">${S.canWrite?"編輯":"檢視"}</button></td></tr>`}).join("")}
+ </tbody></table></div>`:`<div class="empty"><b>還沒有表A 紀錄</b>按「新增本週檢核表」，選擇住民後就能逐日打 ✓ 或 ✕。</div>`}`;
+}
+function wkFind(resident,weekStart,exceptId){return Object.values(S.wkMine).find(x=>x.id!==exceptId&&x.weekStart===weekStart&&resKey(x.resident)===resKey(resident))}
+function wkLabelsFor(resident){
+ const prev=Object.values(S.wkMine).filter(x=>resKey(x.resident)===resKey(resident)).sort((a,b)=>(b.weekStart||"").localeCompare(a.weekStart||""))[0];
+ return prev?.rows?.length?prev.rows.map(r=>r.label):WK_DEFAULT;
+}
+function openWk(id){
+ const f=S.wkMine[id];
+ S.wk=f?JSON.parse(JSON.stringify(f)):{id:newId(),_new:1,resident:{},weekStart:mondayOf(today()),rows:WK_DEFAULT.map(l=>({label:l,marks:Array(7).fill(""),note:""}))};
+ S.wkMsg="";S.view="wkEdit";render();
+}
+function viewWkEdit(){
+ if(!S.wk){S.view="weekly";return viewWeekly()}
+ const x=S.wk,ro=!S.canWrite,dis=ro?" disabled":"";
+ const days=WEEKDAYS.map((w,i)=>`<th>${w}<br><small>${esc(md(plusDays(x.weekStart,i)))}</small></th>`).join("");
+ $("#app").innerHTML=`${roAlert()}<form id="wkForm" novalidate>
+ <section class="sheet"><h2>【表 A】每週日常照護核心指標快速檢核<small>達標打 ✓；異常打 ✕ 並註記於異常說明與交班本</small></h2>
+ <div class="fields">${resInputs(x.resident,"wk")}
+  <div class="f"><label for="wkWeek">紀錄週期（選擇該週任一天）</label><input id="wkWeek" type="date" value="${esc(x.weekStart)}"><span class="hint">${esc(x.weekStart)} ～ ${esc(plusDays(x.weekStart,6))}</span></div></div></section>
+ <p class="legend"><span>點一下格子：空白 → ✓ → ✕ → 空白</span><span>項目文字可直接修改，下次會沿用</span></p>
+ <div class="scroll"><table class="wk"><thead><tr><th>核心檢核項目</th>${days}<th>異常說明與交班處置</th></tr></thead><tbody>
+ ${x.rows.map((r,i)=>`<tr><td><input data-wl="${i}" value="${esc(r.label)}" aria-label="檢核項目 ${i+1}"${dis}></td>
+  ${r.marks.map((m,d)=>`<td><button type="button" class="mk" data-wm="${i},${d}" data-v="${esc(m)}" aria-label="${esc(r.label)} ${WEEKDAYS[d]}"${dis}>${esc(m)||"・"}</button></td>`).join("")}
+  <td><input data-wn="${i}" value="${esc(r.note)}" aria-label="${esc(r.label)} 異常說明"${dis}></td></tr>`).join("")}
+ </tbody></table></div>
+ ${ro?"":`<p><button type="button" class="btn ghost" data-wk-addrow>＋ 新增項目</button> <button type="button" class="btn ghost" data-wk-delrow${x.rows.length?"":" disabled"}>刪除最後一項</button></p>`}
+ <div class="actions"><span class="msg" id="wkMsg">${esc(S.wkMsg||"")}</span>
+  <button type="button" class="btn ghost" data-wk-back>返回</button>
+  ${x._new||ro?"":'<button type="button" class="btn danger" data-wk-del>刪除</button>'}
+  ${ro?"":'<button type="submit" class="btn">儲存</button>'}</div></form>`;
+}
+function wkSync(){
+ const x=S.wk;if(!x||!$("#wkForm"))return;
+ x.resident={name:$("#wkName").value.trim(),bedNo:$("#wkBed").value.trim()};
+ document.querySelectorAll("[data-wl]").forEach(e=>x.rows[+e.dataset.wl].label=e.value);
+ document.querySelectorAll("[data-wn]").forEach(e=>x.rows[+e.dataset.wn].note=e.value);
+}
+async function putDoc(kind,entries){await S.db.doc(kind+"/"+S.uid).set({entries,updatedAt:new Date().toISOString()})}
+function failMsg(e){if(e?.code==="invalid_argument"){S.canWrite=false;return"你沒有寫入權限，請管理員調整分享權限。"}if(e?.code==="quota_exceeded")return"儲存空間已滿，請刪除舊的紀錄後再試。";return"儲存失敗，請稍後再試。（"+(e?.code||"error")+"）"}
+async function saveWk(){
+ wkSync();const x=S.wk,m=$("#wkMsg");
+ const bad=t=>{m.textContent=t;m.style.color="var(--coral)"};
+ if(!x.resident.name){bad("請填寫住民姓名。");$("#wkName").focus();return}
+ if(wkFind(x.resident,x.weekStart,x.id)){bad("這位住民這一週已經有一張檢核表，請回列表編輯那一張。");return}
+ const now=new Date().toISOString();
+ const {_new,...clean}=x;
+ const entry={...clean,rows:x.rows.filter(r=>r.label.trim()||r.marks.some(v=>v)||r.note.trim()).map(r=>({label:r.label.trim(),marks:r.marks,note:r.note.trim()})),createdAt:x.createdAt||now,updatedAt:now};
+ const before=S.wkMine;S.wkMine={...S.wkMine,[entry.id]:entry};
+ document.querySelectorAll("#wkForm .actions .btn").forEach(b=>b.disabled=true);
+ try{await putDoc("weekly",S.wkMine);S.wk=null;S.view="weekly";render()}
+ catch(e){S.wkMine=before;S.wkMsg=failMsg(e);viewWkEdit();$("#wkMsg").style.color="var(--coral)"}
+}
+
+// ----- 表B -----
+function viewBehavior(){
+ if(needLogin())return;
+ if(!S.bhLoaded){$("#app").innerHTML='<p class="note">正在讀取你的表B 紀錄…</p>';return}
+ const list=Object.values(S.bhMine).sort((a,b)=>(b.date+b.time).localeCompare(a.date+a.time));
+ $("#app").innerHTML=`${roAlert()}
+ <div class="bar"><div class="grow"><p style="margin:0"><b>【表 B】情緒支持及行為照護追蹤小卡</b><br><span class="note">凡出現不斷哭泣或躁動不安即記錄一筆。</span></p></div>
+  <button class="btn" data-bh-new${S.canWrite?"":" disabled"}>＋ 新增一筆紀錄</button></div>
+ ${list.length?`<div class="scroll"><table class="stack"><thead><tr><th>日期／時段</th><th>住民</th><th>情緒行為表現</th><th>持續時間</th><th>安撫後反應</th><th>是否回報</th><th></th></tr></thead><tbody>
+ ${list.map(x=>`<tr data-bh-open="${esc(x.id)}"><td data-l="日期／時段" class="nw">${esc(x.date)} ${esc(x.time)}</td><td data-l="住民"><b>${esc(resLabel(x.resident))}</b></td><td data-l="情緒行為表現">${esc(others(x.behaviors,x.behaviorOther))}</td><td data-l="持續時間">${esc(x.duration)}</td><td data-l="安撫後反應">${esc(x.response)}</td><td data-l="是否回報">${esc(reportedText(x))}</td><td><button class="btn ghost" data-bh-open="${esc(x.id)}">${S.canWrite?"編輯":"檢視"}</button></td></tr>`).join("")}
+ </tbody></table></div>`:`<div class="empty"><b>還沒有表B 紀錄</b>住民出現哭泣、躁動等情緒行為時，按「新增一筆紀錄」記下經過與安撫方式。</div>`}`;
+}
+function openBh(id){
+ const f=S.bhMine[id];const n=new Date();
+ S.bh=f?JSON.parse(JSON.stringify(f)):{id:newId(),_new:1,resident:{},date:today(),time:`${pad(n.getHours())}:${pad(n.getMinutes())}`,behaviors:[],triggers:[],interventions:[],response:"",reported:"否",recorder:S.names[S.uid]||""};
+ S.bhMsg="";S.view="bhEdit";render();
+}
+function viewBhEdit(){
+ if(!S.bh){S.view="behavior";return viewBehavior()}
+ const x=S.bh;
+ const checks=(k,o,v)=>`<div class="opts">${o.map(o=>`<label><input type="checkbox" name="${k}" value="${esc(o)}"${(v||[]).includes(o)?" checked":""}>${esc(o)}</label>`).join("")}</div>`;
+ const radios=(k,o,v)=>`<div class="opts" role="radiogroup">${o.map(o=>`<label><input type="radio" name="${k}" value="${esc(o)}"${v===o?" checked":""}>${esc(o)}</label>`).join("")}</div>`;
+ const txt=(k,l,v,h)=>`<div class="f"><label for="bh_${k}">${esc(l)}</label><input id="bh_${k}" name="${k}" value="${esc(v)}"${h?` placeholder="${esc(h)}"`:""}></div>`;
+ $("#app").innerHTML=`${roAlert()}<form id="bhForm" novalidate><fieldset style="border:0;padding:0;margin:0"${S.canWrite?"":" disabled"}>
+ <section class="sheet"><h2>【表 B】情緒支持及行為照護追蹤小卡<small>凡出現不斷哭泣或躁動不安即記錄</small></h2>
+ <div class="fields">${resInputs(x.resident,"bh")}
+  <div class="f"><label for="bh_date">日期 *</label><input id="bh_date" type="date" name="date" value="${esc(x.date)}" required></div>
+  <div class="f"><label for="bh_time">時段</label><input id="bh_time" type="time" name="time" value="${esc(x.time)}"></div>
+  <div class="f wide"><span class="lab">1. 情緒行為表現</span>${checks("behaviors",BH.beh,x.behaviors)}</div>${txt("behaviorOther","其他表現說明",x.behaviorOther)}
+  ${txt("duration","2. 持續時間",x.duration,"例：約 10 分")}
+  <div class="f wide"><span class="lab">3. 可能誘發因素</span>${checks("triggers",BH.trig,x.triggers)}</div>${txt("triggerOther","誘發因素補充說明",x.triggerOther,"例：表示想回家")}
+  <div class="f wide"><span class="lab">4. 採行安撫措施</span>${checks("interventions",BH.act,x.interventions)}</div>${txt("interventionOther","安撫措施補充說明",x.interventionOther,"例：台語陪伴安撫＋輪椅推至中庭散步")}
+  <div class="f wide"><span class="lab">5. 安撫後反應</span>${radios("response",BH.resp,x.response)}</div>
+  <div class="f"><span class="lab">6. 是否回報護理師／醫師</span>${radios("reported",["否","是"],x.reported)}</div>${txt("reportedTo","回報對象",x.reportedTo,"例：護理師")}
+  ${txt("recorder","7. 紀錄人員",x.recorder)}
+ </div></section></fieldset>
+ <div class="actions"><span class="msg" id="bhMsg">${esc(S.bhMsg||"")}</span>
+  <button type="button" class="btn ghost" data-bh-back>返回</button>
+  ${x._new||!S.canWrite?"":'<button type="button" class="btn danger" data-bh-del>刪除</button>'}
+  ${S.canWrite?'<button type="submit" class="btn">儲存</button>':""}</div></form>`;
+}
+function bhCollect(){
+ const f=new FormData($("#bhForm")),g=k=>(f.get(k)||"").toString().trim(),a=(k,o)=>f.getAll(k).map(String).filter(v=>o.includes(v));
+ return {resident:{name:$("#bhName").value.trim(),bedNo:$("#bhBed").value.trim()},date:g("date"),time:g("time"),
+  behaviors:a("behaviors",BH.beh),behaviorOther:g("behaviorOther"),duration:g("duration"),
+  triggers:a("triggers",BH.trig),triggerOther:g("triggerOther"),interventions:a("interventions",BH.act),interventionOther:g("interventionOther"),
+  response:BH.resp.includes(g("response"))?g("response"):"",reported:g("reported")==="是"?"是":"否",reportedTo:g("reportedTo"),recorder:g("recorder")};
+}
+async function saveBh(){
+ const c=bhCollect(),m=$("#bhMsg"),bad=t=>{m.textContent=t;m.style.color="var(--coral)"};
+ if(!c.resident.name){bad("請填寫住民姓名。");$("#bhName").focus();return}
+ if(!c.date){bad("請填寫日期。");return}
+ const now=new Date().toISOString(),x=S.bh;
+ const entry={id:x.id,...c,createdAt:x.createdAt||now,updatedAt:now};
+ const before=S.bhMine;S.bhMine={...S.bhMine,[entry.id]:entry};
+ document.querySelectorAll("#bhForm .actions .btn").forEach(b=>b.disabled=true);
+ try{await putDoc("behavior",S.bhMine);S.bh=null;S.view="behavior";render()}
+ catch(e){S.bhMine=before;S.bh={...x,...c};S.bhMsg=failMsg(e);viewBhEdit();$("#bhMsg").style.color="var(--coral)"}
+}
+const DDEL={armed:""};
+async function delEntry(kind){
+ const btn=document.querySelector(`[data-${kind==="weekly"?"wk":"bh"}-del]`),cur=kind==="weekly"?S.wk:S.bh;
+ if(DDEL.armed!==cur.id){DDEL.armed=cur.id;btn.textContent="再按一次確認刪除";setTimeout(()=>{DDEL.armed="";if(btn.isConnected)btn.textContent="刪除"},4000);return}
+ DDEL.armed="";const key=kind==="weekly"?"wkMine":"bhMine",before=S[key];const {[cur.id]:_,...rest}=before;S[key]=rest;
+ try{await putDoc(kind,rest);if(kind==="weekly")S.wk=null;else S.bh=null;S.view=kind;render()}
+ catch(e){S[key]=before;const m=$(kind==="weekly"?"#wkMsg":"#bhMsg");m.textContent="刪除失敗，請稍後再試。";m.style.color="var(--coral)"}
+}
+
+// ----- 管理員：每日紀錄總覽與匯出 -----
+function dRange(){const to=S.dTo||today(),from=S.dFrom||plusDays(mondayOf(today()),-21);return [from,to]}
+function dRows(){
+ const [from,to]=dRange(),q=S.dq.trim(),hit=x=>!q||[x.resident?.name,x.resident?.bedNo,S.names[x.uid]].some(v=>(v||"").includes(q));
+ const wk=S.wkAll.filter(x=>x.weekStart>=mondayOf(from)&&x.weekStart<=to&&hit(x)).sort((a,b)=>byRes(a,b)||(b.weekStart||"").localeCompare(a.weekStart||""));
+ const bh=S.bhAll.filter(x=>x.date>=from&&x.date<=to&&hit(x)).sort((a,b)=>(b.date+b.time).localeCompare(a.date+a.time));
+ return {wk,bh};
+}
+function viewDaily(){
+ const app=$("#app");
+ if(!S.dAllLoaded){app.innerHTML='<p class="note">正在讀取全部住民的表A／表B…</p>';return}
+ const [from,to]=dRange(),{wk,bh}=dRows();
+ const marks=wk.flatMap(x=>(x.rows||[]).flatMap(r=>r.marks||[])),bad=marks.filter(v=>v==="✕").length;
+ const res=new Set([...wk,...bh].map(x=>resKey(x.resident)));
+ const persist=bh.filter(x=>x.response==="持續").length;
+ app.innerHTML=`<div class="bar">
+  <div class="f"><label for="dFrom">起</label><input id="dFrom" type="date" value="${esc(from)}"></div>
+  <div class="f"><label for="dTo">迄</label><input id="dTo" type="date" value="${esc(to)}"></div>
+  <div class="f grow"><label for="dq">搜尋</label><input id="dq" type="search" placeholder="姓名、床號或填表人" value="${esc(S.dq)}"></div>
+  <button class="btn" data-d-xlsx style="align-self:end"${wk.length||bh.length?"":" disabled"}>匯出 Excel</button></div>
+ ${S.dMsg?`<p class="note">${esc(S.dMsg)}</p>`:""}
+ <div class="figs">
+  <div class="fig"><b>${res.size}</b><span>位住民有紀錄</span></div>
+  <div class="fig"><b>${wk.length}</b><span>張表A 檢核表</span></div>
+  <div class="fig${bad?" warn":""}"><b>${bad}</b><span>個 ✕ 異常（共 ${marks.filter(v=>v).length} 格已檢核）</span></div>
+  <div class="fig"><b>${bh.length}</b><span>筆表B 情緒行為紀錄</span></div>
+  <div class="fig${persist?" warn":""}"><b>${persist}</b><span>筆安撫後仍持續</span></div></div>
+ <h2 class="sec">表A 每週核心指標</h2>
+ ${wk.length?`<div class="scroll"><table class="stack"><thead><tr><th>住民</th><th>紀錄週期</th><th>✓</th><th>✕</th><th>異常項目與說明</th><th>填表人</th></tr></thead><tbody>
+ ${wk.map(x=>{const rows=x.rows||[],ms=rows.flatMap(r=>r.marks||[]),probs=rows.filter(r=>(r.marks||[]).includes("✕")||r.note).map(r=>{const days=(r.marks||[]).map((v,i)=>v==="✕"?WEEKDAYS[i].slice(1):"").filter(Boolean).join("");return `${r.label}${days?`（✕ ${days}）`:""}${r.note?"："+r.note:""}`});
+  return `<tr><td data-l="住民"><b>${esc(resLabel(x.resident))}</b></td><td data-l="紀錄週期" class="nw">${esc(x.weekStart)} ～ ${esc(md(plusDays(x.weekStart,6)))}</td><td data-l="✓" class="nw">${ms.filter(v=>v==="✓").length}</td><td data-l="✕" class="nw">${ms.filter(v=>v==="✕").length?`<span class="pill due">${ms.filter(v=>v==="✕").length}</span>`:"0"}</td><td data-l="異常項目與說明">${esc(probs.join("；"))}</td><td data-l="填表人">${esc(S.names[x.uid]||"")}</td></tr>`}).join("")}
+ </tbody></table></div>`:'<p class="note">此區間沒有表A 紀錄。</p>'}
+ <h2 class="sec">表B 情緒行為追蹤</h2>
+ ${bh.length?`<div class="scroll"><table class="stack"><thead><tr><th>日期／時段</th><th>住民</th><th>情緒行為表現</th><th>持續時間</th><th>可能誘發因素</th><th>採行安撫措施</th><th>安撫後反應</th><th>是否回報</th><th>紀錄人員</th></tr></thead><tbody>
+ ${bh.map(x=>`<tr><td data-l="日期／時段" class="nw">${esc(x.date)} ${esc(x.time)}</td><td data-l="住民"><b>${esc(resLabel(x.resident))}</b></td><td data-l="情緒行為表現">${esc(others(x.behaviors,x.behaviorOther))}</td><td data-l="持續時間">${esc(x.duration)}</td><td data-l="可能誘發因素">${esc(others(x.triggers,x.triggerOther))}</td><td data-l="採行安撫措施">${esc(others(x.interventions,x.interventionOther))}</td><td data-l="安撫後反應">${x.response==="持續"?'<span class="pill due">持續</span>':esc(x.response)}</td><td data-l="是否回報">${esc(reportedText(x))}</td><td data-l="紀錄人員">${esc(x.recorder||S.names[x.uid]||"")}</td></tr>`).join("")}
+ </tbody></table></div>`:'<p class="note">此區間沒有表B 紀錄。</p>'}
+ <p class="note">只有你（此頁擁有者）看得到這個總覽。其他人只看得到自己填的紀錄。</p>`;
+}
+function addDailySheets(wb,wk,bh){
+ const a=[["住民姓名","床號","週起日（週一）","檢核項目",...WEEKDAYS,"✕ 次數","異常說明與交班處置","填表人","最後更新"]];
+ [...wk].sort((x,y)=>byRes(x,y)||(x.weekStart||"").localeCompare(y.weekStart||"")).forEach(x=>(x.rows||[]).forEach(r=>{const m=[...(r.marks||[]),"","","","","","",""].slice(0,7);
+  a.push([x.resident?.name||"",x.resident?.bedNo||"",x.weekStart||"",r.label||"",...m,m.filter(v=>v==="✕").length,r.note||"",S.names[x.uid]||"",(x.updatedAt||"").slice(0,16).replace("T"," ")])}));
+ const wsA=XLSX.utils.aoa_to_sheet(a);wsA["!cols"]=[{wch:12},{wch:8},{wch:14},{wch:36},...WEEKDAYS.map(()=>({wch:6})),{wch:8},{wch:36},{wch:12},{wch:16}];
+ XLSX.utils.book_append_sheet(wb,wsA,"表A 每週核心指標");
+ const b=[["住民姓名","床號","日期","時段","情緒行為表現","持續時間","可能誘發因素","採行安撫措施","安撫後反應","是否回報","紀錄人員","填表人","最後更新"]];
+ [...bh].sort((x,y)=>(x.date+x.time).localeCompare(y.date+y.time)).forEach(x=>b.push([x.resident?.name||"",x.resident?.bedNo||"",x.date||"",x.time||"",others(x.behaviors,x.behaviorOther),x.duration||"",others(x.triggers,x.triggerOther),others(x.interventions,x.interventionOther),x.response||"",reportedText(x),x.recorder||"",S.names[x.uid]||"",(x.updatedAt||"").slice(0,16).replace("T"," ")]));
+ const wsB=XLSX.utils.aoa_to_sheet(b);wsB["!cols"]=[{wch:12},{wch:8},{wch:12},{wch:8},{wch:20},{wch:10},{wch:24},{wch:28},{wch:10},{wch:14},{wch:10},{wch:12},{wch:16}];
+ XLSX.utils.book_append_sheet(wb,wsB,"表B 情緒行為追蹤");
+}
+function exportDaily(){
+ if(!window.XLSX){S.dMsg="Excel 元件尚未載入，請稍後再試。";viewDaily();return}
+ if(!S.dl){S.dMsg="這個檢視無法下載檔案，請在瀏覽器或 Claude App 中開啟。";viewDaily();return}
+ const [from,to]=dRange(),{wk,bh}=dRows(),wb=XLSX.utils.book_new();addDailySheets(wb,wk,bh);
+ const name=`每日紀錄表AB_${from}_${to}.xlsx`;
+ S.dl.save({filename:name,data:XLSX.write(wb,{bookType:"xlsx",type:"array"})}).then(()=>{S.dMsg=`已匯出 ${name}`;viewDaily()},e=>{S.dMsg=e?.code==="cancelled"||e?.code==="declined"?"已取消下載。":"下載失敗（"+(e?.code||"error")+"）";viewDaily()});
+}
+
+// ----- 事件 -----
+document.addEventListener("click",e=>{
+ const t=e.target.closest("button,tr");if(!t)return;const d=t.dataset;
+ if("wkNew" in d)openWk();
+ else if(d.wkOpen)openWk(d.wkOpen);
+ else if(d.wm){const [i,day]=d.wm.split(",").map(Number),r=S.wk.rows[i],nx={"":"✓","✓":"✕","✕":""}[r.marks[day]||""];r.marks[day]=nx;t.dataset.v=nx;t.textContent=nx||"・"}
+ else if("wkAddrow" in d){wkSync();S.wk.rows.push({label:"",marks:Array(7).fill(""),note:""});viewWkEdit();const l=document.querySelectorAll("[data-wl]");l[l.length-1]?.focus()}
+ else if("wkDelrow" in d){wkSync();S.wk.rows.pop();viewWkEdit()}
+ else if("wkBack" in d){S.wk=null;S.view="weekly";render()}
+ else if("wkDel" in d)delEntry("weekly");
+ else if("bhNew" in d)openBh();
+ else if(d.bhOpen)openBh(d.bhOpen);
+ else if("bhBack" in d){S.bh=null;S.view="behavior";render()}
+ else if("bhDel" in d)delEntry("behavior");
+ else if("dXlsx" in d)exportDaily();
+});
+document.addEventListener("submit",e=>{
+ if(e.target.id==="wkForm"){e.preventDefault();if(S.canWrite)saveWk()}
+ else if(e.target.id==="bhForm"){e.preventDefault();if(S.canWrite)saveBh()}
+});
+document.addEventListener("change",e=>{
+ const id=e.target.id;
+ if(id==="wkWeek"&&S.wk){wkSync();const ws=mondayOf(e.target.value);if(ws){S.wk.weekStart=ws;const ex=wkFind(S.wk.resident,ws,S.wk.id);if(ex&&S.wk._new){S.wk=JSON.parse(JSON.stringify(ex));S.wkMsg="這一週已有紀錄，已為你開啟。"}else S.wkMsg="";viewWkEdit()}}
+ else if((id==="wkName"||id==="wkBed")&&S.wk?._new){
+  wkSync();if(id==="wkName"&&!$("#wkBed").value){const k=knownResidents().find(r=>r.name===S.wk.resident.name);if(k?.bedNo){$("#wkBed").value=k.bedNo;S.wk.resident.bedNo=k.bedNo}}
+  const ex=wkFind(S.wk.resident,S.wk.weekStart,S.wk.id);
+  if(ex){S.wk=JSON.parse(JSON.stringify(ex));S.wkMsg="這位住民這一週已有紀錄，已為你開啟。";viewWkEdit()}
+  else if(S.wk.rows.every(r=>!r.marks.some(v=>v)&&!r.note)){const labels=wkLabelsFor(S.wk.resident);if(labels.join()!==S.wk.rows.map(r=>r.label).join()){S.wk.rows=labels.map(l=>({label:l,marks:Array(7).fill(""),note:""}));viewWkEdit()}}}
+ else if(id==="bhName"&&!$("#bhBed").value){const k=knownResidents().find(r=>r.name===e.target.value.trim());if(k?.bedNo)$("#bhBed").value=k.bedNo}
+ else if(id==="dFrom"||id==="dTo"){S[id]=e.target.value;S.dMsg="";viewDaily()}
+});
+document.addEventListener("input",e=>{if(e.target.id==="dq"){S.dq=e.target.value;const p=e.target.selectionStart;viewDaily();const n=$("#dq");n.focus();n.setSelectionRange(p,p)}});
+
+function startDaily(db,user){
+ const sub=(kind,flag,key)=>{const t=setTimeout(()=>{if(!S[flag]){S[flag]=true;render()}},10000);
+  db.doc(kind+"/"+S.uid).onSnapshot(s=>{clearTimeout(t);S[key]={...(s.data()?.entries||{})};S[flag]=true;if(["weekly","behavior"].includes(S.view))render()},()=>{clearTimeout(t);S[flag]=true;if(["weekly","behavior"].includes(S.view))render()})};
+ sub("weekly","wkLoaded","wkMine");sub("behavior","bhLoaded","bhMine");
+ if(!S.owner)return;
+ const got={weekly:false,behavior:false},t=setTimeout(()=>{if(!S.dAllLoaded){S.dAllLoaded=true;S.dMsg="資料暫時讀不到，可能不是最新的。";if(S.view==="daily")render()}},10000);
+ const all=(kind,key)=>db.collection(kind).onSnapshot(async snap=>{
+  S[key]=snap.docs.flatMap(d=>Object.values(d.data()?.entries||{}).map(x=>({...x,uid:d.id})));got[kind]=true;
+  if(got.weekly&&got.behavior){clearTimeout(t);S.dAllLoaded=true}
+  try{const ids=[...new Set(S[key].map(x=>x.uid))].filter(i=>!(i in S.names));if(ids.length){const ps=await user?.profiles?.(ids);ids.forEach(i=>S.names[i]=ps?.[i]?.name||(i.startsWith("sample")?"範例資料":""))}}catch(e){}
+  if(S.view==="daily")render()},e=>{got[kind]=true;S.dAllLoaded=true;S.dMsg="讀取失敗（"+(e?.code||"error")+"）";if(S.view==="daily")render()});
+ all("weekly","wkAll");all("behavior","bhAll");
+}
+
+// 編輯中切換版本時保留填寫內容
+// ---------- Word 匯出（仿原紙本第一部版面） ----------
+const ORG="嘉義縣私立雙福佛寶門老人長期照顧中心";
+function docxFor(x,filler){
+ const D=window.docx,{Document,Paragraph,TextRun,Table,TableRow,TableCell,WidthType,AlignmentType,ShadingType,BorderStyle}=D;
+ const FONT="Microsoft JhengHei",SZ=20,GREEN="00463C",SOFT="E8F0EC";
+ const run=(t,o={})=>new TextRun({text:String(t??""),font:FONT,size:o.size||SZ,bold:o.bold,color:o.color});
+ const para=(parts,o={})=>new Paragraph({children:(Array.isArray(parts)?parts:[parts]).map(p=>typeof p==="string"?run(p):p),alignment:o.align,spacing:{after:o.after??40}});
+ const lines=(t,o)=>String(t||"").split("\n").map(l=>para(l,o));
+ const B={style:BorderStyle.SINGLE,size:4,color:"8AA39B"};
+ const borders={top:B,bottom:B,left:B,right:B,insideHorizontal:B,insideVertical:B};
+ const cell=(children,o={})=>new TableCell({children:children.length?children:[para("")],columnSpan:o.span,width:o.w?{size:o.w,type:WidthType.PERCENTAGE}:undefined,shading:o.fill?{type:ShadingType.CLEAR,color:"auto",fill:o.fill}:undefined,margins:{top:60,bottom:60,left:100,right:100}});
+ const table=rows=>new Table({rows,width:{size:100,type:WidthType.PERCENTAGE},borders});
+ const box=(o,v,multi)=>o.map(opt=>(multi?(v||[]).includes(opt):v===opt)?"■"+opt:"□"+opt).join(" ");
+ const blank="＿＿＿＿";
+ const val=(f,v)=>{
+  if(f.t==="radio")return box(f.o,v,false);
+  if(f.t==="checks")return box(f.o,v,true);
+  if(v==null||v==="")return blank+(f.u?" "+f.u:"");
+  return f.u?`${v} ${f.u}`:String(v);
+ };
+ const r=x.resident||{},h=x.header||{},d=k=>x.data?.[k];
+ const kids=[];
+ kids.push(table([new TableRow({children:[cell([para(run(ORG,{bold:true,size:28,color:"FFFFFF"}),{align:AlignmentType.CENTER}),para(run("住民服務計畫暨 24 小時日常照顧整合手冊｜第一部：個別化住民服務計畫",{size:22,color:"FFFFFF"}),{align:AlignmentType.CENTER})],{fill:GREEN})]})]));
+ kids.push(para(""));
+ kids.push(table([new TableRow({children:[
+  cell([para(["計畫類別：",box(HEAD[0].o,h.planType)])],{w:30}),
+  cell([para("計畫期間："+(h.period||blank))],{w:18}),
+  cell([para("擬訂／修訂日期："+(h.planDate||blank))],{w:26}),
+  cell([para("下次評值日期："+(h.nextReview||blank))],{w:26})]})]));
+ kids.push(para(""));
+ for(const s of SECTIONS){
+  const noteF=s.fields.find(f=>f.k==="note"&&s.id!=="s13");
+  const body=[];
+  if(s.id==="s1"){
+   body.push(para(`姓名：${r.name||blank}　年齡：${age(r.birth)||blank} 歲　性別：${box(["女","男"],r.gender)}　床號／編號：${[r.bedNo,r.residentNo].filter(Boolean).join("／")||blank}`));
+   body.push(para(`出生日期：${r.birth||blank}　宗教：${r.religion||blank}　主要語言：${r.language||blank}`));
+  }
+  for(const f of s.fields){
+   if(f===noteF)continue;
+   const v=d(s.id+"."+f.k);
+   if(f.t==="problems")continue;
+   if(f.t==="textarea"){body.push(para(run(`【${f.l}】`,{bold:true})));body.push(...(v?lines(v):[para(blank)]));}
+   else body.push(para([run(f.l+"：",{bold:true}),run(val(f,v))]));
+  }
+  const title=para([run(s.title,{bold:true,size:22,color:GREEN}),run(s.sub?"　｜　"+s.sub:"",{size:18})]);
+  const rows=[new TableRow({children:[cell([title],{span:noteF?2:1,fill:SOFT})]})];
+  rows.push(new TableRow({children:noteF?[cell(body,{w:68}),cell([para(run("異動／專業補強備註",{bold:true})),...lines(d(s.id+".note"))],{w:32})]:[cell(body)]}));
+  kids.push(table(rows));
+  const probs=s.fields.some(f=>f.t==="problems")?(d(s.id+".problems")||[]):null;
+  if(probs){
+   kids.push(para(run("護理問題計畫明細",{bold:true}),{after:60}));
+   const hdr=["評估護理問題與具體介入措施","預計期間","完成／評值日","評值結果與備註"].map((t,i)=>cell([para(run(t,{bold:true}))],{fill:SOFT,w:[55,12,15,18][i]}));
+   const prow=(probs.length?probs:[{}]).map((p,i)=>new TableRow({children:[
+    cell([para(run(`【問題${i+1}：${p.title||blank}】`,{bold:true})),...lines(p.steps)]),
+    cell([para(p.period||blank)]),cell([para(p.evalDate||blank)]),
+    cell([para(box(PROB[4].o,p.result)),...lines(p.evalNote)])]}));
+   kids.push(table([new TableRow({children:hdr,tableHeader:true}),...prow]));
+  }
+  kids.push(para("",{after:80}));
+ }
+ kids.push(para(run(`填表人：${filler||blank}　狀態：${x.status==="submitted"?"已送出":"草稿"}　最後更新：${(x.updatedAt||"").slice(0,16).replace("T"," ")}`,{size:16,color:"5B6B66"})));
+ kids.push(para(run("※ 本服務計畫原則每 3 個月評值修訂一次；遇住院返院、跌倒、壓傷惡化或病情顯著改變時，應於 72 小時至 1 週內啟動即時修訂。",{size:16,color:"5B6B66"})));
+ return new Document({creator:"住民服務計畫",title:`${r.name||""} 個別化住民服務計畫`,sections:[{properties:{page:{size:{width:11906,height:16838},margin:{top:850,bottom:850,left:850,right:850}}},children:kids}]});
+}
+const docName=x=>`${(x.resident?.bedNo||"").replace(/[\\/:*?"<>|]/g,"")}_${(x.resident?.name||"未命名").replace(/[\\/:*?"<>|]/g,"")}_服務計畫_${x.header?.planDate||""}.docx`.replace(/^_/,"");
+async function saveWord(x,uid){
+ if(!window.docx){S.msg="Word 元件尚未載入，請稍後再試。";render();return}
+ if(!S.dl){S.msg="這個檢視無法下載檔案，請在瀏覽器或 Claude App 中開啟。";render();return}
+ const blob=await window.docx.Packer.toBlob(docxFor(x,S.names[uid]||""));
+ const name=docName(x);
+ try{await S.dl.save({filename:name,data:blob});S.msg="已下載 "+name}catch(e){S.msg="下載未完成（"+(e?.code||"error")+"）"}
+ render();
+}
+async function saveAllWord(){
+ const rows=rowsAll();
+ if(!window.docx||!window.JSZip){S.msg="Word／壓縮元件尚未載入，請稍後再試。";render();return}
+ if(!S.dl){S.msg="這個檢視無法下載檔案，請在瀏覽器或 Claude App 中開啟。";render();return}
+ const zip=new JSZip(),used={};
+ for(const x of rows){let n=docName(x);if(used[n])n=n.replace(".docx",`_${++used[n]}.docx`);else used[n]=1;zip.file(n,await window.docx.Packer.toBlob(docxFor(x,S.names[x.uid]||"")))}
+ const blob=await zip.generateAsync({type:"blob"}),name=`住民服務計畫_Word_${today()}.zip`;
+ try{await S.dl.save({filename:name,data:blob});S.msg=`已下載 ${name}（${rows.length} 份）`}catch(e){S.msg="下載未完成（"+(e?.code||"error")+"）"}
+ render();
+}
+// 總統計工作表
+function statsSheet(rows){
+ const out=[["住民服務計畫總統計",""],["匯出日期",today()],[""],["項目","數量"]];
+ const res=new Set(rows.map(x=>(x.resident?.name||"")+"|"+(x.resident?.bedNo||"")));
+ const due=rows.filter(x=>{const d=daysTo(x.header?.nextReview);return d!=null&&d>=0&&d<=30}).length;
+ const over=rows.filter(x=>{const d=daysTo(x.header?.nextReview);return d!=null&&d<0}).length;
+ out.push(["住民人數",res.size],["服務計畫份數",rows.length],["已送出",rows.filter(x=>x.status==="submitted").length],["草稿",rows.filter(x=>x.status!=="submitted").length],["30 天內需評值",due],["評值已逾期",over]);
+ const gender={};rows.forEach(x=>{const g=x.resident?.gender||"未填";gender[g]=(gender[g]||0)+1});
+ const ages=rows.map(x=>age(x.resident?.birth)).filter(a=>a!=="");
+ if(ages.length)out.push(["平均年齡（歲）",Math.round(ages.reduce((a,b)=>a+b,0)/ages.length*10)/10]);
+ const dist=(title,k,f)=>{const c={};rows.forEach(x=>{let v=x.data?.[k];if(f.t==="checks"){(v&&v.length?v:["未填"]).forEach(o=>c[o]=(c[o]||0)+1)}else{v=v||"未填";c[v]=(c[v]||0)+1}});
+  out.push([""],[title,"份數"]);[...(f.o||[]),"未填"].forEach(o=>{if(c[o])out.push(["　"+o,c[o]])})};
+ {const c={};rows.forEach(x=>{const v=x.header?.planType||"未填";c[v]=(c[v]||0)+1});out.push([""],["計畫類別","份數"]);Object.entries(c).forEach(([k,v])=>out.push(["　"+k,v]))}
+ const pick=[["s4","dementia"],["s4","conscious"],["s5","mobAid"],["s5","transfer"],["s6","form"],["s6","intake"],["s7","diaper"],["s8","risk"],["s10","rail"],["s12","abnormal"],["s13","special"],["s14","cats"]];
+ pick.forEach(([sid,k])=>{const s=SECTIONS.find(s=>s.id===sid),f=s.fields.find(f=>f.k===k);dist(`${s.title.split("、")[0]}、${f.l}`,sid+"."+k,f)});
+ const nums=[["s1","barthel"],["s4","spmsq"],["s8","braden"],["s12","bsrs"],["s12","gds"],["s6","water"]];
+ out.push([""],["數值項目平均（有填者）","平均","有填份數"]);
+ nums.forEach(([sid,k])=>{const s=SECTIONS.find(s=>s.id===sid),f=s.fields.find(f=>f.k===k);const v=rows.map(x=>x.data?.[sid+"."+k]).filter(v=>v!==""&&v!=null&&!isNaN(+v)).map(Number);
+  out.push([`${f.l}${f.u?`（${f.u}）`:""}`,v.length?Math.round(v.reduce((a,b)=>a+b,0)/v.length*10)/10:"",v.length])});
+ return out;
+}
+
+window.claude?.hot?.snapshot?.(()=>({view:S.view,edit:S.view==="edit"&&$("#planForm")?{...S.edit,...collect()}:null}));
+
+async function start(hot){
+ if(hot?.edit){S.edit=hot.edit;S.view="edit"}
+ render();
+ const c=window.claude;if(!c?.use){S.ready=true;S.view=S.view||"mine";render();return}
+ const [db,user,dl]=await Promise.all([c.use("db"),c.use("user"),c.use("downloads")]);
+ S.db=db;S.user=user;S.dl=dl;
+ S.owner=(await user?.isOwner?.())??false;
+ S.uid=(await user?.id?.())||null;
+ const cw=await user?.can?.("data.write");if(cw===false)S.canWrite=false;
+ if(!S.view)S.view=S.owner?"admin":"mine";
+ S.ready=true;render();
+ if(!db||!S.uid)return;
+ const timer=setTimeout(()=>{if(!S.mineLoaded){S.mineLoaded=true;render()}},10000);
+ db.doc("plans/"+S.uid).onSnapshot(snap=>{clearTimeout(timer);S.mine={...(snap.data()?.forms||{})};S.mineLoaded=true;if(S.view==="mine")render()},()=>{S.mineLoaded=true;if(S.view==="mine")render()});
+ startDaily(db,user);
+ if(S.owner){
+  const t2=setTimeout(()=>{if(!S.allLoaded){S.allLoaded=true;S.msg="資料暫時讀不到，可能不是最新的。";if(S.view==="admin")render()}},10000);
+  db.collection("plans").onSnapshot(async snap=>{clearTimeout(t2);
+   S.all=snap.docs.flatMap(d=>Object.values(d.data()?.forms||{}).map(f=>({...f,uid:d.id})));S.allLoaded=true;
+   try{const ids=[...new Set(S.all.map(x=>x.uid))];const ps=await user?.profiles?.(ids);ids.forEach(i=>S.names[i]=ps?.[i]?.name||(i.startsWith("sample")?"範例資料":""))}catch(e){}
+   if(S.view==="admin")render()},e=>{S.allLoaded=true;S.msg="讀取失敗（"+(e?.code||"error")+"）";if(S.view==="admin")render()});
+ }
+}
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+}
+</script>
+
+</body></html>

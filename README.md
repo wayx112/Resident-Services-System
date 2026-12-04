@@ -1,0 +1,20 @@
+# 住民服務系統
+
+長照機構「個別化住民服務計畫」（第一部，十五項）與每日紀錄表 A／表 B 的線上填表系統。
+
+- **填表**：工作人員或住民打開網址即可填寫，不需登入；可存草稿、送出。
+- **管理**：只有擁有者可看全部住民資料，匯出 Excel（含統計工作表）與每份計畫的 Word 檔（仿原紙本版面）。
+
+## 檔案
+
+| 路徑 | 說明 |
+|---|---|
+| `artifact/index.html` | 頁面原始碼（同時是 Claude 成品版本） |
+| `site/` | Google Apps Script 網站版：`Code.gs` 後端、`shim.js` 介面轉接、`build.py` 產生 `Index.html` |
+| `site/設定步驟.md` | 部署到 Google Apps Script 的步驟 |
+
+修改頁面後執行 `python3 site/build.py` 重新產生 `site/Index.html`。
+
+## 資料與隱私
+
+程式庫不含任何真實住民資料，範例皆為虛構。實際資料存在擁有者自己的 Google 試算表中。
