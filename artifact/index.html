@@ -29,6 +29,7 @@ body{background:var(--bg);color:var(--ink);font:18px/1.5 var(--font);overflow-x:
 header.band{background:var(--surface);border-top:0;background-image:linear-gradient(90deg,var(--rose),var(--sun));background-size:100% 5px;background-repeat:no-repeat;border-bottom:1px solid var(--line);padding-top:calc(env(safe-area-inset-top,0px) + 16px)}
 .brand{display:flex;align-items:center;gap:16px;margin:0 0 12px}
 .logo{display:block;height:48px;width:auto;flex:none}
+.home{appearance:none;background:none;border:0;padding:0;margin:0;cursor:pointer;border-radius:var(--r1);flex:none}.home:hover .logo{opacity:.85}.home:focus-visible{outline:2px solid var(--accent);outline-offset:4px}
 .brand .titles{border-left:1px solid var(--line);padding-left:16px}
 .org{font-size:15px;color:var(--mute);margin:0;line-height:1.4}
 h1{font-size:clamp(24px,3vw,30px);line-height:1.25;margin:2px 0 0;font-weight:900;letter-spacing:.01em;color:var(--accent)}
@@ -185,7 +186,7 @@ h2.sec{font-size:24px;margin:32px 0 12px;color:var(--accent)}
 </style>
 
 <header class="band"><div class="wrap">
-  <div class="brand"><img id="logo" class="logo" alt="雙福寶長照社團法人" width="133" height="48" hidden>
+  <div class="brand"><button type="button" id="home" class="home" title="回到首頁" aria-label="回到首頁"><img id="logo" class="logo" alt="雙福寶長照社團法人" width="133" height="48" hidden></button>
    <div class="titles"><p class="org">住民服務計畫暨 24 小時日常照顧整合手冊</p><h1>個別化住民服務計畫</h1></div>
    <details class="prefs" id="prefs"><summary class="chip"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3"></circle><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"></path></svg><span>顯示設定</span></summary>
     <div class="prefs-pop card">
@@ -502,6 +503,7 @@ const NAV={cur:null,
   NAV.cur=v;S.view=v;S.msg="";render();window.scrollTo(0,0);
  }};
 window.__NAV=NAV;
+document.getElementById("home")?.addEventListener("click",()=>document.querySelector("#tabs .tab")?.click());
 try{const h=NAV.H();if(h)h.setChangeHandler(e=>NAV.go(e.state));else addEventListener("popstate",e=>NAV.go(e.state))}catch(e){}
 // ---------- 畫面 ----------
 function tabs(){
