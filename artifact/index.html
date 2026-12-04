@@ -300,11 +300,11 @@ const filled=(form,s)=>s.fields.some(f=>{const v=form.data?.[s.id+"."+f.k];retur
 
 // ---------- 畫面 ----------
 function tabs(){
- const t=[];if(S.owner)t.push(["admin","管理總覽"],["daily","每日紀錄總覽"]);t.push(["mine",S.owner?"我填的表單":"我的表單"],["weekly","表A 每週檢核"],["behavior","表B 情緒行為"]);
+ const t=[];if(S.owner)t.push(["admin","管理總覽"],["daily","每日紀錄總覽"]);t.push(["mine",S.owner?"我填的表單":"我的表單"],["weekly","表A 每週檢核"],["behavior","表B 情緒行為"]);if(S.owner&&window.SITE)t.push(["roster","住民名冊"]);
  const cur=S.view==="edit"?"mine":S.view==="detail"?(S.detail?.from||"admin"):S.view==="wkEdit"?"weekly":S.view==="bhEdit"?"behavior":S.view;
  $("#tabs").innerHTML=t.map(([v,l])=>`<button class="tab" role="tab" data-tab="${v}" aria-selected="${cur===v}">${l}</button>`).join("");
 }
-function render(){tabs();if(!S.ready&&S.view!=="edit"){$("#app").innerHTML='<p class="note">載入中…</p>';return}({admin:viewAdmin,mine:viewMine,edit:viewEdit,detail:viewDetail,weekly:viewWeekly,wkEdit:viewWkEdit,behavior:viewBehavior,bhEdit:viewBhEdit,daily:viewDaily}[S.view]||viewMine)();if(S.view!==S.lastView||S.view==="detail"){S.lastView=S.view;try{window.scrollTo(0,0)}catch(e){}}}
+function render(){tabs();if(!S.ready&&S.view!=="edit"){$("#app").innerHTML='<p class="note">載入中…</p>';return}({admin:viewAdmin,mine:viewMine,edit:viewEdit,detail:viewDetail,weekly:viewWeekly,wkEdit:viewWkEdit,behavior:viewBehavior,bhEdit:viewBhEdit,daily:viewDaily,roster:()=>window.SITE?.renderRoster?.($("#app"))}[S.view]||viewMine)();if(S.view!==S.lastView||S.view==="detail"){S.lastView=S.view;try{window.scrollTo(0,0)}catch(e){}}}
 
 function rowsAll(){
  const q=S.q.trim();
@@ -415,7 +415,7 @@ function exportXlsx(){
  if(!S.dl){S.msg="這個檢視無法下載檔案，請在瀏覽器或 Claude App 中開啟。";render();return}
  S.dl.save({filename:name,data:buf}).then(()=>{S.msg=`已匯出 ${name}`;viewAdmin()},e=>{S.msg=e?.code==="cancelled"||e?.code==="declined"?"已取消下載。":"下載失敗（"+(e?.code||"error")+"）";viewAdmin()});
 }
-function openForm(id){const f=S.mine[id];S.edit=f?JSON.parse(JSON.stringify(f)):{id:newId(),_new:1,status:"draft",resident:{},header:{planType:"定期修訂",period:"3 個月",planDate:today(),nextReview:addMonths(today(),3)},data:{}};S.view="edit";render()}
+function openForm(id){const f=S.mine[id];S.edit=f?JSON.parse(JSON.stringify(f)):{id:newId(),_new:1,status:"draft",resident:(r=>r?{name:r.name||"",gender:r.gender||"",birth:r.birth||"",bedNo:r.bedNo||"",residentNo:r.residentNo||"",religion:r.religion||"",language:r.language||""}:{})(window.SITE?.resident),header:{planType:"定期修訂",period:"3 個月",planDate:today(),nextReview:addMonths(today(),3)},data:{}};S.view="edit";render()}
 
 document.addEventListener("click",e=>{
  const t=e.target.closest("button,tr[data-open]");if(!t)return;

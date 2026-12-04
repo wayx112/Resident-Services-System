@@ -9,7 +9,8 @@ marker = '<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/'
 assert page.count(marker) == 1
 page = page.replace(marker, "<script>\n" + shim + "</script>\n" + marker)
 page = page.replace("只有你（此頁擁有者）看得到這個總覽。其他人只看得到自己填的表單。",
-                    "只有你（網站擁有者，登入 Google）看得到這個總覽。填表的人只看得到自己在這台裝置填的表單。")
+                    "只有你（網站擁有者，登入 Google）看得到這個總覽。填表的人只看得到所選住民的表單。")
+page = page.replace("分享這個頁面給填表的人，他們送出後會即時出現在這裡。", "把填表網址給填表的人，他們送出後會出現在這裡。")
 out = '<!DOCTYPE html>\n<html lang="zh-Hant"><head><base target="_top"><meta charset="utf-8"></head><body>\n' + page + "\n</body></html>\n"
 (here / "Index.html").write_text(out, encoding="utf-8")
 print("Index.html", len(out), "bytes")
