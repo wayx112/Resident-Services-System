@@ -6,7 +6,7 @@
  *
  * 權限設計：
  *  - 填表的人不用登入，先在名冊中選住民；若該住民有設定密碼，要輸入正確密碼。
- *    只能讀寫該住民的資料。
+ *    只能讀寫該住民的資料。名冊上沒有的新住民，填表端也可以自行新增（名冊標示「填表端新增」）。
  *  - 管理員 = 試算表的擁有者，以及你把試算表「共用」為編輯者的 Google 帳號。
  *    管理網址的部署設定為「以存取網頁應用程式的使用者身分執行」，
  *    所以程式用開啟者自己的權限讀寫試算表：沒被共用的人打不開資料。
@@ -15,8 +15,8 @@ var KINDS = ['plans', 'weekly', 'behavior'];   // 允許的資料類別
 var CHUNK = 45000;                             // 儲存格上限 50,000 字，JSON 分段存
 var DOCS = 'docs';
 var ROSTER = 'roster';
-var RCOLS = ['rid', 'name', 'bedNo', 'residentNo', 'gender', 'birth', 'religion', 'language', 'pin'];
-var RHEAD = ['住民代碼', '姓名', '床號', '住民編號', '性別', '出生日期', '宗教', '主要語言', '密碼'];
+var RCOLS = ['rid', 'name', 'bedNo', 'residentNo', 'gender', 'birth', 'religion', 'language', 'pin', 'source'];
+var RHEAD = ['住民代碼', '姓名', '床號', '住民編號', '性別', '出生日期', '宗教', '主要語言', '密碼', '來源'];
 
 function doGet() {
   return HtmlService.createTemplateFromFile('Index').evaluate()
@@ -78,7 +78,7 @@ function getRoster() {
 }
 
 /** 管理員：整份取代名冊。沿用既有住民的代碼（以住民編號，或姓名＋床號比對），資料才接得上。 */
-function setRoster(rows) {
+function setRoster(rows, keepAdded) {
   if (!isAdmin_()) throw new Error('forbidden');
   if (!Array.isArray(rows) || rows.length > 2000) throw new Error('bad_body');
   var old = readRoster_();
@@ -86,6 +86,7 @@ function setRoster(rows) {
   var out = rows.map(function (r) {
     var o = {};
     RCOLS.forEach(function (k) { o[k] = String(r[k] == null ? '' : r[k]).trim().slice(0, 100); });
+    o.source = '';
     if (!o.name) return null;
     var match = old.filter(function (x) {
       return !used[x.rid] && ((o.residentNo && x.residentNo === o.residentNo) || (x.name === o.name && x.bedNo === o.bedNo));
@@ -94,10 +95,13 @@ function setRoster(rows) {
     used[o.rid] = true;
     return o;
   }).filter(function (o) { return o; });
+  // 填表端新增、但這份 Excel 裡沒有的住民：預設保留，資料才不會斷掉
+  if (keepAdded !== false) old.forEach(function (x) { if (x.source && !used[x.rid]) out.push(x); });
   var lock = LockService.getScriptLock();
   lock.waitLock(20000);
   try {
     var sh = rosterSheet_();
+    sh.getRange(1, 1, 1, RHEAD.length).setValues([RHEAD]);
     if (sh.getLastRow() > 1) sh.getRange(2, 1, sh.getLastRow() - 1, RCOLS.length).clearContent();
     if (out.length) {
       sh.getRange(2, 1, out.length, RCOLS.length).setNumberFormat('@')
@@ -107,6 +111,37 @@ function setRoster(rows) {
     lock.releaseLock();
   }
   return out;
+}
+
+/** 公開：填表端新增一位名冊上沒有的住民。重複（同住民編號，或同姓名＋床號）會被擋下。 */
+function addResident(r) {
+  r = r || {};
+  var o = {};
+  RCOLS.forEach(function (k) { o[k] = String(r[k] == null ? '' : r[k]).trim().slice(0, 100); });
+  if (!o.name) throw new Error('bad_body');
+  if (o.pin && !/^[0-9A-Za-z]{4,12}$/.test(o.pin)) throw new Error('bad_pin');
+  var cache = CacheService.getScriptCache();
+  var n = Number(cache.get('add_count') || 0);
+  if (!isAdmin_() && n >= 30) throw new Error('too_many');   // 一小時最多新增 30 位，防止亂填
+  var lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    var dup = readRoster_().filter(function (x) {
+      return (o.residentNo && x.residentNo === o.residentNo) || (x.name === o.name && x.bedNo === o.bedNo);
+    })[0];
+    if (dup) throw new Error('exists');
+    o.rid = 'r' + Utilities.getUuid().replace(/-/g, '').slice(0, 15);
+    o.source = '填表端新增 ' + Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd HH:mm');
+    var sh = rosterSheet_();
+    sh.getRange(1, 1, 1, RHEAD.length).setValues([RHEAD]);
+    var row = Math.max(sh.getLastRow(), 1) + 1;
+    sh.getRange(row, 1, 1, RCOLS.length).setNumberFormat('@')
+      .setValues([RCOLS.map(function (k) { return o[k]; })]);
+  } finally {
+    lock.releaseLock();
+  }
+  cache.put('add_count', String(n + 1), 3600);
+  return { rid: o.rid, name: o.name, bedNo: o.bedNo, needPin: !!o.pin };
 }
 
 // ---------- 身分檢查 ----------

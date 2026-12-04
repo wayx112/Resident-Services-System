@@ -164,7 +164,7 @@ textarea{min-height:88px}
 (function(){
  if(!(window.google&&google.script&&google.script.run))return;
  const CUR="current";
- const call=(fn,...a)=>new Promise((res,rej)=>google.script.run.withSuccessHandler(res).withFailureHandler(e=>{const m=String(e&&e.message||e);rej({code:/forbidden|bad_path|wrong_pin|locked|no_resident/.test(m)?"invalid_argument":"unavailable",message:m})})[fn](...a));
+ const call=(fn,...a)=>new Promise((res,rej)=>google.script.run.withSuccessHandler(res).withFailureHandler(e=>{const m=String(e&&e.message||e);rej({code:/forbidden|bad_path|wrong_pin|locked|no_resident|exists|bad_pin|too_many|bad_body/.test(m)?"invalid_argument":"unavailable",message:m})})[fn](...a));
  const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
  const store={get(k){try{return JSON.parse(localStorage.getItem(k)||"null")}catch(e){return null}},set(k,v){try{v==null?localStorage.removeItem(k):localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
  const SITE=window.SITE={admin:false,resident:null,roster:[]};
@@ -202,7 +202,8 @@ textarea{min-height:88px}
 #rsPick{position:fixed;inset:0;z-index:50;background:var(--bg);overflow:auto;padding:24px max(5vw,16px) 48px}#rsPick .in{max-width:640px;margin:0 auto}#rsPick h2{font-size:26px;margin:0 0 4px}
 #rsList{display:grid;gap:8px;margin-top:12px}#rsList button{display:flex;gap:16px;align-items:center;text-align:left;font:inherit;font-size:17px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:12px 16px;cursor:pointer;min-height:52px}#rsList button:hover{background:var(--soft)}#rsList .bed{min-width:4.5em;color:var(--mute);font-variant-numeric:tabular-nums}
 #rsPin{display:flex;gap:8px;margin-top:16px}#rsPin input{max-width:180px;font-size:22px;letter-spacing:.3em}.rs-err{color:var(--coral);font-size:15px;margin-top:8px}
-.rsTable td,.rsTable th{white-space:nowrap}`;
+.rsTable td,.rsTable th{white-space:nowrap}
+#rsAddOpen{margin-top:16px;width:100%;min-height:52px}#rsAdd{margin-top:16px;border:1px solid var(--line);border-radius:10px;padding:16px}#rsAdd h3{margin:0 0 12px;font-size:19px}#rsAdd .g{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:12px 16px}#rsAdd label{display:flex;flex-direction:column;gap:4px;font-size:14px;font-weight:700}#rsAdd .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}.rs-tag{font-size:12px;color:var(--accent);border:1px solid var(--accent);border-radius:4px;padding:1px 6px;margin-left:8px;white-space:nowrap}`;
  document.head.appendChild(css);
  function bar(){
   let el=document.getElementById("rsBar");
@@ -219,19 +220,45 @@ textarea{min-height:88px}
   const el=document.createElement("div");el.id="rsPick";
   el.innerHTML=`<div class="in"><h2>請選擇住民</h2><p class="note">選好後，這台裝置會記住，下次打開直接進入。</p>
    <input id="rsQ" type="search" placeholder="搜尋姓名或床號" aria-label="搜尋住民">
-   <div id="rsList"></div><div id="rsPinBox"></div>${canClose&&SITE.resident?'<p><button class="btn ghost" id="rsClose" type="button">取消</button></p>':""}</div>`;
+   <div id="rsList"></div><div id="rsPinBox"></div>
+   <button class="btn ghost" id="rsAddOpen" type="button">＋ 名冊上沒有？新增住民</button><div id="rsAddBox"></div>${canClose&&SITE.resident?'<p><button class="btn ghost" id="rsClose" type="button">取消</button></p>':""}</div>`;
   document.body.appendChild(el);
   const list=el.querySelector("#rsList"),q=el.querySelector("#rsQ");
   const draw=()=>{const t=q.value.trim();const rs=SITE.roster.filter(r=>!t||(r.name+r.bedNo).includes(t));
    list.innerHTML=rs.length?rs.map(r=>`<button type="button" data-rid="${esc(r.rid)}"><span class="bed">${esc(r.bedNo||"—")}</span><span>${esc(r.name)}</span></button>`).join("")
-    :`<div class="empty"><b>${SITE.roster.length?"找不到符合的住民":"還沒有住民名冊"}</b>${SITE.roster.length?"":"請管理員先到「住民名冊」上傳住民 Excel 檔。"}</div>`};
+    :`<div class="empty"><b>${SITE.roster.length?"找不到符合的住民":"名冊上還沒有住民"}</b>可以按下面的「新增住民」先建立，${SITE.admin?"或到「住民名冊」上傳 Excel。":"或請管理員上傳住民名冊。"}</div>`};
   draw();q.oninput=draw;
   if(el.querySelector("#rsClose"))el.querySelector("#rsClose").onclick=()=>el.remove();
   list.onclick=e=>{const b=e.target.closest("[data-rid]");if(!b)return;const r=SITE.roster.find(x=>x.rid===b.dataset.rid);
    if(r.needPin&&!SITE.admin){const box=el.querySelector("#rsPinBox");box.innerHTML=`<p style="margin:16px 0 0"><b>${esc(r.bedNo)}　${esc(r.name)}</b>：請輸入密碼</p><form id="rsPin"><input id="rsPinIn" type="password" inputmode="numeric" autocomplete="off" aria-label="密碼"><button class="btn" type="submit">進入</button></form><div class="rs-err" id="rsErr"></div>`;
     const inp=box.querySelector("#rsPinIn");inp.focus();box.querySelector("#rsPin").onsubmit=ev=>{ev.preventDefault();choose(r.rid,inp.value,box.querySelector("#rsErr"))}}
    else choose(r.rid,"",el.querySelector("#rsPinBox"))};
+  el.querySelector("#rsAddOpen").onclick=()=>addForm(el,q.value.trim());
   setTimeout(()=>q.focus(),50);
+ }
+ function addForm(el,guess){
+  el.querySelector("#rsAddOpen").hidden=true;
+  const box=el.querySelector("#rsAddBox"),isBed=/\d/.test(guess);
+  box.innerHTML=`<form id="rsAdd" novalidate><h3>新增住民</h3><p class="note" style="margin:-4px 0 12px">第一次填表、名冊上還沒有的住民，先在這裡建立基本資料。管理員會在名冊看到「填表端新增」的標示。</p>
+   <div class="g"><label>姓名（必填）<input name="name" required maxlength="40" value="${isBed?"":esc(guess)}" autocomplete="off"></label>
+   <label>床號<input name="bedNo" maxlength="20" value="${isBed?esc(guess):""}" autocomplete="off"></label>
+   <label>住民編號<input name="residentNo" maxlength="30" autocomplete="off"></label>
+   <label>性別<select name="gender"><option value=""></option><option>女</option><option>男</option></select></label>
+   <label>出生日期<input name="birth" type="date"></label>
+   <label>宗教<input name="religion" maxlength="20"></label>
+   <label>主要語言<input name="language" maxlength="20"></label>
+   <label>密碼（選填，4–12 位數字或英文）<input name="pin" type="password" inputmode="numeric" maxlength="12" autocomplete="new-password"></label></div>
+   <div class="rs-err" id="rsAddErr"></div>
+   <div class="row"><button class="btn" type="submit">建立並開始填表</button><button class="btn ghost" type="button" id="rsAddCancel">取消</button></div></form>`;
+  const f=box.querySelector("#rsAdd"),err=box.querySelector("#rsAddErr");
+  (f.name.value?f.bedNo:f.name).focus();
+  box.querySelector("#rsAddCancel").onclick=()=>{box.innerHTML="";el.querySelector("#rsAddOpen").hidden=false};
+  f.onsubmit=async ev=>{ev.preventDefault();const o={};for(const k of["name","bedNo","residentNo","gender","birth","religion","language","pin"])o[k]=f[k].value.trim();
+   if(!o.name){err.textContent="請填寫姓名。";f.name.focus();return}
+   if(o.pin&&!/^[0-9A-Za-z]{4,12}$/.test(o.pin)){err.textContent="密碼請用 4–12 位數字或英文，或留空。";return}
+   const b=f.querySelector('[type=submit]');b.disabled=true;b.textContent="建立中…";err.textContent="";
+   try{const r=await call("addResident",o);SITE.roster.push(r);await choose(r.rid,o.pin,err)}
+   catch(e){err.textContent=/exists/.test(e.message)?"名冊上已經有這位住民（同姓名＋床號，或同住民編號），請直接從上面的名單選。":/too_many/.test(e.message)?"這一小時新增的住民太多了，請稍後再試或請管理員上傳名冊。":"建立失敗，請重新整理後再試。";b.disabled=false;b.textContent="建立並開始填表"}};
  }
  async function choose(rid,pin,errEl){
   try{const info=await call("openResident",rid+"~"+pin);cred={rid,pin};SITE.resident=info;store.set("rs_cred",cred);
@@ -243,15 +270,17 @@ textarea{min-height:88px}
  // ---------- 管理員：住民名冊 ----------
  const MAP={name:["姓名","住民姓名","名字"],bedNo:["床號","床位"],residentNo:["住民編號","編號"],gender:["性別"],birth:["出生日期","生日","出生年月日"],religion:["宗教"],language:["主要語言","語言"],pin:["密碼","PIN","pin"]};
  const fmtDate=v=>{if(v instanceof Date&&!isNaN(v))return`${v.getFullYear()}-${String(v.getMonth()+1).padStart(2,"0")}-${String(v.getDate()).padStart(2,"0")}`;return String(v??"").trim().replace(/\//g,"-")};
- let staged=null,full=null,rmsg="";
+ let staged=null,full=null,rmsg="",keep=true;
+ const added=()=>full.filter(x=>x.source&&!staged.some(o=>(o.residentNo&&o.residentNo===x.residentNo)||(o.name===x.name&&o.bedNo===x.bedNo)));
  SITE.renderRoster=async app=>{
   if(!full){app.innerHTML='<p class="note">讀取名冊中…</p>';try{full=await call("getRoster")}catch(e){app.innerHTML='<div class="alert">讀取名冊失敗，請用管理網址開啟。</div>';return}}
   const rows=staged||full;
   app.innerHTML=`<div class="bar"><div class="grow"><p style="margin:0">${staged?`<b>預覽：共 ${staged.length} 位住民，尚未儲存。</b>`:`目前名冊共 <b>${full.length}</b> 位住民。填表的人會從這份名單選名字。`}</p>
    <p class="note" style="margin:4px 0 0">Excel 第一列放欄位名稱：姓名（必填）、床號、住民編號、性別、出生日期、宗教、主要語言、密碼（選填，填了才需要輸入）。上傳會整份取代名冊，已填的表單依住民編號或姓名＋床號接回。</p></div></div>
    <div class="bar">${staged?'<button class="btn" id="rsSave" type="button">儲存這份名冊</button><button class="btn ghost" id="rsCancel" type="button">取消</button>':'<label class="btn" for="rsFile" style="display:inline-flex;align-items:center">上傳住民 Excel</label><input id="rsFile" type="file" accept=".xlsx,.xls,.csv" hidden><button class="btn ghost" id="rsTpl" type="button">下載空白範本</button>'}</div>
+   ${staged&&added().length?`<div class="alert"><label style="display:flex;gap:8px;align-items:center;min-height:44px"><input type="checkbox" id="rsKeep" ${keep?"checked":""} style="width:22px;height:22px;min-height:0">保留填表端新增、但這份 Excel 裡沒有的 ${added().length} 位住民（${added().map(r=>esc(r.name)).join("、")}）</label><span class="note">取消勾選，儲存後他們會從名單移除（已填的表單仍留在試算表）。</span></div>`:""}
    ${rmsg?`<p class="note">${esc(rmsg)}</p>`:""}
-   ${rows.length?`<div class="scroll"><table class="rsTable"><thead><tr><th>床號</th><th>姓名</th><th>住民編號</th><th>性別</th><th>出生日期</th><th>宗教</th><th>主要語言</th><th>密碼</th></tr></thead><tbody>${rows.map(r=>`<tr style="cursor:default"><td>${esc(r.bedNo)}</td><td><b>${esc(r.name)}</b></td><td>${esc(r.residentNo)}</td><td>${esc(r.gender)}</td><td>${esc(r.birth)}</td><td>${esc(r.religion)}</td><td>${esc(r.language)}</td><td>${r.pin?esc(r.pin):'<span class="note">不需要</span>'}</td></tr>`).join("")}</tbody></table></div>`:'<div class="empty"><b>還沒有住民名冊</b>按「上傳住民 Excel」開始。可先下載空白範本照格式填寫。</div>'}`;
+   ${rows.length?`<div class="scroll"><table class="rsTable"><thead><tr><th>床號</th><th>姓名</th><th>住民編號</th><th>性別</th><th>出生日期</th><th>宗教</th><th>主要語言</th><th>密碼</th><th>來源</th></tr></thead><tbody>${rows.map(r=>`<tr style="cursor:default"><td>${esc(r.bedNo)}</td><td><b>${esc(r.name)}</b></td><td>${esc(r.residentNo)}</td><td>${esc(r.gender)}</td><td>${esc(r.birth)}</td><td>${esc(r.religion)}</td><td>${esc(r.language)}</td><td>${r.pin?esc(r.pin):'<span class="note">不需要</span>'}</td><td>${r.source?`<span class="rs-tag" style="margin:0">${esc(r.source)}</span>`:'<span class="note">Excel</span>'}</td></tr>`).join("")}</tbody></table></div>`:'<div class="empty"><b>還沒有住民名冊</b>按「上傳住民 Excel」開始。可先下載空白範本照格式填寫。</div>'}`;
   const f=app.querySelector("#rsFile");
   if(f)f.onchange=async()=>{const file=f.files[0];if(!file)return;try{const wb=XLSX.read(await file.arrayBuffer(),{cellDates:true});const ws=wb.Sheets[wb.SheetNames[0]];const data=XLSX.utils.sheet_to_json(ws,{defval:""});
    staged=data.map(row=>{const o={};for(const k in MAP){const h=Object.keys(row).find(h=>MAP[k].includes(String(h).trim()));o[k]=h?(k==="birth"?fmtDate(row[h]):String(row[h]).trim()):""}return o}).filter(o=>o.name);
@@ -259,7 +288,8 @@ textarea{min-height:88px}
   const t=app.querySelector("#rsTpl");
   if(t)t.onclick=()=>{const ws=XLSX.utils.aoa_to_sheet([["姓名","床號","住民編號","性別","出生日期","宗教","主要語言","密碼"],["範例住民甲","A-101","R-0001","女","1938-03-15","佛教","台語",""],["範例住民乙","B-205","R-0002","男","1942-11-02","","國語","1234"]]);const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,"住民名冊");downloads.save({filename:"住民名冊範本.xlsx",data:XLSX.write(wb,{bookType:"xlsx",type:"array"})})};
   const s=app.querySelector("#rsSave");
-  if(s)s.onclick=async()=>{s.disabled=true;s.textContent="儲存中…";try{full=await call("setRoster",staged);staged=null;rmsg=`已儲存，共 ${full.length} 位住民。`;SITE.roster=full.map(r=>({rid:r.rid,name:r.name,bedNo:r.bedNo,needPin:!!r.pin}))}catch(e){rmsg="儲存失敗："+e.message}SITE.renderRoster(app)};
+  if(s)s.onclick=async()=>{s.disabled=true;s.textContent="儲存中…";try{full=await call("setRoster",staged,keep);keep=true;staged=null;rmsg=`已儲存，共 ${full.length} 位住民。`;SITE.roster=full.map(r=>({rid:r.rid,name:r.name,bedNo:r.bedNo,needPin:!!r.pin}))}catch(e){rmsg="儲存失敗："+e.message}SITE.renderRoster(app)};
+  const k=app.querySelector("#rsKeep");if(k)k.onchange=()=>{keep=k.checked};
   const c=app.querySelector("#rsCancel");if(c)c.onclick=()=>{staged=null;rmsg="";SITE.renderRoster(app)};
  };
 
