@@ -32,10 +32,12 @@ function doGet() {
 
 // 執行身分＝開啟者本人時（管理網址），active 與 effective 相同；
 // 在填表網址（以擁有者身分執行），只有擁有者本人才會相同。
+var ADMIN_MEMO_ = null;
 function isAdmin_() {
+  if (ADMIN_MEMO_ != null) return ADMIN_MEMO_;
   var active = Session.getActiveUser().getEmail();
   var effective = Session.getEffectiveUser().getEmail();
-  return !!active && active === effective;
+  return (ADMIN_MEMO_ = !!active && active === effective);
 }
 
 function sheet_(name, head) {
@@ -61,19 +63,58 @@ function rosterSheet_() {
   return sh;
 }
 
+// ---------- 讀取快取：試算表內容放進 CacheService，有人存檔或手動改試算表時換版本號，舊快取自然失效 ----------
+var MEMO_ = {};            // 同一次呼叫內：同一份資料只讀一次
+var PROPS_MEMO_ = null;
+function prop_(k) {
+  if (!PROPS_MEMO_) { try { PROPS_MEMO_ = props_().getProperties(); } catch (e) { PROPS_MEMO_ = {}; } }
+  return PROPS_MEMO_[k] || '';
+}
+function cached_(key, fn) {
+  if (key in MEMO_) return MEMO_[key];
+  var c = null, k = 'v' + (prop_('lastChange') || '0') + '_' + key;
+  try { c = CacheService.getScriptCache(); } catch (e) {}
+  if (c) {
+    try {
+      var n = Number(c.get(k) || 0);
+      if (n) {
+        var ks = [];
+        for (var i = 0; i < n; i++) ks.push(k + '_' + i);
+        var m = c.getAll(ks), str = '';
+        for (var j = 0; j < n && str != null; j++) str = m[ks[j]] == null ? null : str + m[ks[j]];
+        if (str != null) return (MEMO_[key] = JSON.parse(str));
+      }
+    } catch (e) {}
+  }
+  var v = fn();
+  MEMO_[key] = v;
+  if (c) {
+    try {
+      var s = JSON.stringify(v), o = {}, cnt = 0;
+      if (s.length < 3000000) {                         // 每塊 3 萬字（中文 3 bytes，不超過 100KB 上限）
+        for (var p = 0; p < s.length; p += 30000) o[k + '_' + (cnt++)] = s.slice(p, p + 30000);
+        c.putAll(o, 3600);
+        c.put(k, String(cnt), 3600);
+      }
+    } catch (e) {}
+  }
+  return v;
+}
+/** 試算表被人手動修改（員工、名冊、基本資料…）時也換版本號，網站下次讀到的是新資料。 */
+function onEdit() { touch_(); }
+
 // ---------- 名冊 ----------
-var ROSTER_MEMO_ = null;   // 同一次呼叫內重複讀名冊只讀一次
 function readRoster_() {
-  if (ROSTER_MEMO_) return ROSTER_MEMO_;
-  var sh = rosterSheet_();
-  var last = sh.getLastRow();
-  if (last < 2) return [];
-  ROSTER_MEMO_ = sh.getRange(2, 1, last - 1, RCOLS.length).getValues().map(function (r) {
-    var o = {};
-    RCOLS.forEach(function (k, i) { o[k] = String(r[i] == null ? '' : r[i]).trim(); });
-    return o;
-  }).filter(function (o) { return o.rid && o.name; });
-  return ROSTER_MEMO_;
+  return cached_('roster', function () {
+    var sh = rosterSheet_();
+    var last = sh.getLastRow();
+    if (last < 2) return [];
+    return sh.getRange(2, 1, last - 1, RCOLS.length).getValues().map(function (r) {
+      var o = {};
+      RCOLS.forEach(function (k, i) { o[k] = String(r[i] == null ? '' : r[i]).trim(); });
+      return o;
+    }).filter(function (o) { return o.rid && o.name; });
+  });
 }
 
 function findResident_(rid) {
@@ -141,7 +182,8 @@ function setRoster(rows, keepAdded, basic) {
 function isAdded_(x) { return /^填表端新增/.test(x.source || ''); }
 
 // ---------- 住民基本資料（預填表單用） ----------
-function readBasic_() {
+function readBasic_() { return cached_('basic', readBasicRaw_); }
+function readBasicRaw_() {
   var sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(BASIC);
   if (!sh || sh.getLastRow() < 2) return null;
   var w = sh.getLastColumn();
@@ -292,7 +334,8 @@ function getStaff(pass) {
   if (!isAdmin_() && !passOk_(pass || '')) throw new Error('need_pass');
   return staff_();
 }
-function staff_() {
+function staff_() { return cached_('staff', staffRaw_); }
+function staffRaw_() {
   var sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('員工');
   if (!sh || sh.getLastRow() < 2) return [];
   var all = sh.getRange(1, 1, sh.getLastRow(), Math.max(sh.getLastColumn(), 1)).getValues();
@@ -388,10 +431,8 @@ function findRow_(sh, path) {
 function getDoc(path, token) {
   var parts = checkPath_(path);
   checkOwn_(parts, token);
-  var sh = docs_();
-  var row = findRow_(sh, path);
-  if (row < 0) return null;
-  return sh.getRange(row, 1, 1, sh.getLastColumn()).getValues()[0].slice(4).join('') || null;
+  var row = docRows_().filter(function (r) { return r[0] === path; })[0];
+  return row ? row.slice(4).join('') || null : null;
 }
 
 /** 寫入（整份取代）一份資料。 */
@@ -424,23 +465,21 @@ function setDoc(path, token, json, who) {
 
 // ---------- 變更時間：管理頁每 15 秒問一次，有變才重新載入 ----------
 function touch_() {
-  ROSTER_MEMO_ = null;
-  try { PropertiesService.getScriptProperties().setProperty('lastChange', String(Date.now())); } catch (e) {}
+  MEMO_ = {};
+  var v = String(Date.now());
+  if (PROPS_MEMO_) PROPS_MEMO_.lastChange = v;
+  try { PropertiesService.getScriptProperties().setProperty('lastChange', v); } catch (e) {}
 }
 /** 公開：最後一次有人存檔／新增住民／改名冊的時間（毫秒字串）。 */
 function getVersion() {
-  try { return PropertiesService.getScriptProperties().getProperty('lastChange') || '0'; } catch (e) { return '0'; }
+  return prop_('lastChange') || '0';
 }
 
 /** 管理員：讀取某類別的全部資料。回傳 [{id, json}]。 */
 function listKind(kind) {
   if (!isAdmin_()) throw new Error('forbidden');
   if (KINDS.indexOf(kind) < 0) throw new Error('bad_kind');
-  var sh = docs_();
-  var last = sh.getLastRow();
-  if (last < 2) return [];
-  var vals = sh.getRange(2, 1, last - 1, sh.getLastColumn()).getValues();
-  return vals.filter(function (r) { return r[1] === kind; })
+  return docRows_().filter(function (r) { return r[1] === kind; })
     .map(function (r) { return { id: String(r[2]), json: r.slice(4).join('') }; });
 }
 
@@ -464,7 +503,8 @@ function weekFrom_(vals) {
   });
   return out;
 }
-function docRows_() {
+function docRows_() { return cached_('docs', docRowsRaw_); }
+function docRowsRaw_() {
   var sh = docs_();
   var last = sh.getLastRow();
   return last < 2 ? [] : sh.getRange(2, 1, last - 1, sh.getLastColumn()).getValues();
@@ -494,7 +534,7 @@ function boot(rid, pass) {
   if (rid && findResident_(String(rid))) out.open = openFrom_(String(rid) + '~' + (pass || ''), vals);
   if (who.admin) {
     out.lists = listsFrom_(vals);
-    try { out.passcode = props_().getProperty('passcode') || ''; } catch (e) { out.passcode = ''; }
+    out.passcode = prop_('passcode');
     try { out.log = getLog(60); } catch (e) { out.log = []; }
   }
   return out;
@@ -514,7 +554,7 @@ function props_() { return PropertiesService.getScriptProperties(); }
 function passLocked_() { return Number(CacheService.getScriptCache().get('pass_fail') || 0) >= 20; }
 function passOk_(p) {
   var code = '';
-  try { code = props_().getProperty('passcode') || ''; } catch (e) { return true; }
+  code = prop_('passcode');
   if (!code) return true;
   if (passLocked_()) return false;                       // 10 分鐘內錯太多次先暫停
   if (String(p) === code) return true;
@@ -529,6 +569,7 @@ function setPasscode(code) {
   code = String(code || '').trim();
   if (code && !/^\S{4,30}$/.test(code)) throw new Error('bad_pass');
   if (code) props_().setProperty('passcode', code); else props_().deleteProperty('passcode');
+  if (PROPS_MEMO_) PROPS_MEMO_.passcode = code;
   return code;
 }
 
@@ -572,9 +613,12 @@ function itemLabel_(kind, x) {
 /** 管理員：最近的修改紀錄（新到舊）。 */
 function getLog(n) {
   if (!isAdmin_()) throw new Error('forbidden');
+  n = Math.min(Number(n) || 60, 500);
+  return cached_('log' + n, function () { return logRaw_(n); });
+}
+function logRaw_(n) {
   var sh = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(LOG);
   if (!sh || sh.getLastRow() < 2) return [];
-  n = Math.min(Number(n) || 60, 500);
   var last = sh.getLastRow(), from = Math.max(2, last - n + 1);
   return sh.getRange(from, 1, last - from + 1, 7).getValues().reverse().map(function (r) { return r.map(function (v) { return v instanceof Date ? Utilities.formatDate(v, Session.getScriptTimeZone(), 'yyyy-MM-dd HH:mm') : String(v); }); });
 }

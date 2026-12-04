@@ -454,8 +454,14 @@ h2.sec{font-size:24px;margin:32px 0 12px;color:var(--accent)}
   // 進網頁只呼叫伺服器一次：身分、名冊、員工、填寫狀態，記住的住民連同表單，管理員連同全部資料
   const saved=store.get("rs_cred");
   const whenDom0=()=>new Promise(r=>document.getElementById("app")?r():document.addEventListener("DOMContentLoaded",r,{once:true}));
-  let bt;for(;;){try{bt=await call("boot",saved&&saved.rid||"",passVal())}catch(e){bt={who:{admin:false},roster:[]}}
-   if(!bt.needPass)break;store.set("rs_pass",null);await whenDom0();await askPass(bt.locked)}
+  // 先用這台平板上次的名冊畫出選住民畫面，伺服器資料回來再更新
+  const pre=!saved&&store.get("rs_boot");let pickP=null;
+  if(pre){Object.assign(SITE,{roster:pre.roster||[],staff:pre.staff||[],status:pre.status||null,week:pre.week||{}});await whenDom0();bar();pickP=new Promise(r=>{pickDone=r;picker(false)})}
+  let bt;for(;;){try{bt=await call("boot",saved&&saved.rid||"",passVal())}catch(e){bt=pre?{who:{admin:false},...pre}:{who:{admin:false},roster:[]}}
+   if(!bt.needPass)break;if(pickP){document.getElementById("rsPick")?.remove();pickDone=null;pickP=null}store.set("rs_pass",null);await whenDom0();await askPass(bt.locked)}
+  const fresh={roster:bt.roster||[],staff:bt.staff||[],status:bt.status||null,week:bt.week||{}};
+  if(!(bt.who||{}).admin&&bt.roster)store.set("rs_boot",fresh);
+  const changed=pre&&JSON.stringify(fresh)!==JSON.stringify({roster:pre.roster||[],staff:pre.staff||[],status:pre.status||null,week:pre.week||{}});
   SITE.week=bt.week||{};SITE.log=bt.log||[];SITE.passcode=bt.passcode||"";
   const who=bt.who||{admin:false},roster=bt.roster||[];
   SITE.staff=bt.staff||[];SITE.status=bt.status||null;SITE.admin=!!who.admin;SITE.noAccess=!!who.noAccess;SITE.email=who.email||"";SITE.roster=roster;
@@ -463,7 +469,7 @@ h2.sec{font-size:24px;margin:32px 0 12px;color:var(--accent)}
   if(saved&&bt.open){SITE.resident=bt.open.resident;primeOpen(bt.open);cred={rid:saved.rid}}else if(saved)store.set("rs_cred",null);
   const whenDom=()=>new Promise(r=>document.getElementById("app")?r():document.addEventListener("DOMContentLoaded",r,{once:true}));
   await whenDom();bar();
-  if(!cred&&!SITE.admin&&!SITE.noAccess)await new Promise(r=>{pickDone=r;picker(false)});
+  if(!cred&&!SITE.admin&&!SITE.noAccess){if(pickP&&pickDone&&document.getElementById("rsPick")){if(changed){const q=document.getElementById("rsQ")?.value||"";picker(false);const n=document.getElementById("rsQ");if(n&&q){n.value=q;n.dispatchEvent(new Event("input"))}}await pickP}else await new Promise(r=>{pickDone=r;picker(false)})}
   return who;
  })();
  window.claude={use:async n=>{await ready;return caps[n]||null}};
