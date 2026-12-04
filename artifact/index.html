@@ -580,7 +580,7 @@ document.getElementById("home")?.addEventListener("click",()=>document.querySele
 try{const h=NAV.H();if(h)h.setChangeHandler(e=>NAV.go(e.state));else addEventListener("popstate",e=>NAV.go(e.state))}catch(e){}
 // ---------- 畫面 ----------
 function tabs(){
- const t=[];if(S.owner)t.push(["admin","管理總覽"],["daily","每日紀錄總覽"]);t.push(["mine",S.owner?"我填的表單":"第一部 服務計畫"]);t.push(["part2","第二部 24小時執行表"]);t.push(["weekly","表A 每週檢核"],["behavior","表B 情緒行為"]);t.push(["part3","第三部 季評值"]);if(S.owner&&window.SITE)t.push(["roster","住民名冊"]);
+ const t=[];if(S.owner)t.push(["admin","管理總覽"],["daily","每日紀錄總覽"]);t.push(["mine","第一部 服務計畫"],["part2","第二部 24小時執行表"],["weekly","第三部 表A"],["behavior","第三部 表B"],["part3","第三部 季評值"]);if(S.owner&&window.SITE)t.push(["roster","住民名冊"]);
  const cur=S.view==="edit"?({p2:"part2",p3:"part3"}[S.editPart]||"mine"):S.view==="detail"?(S.detail?.from||"admin"):S.view==="wkEdit"?"weekly":S.view==="bhEdit"?"behavior":S.view;
  $("#tabs").innerHTML=t.map(([v,l])=>`<button class="tab" role="tab" data-tab="${v}" aria-selected="${cur===v}">${l}</button>`).join("");
  // 選中分頁的橙色底線：從上一個分頁滑到新分頁
@@ -622,7 +622,7 @@ function viewAdmin(){
  ${all.length?`<div class="scroll"><table class="stack"><thead><tr><th>床號</th><th>住民姓名</th><th>年齡</th><th>計畫類別</th><th>擬訂日期</th><th>下次評值</th><th>狀態</th><th>填表人</th><th>最後更新</th></tr></thead><tbody>
  ${rows.map(x=>`<tr${(d=>d!=null&&d<=30?' class="due"':"")(daysTo(x.header?.nextReview))} data-open="${esc(x.uid)}|${esc(x.id)}"><td data-l="床號" class="nw">${esc(x.resident?.bedNo||"—")}</td><td data-l="住民姓名"><b>${esc(x.resident?.name||"（未填姓名）")}</b></td><td data-l="年齡" class="nw">${esc(age(x.resident?.birth))}</td><td data-l="計畫類別">${esc(x.header?.planType||"")}</td><td data-l="擬訂日期" class="nw">${esc(x.header?.planDate||"")}</td><td data-l="下次評值">${dueCell(x)}</td><td data-l="狀態">${x.status==="submitted"?'<span class="pill ok">已送出</span>':'<span class="pill">草稿</span>'}</td><td data-l="填表人">${esc(S.names[x.uid]||"")}</td><td data-l="最後更新" class="nw">${esc((x.updatedAt||"").slice(0,16).replace("T"," "))}</td></tr>`).join("")}
  </tbody></table></div>${rows.length?"":'<p class="note">沒有符合搜尋的資料。</p>'}`
- :`<div class="empty"><b>還沒有人填寫服務計畫</b>分享這個頁面給填表的人，他們送出後會即時出現在這裡。你也可以到「我填的表單」自己先填一份。</div>`}
+ :`<div class="empty"><b>還沒有人填寫服務計畫</b>分享這個頁面給填表的人，他們送出後會即時出現在這裡。你也可以到「第一部 服務計畫」自己先填一份。</div>`}
  ${window.SITE?.log?.length?`<details class="sheet logbox"><summary><b>最近修改紀錄</b> <span class="note">（最新 ${window.SITE.log.length} 筆，完整紀錄在試算表「修改紀錄」工作表）</span></summary><div class="scroll"><table class="stack"><thead><tr><th>時間</th><th>修改人</th><th>住民</th><th>表單</th><th>動作</th><th>內容</th></tr></thead><tbody>${window.SITE.log.map(r=>`<tr><td data-l="時間" class="nw">${esc(r[0])}</td><td data-l="修改人">${esc(r[1])}</td><td data-l="住民">${esc(r[3]?r[3]+" ":"")}${esc(r[2])}</td><td data-l="表單">${esc(r[4])}</td><td data-l="動作">${esc(r[5])}</td><td data-l="內容">${esc(r[6])}</td></tr>`).join("")}</tbody></table></div></details>`:""}
  <p class="note">只有你（此頁擁有者）看得到這個總覽。其他人只看得到自己填的表單。</p>`;
  const q=$("#q");q.oninput=()=>{S.q=q.value;const pos=q.selectionStart;viewAdmin();const n=$("#q");n.focus();n.setSelectionRange(pos,pos)};
