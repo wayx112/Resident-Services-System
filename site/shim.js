@@ -41,10 +41,10 @@
  const css=document.createElement("style");
  css.textContent=`#rsBar{max-width:1100px;margin:0 auto 16px;display:flex;gap:8px 12px;align-items:center;flex-wrap:wrap;padding:12px 0;border-bottom:1px solid var(--line)}#rsBar b{font-size:18px}#rsBar .grow{flex:1 1 200px}
 #rsPick{position:fixed;inset:0;z-index:50;background:var(--bg);overflow:auto;padding:24px max(5vw,16px) 48px}#rsPick .in{max-width:640px;margin:0 auto}#rsPick h2{font-size:26px;margin:0 0 4px}
-#rsList{display:grid;gap:8px;margin-top:12px}#rsList button{display:flex;gap:16px;align-items:center;text-align:left;font:inherit;font-size:17px;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:var(--r2);padding:12px 16px;cursor:pointer;min-height:52px}#rsList button:hover{border-color:var(--accent)}#rsList .bed{min-width:4.5em;color:var(--mute);font-variant-numeric:tabular-nums}
-#rsPin{display:flex;gap:8px;margin-top:16px}#rsPin input{max-width:180px;font-size:22px;letter-spacing:.3em}.rs-err{color:var(--coral);font-size:15px;margin-top:8px}
+#rsList{display:grid;gap:8px;margin-top:12px}#rsList button{display:flex;gap:16px;align-items:center;text-align:left;font:inherit;font-size:19px;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:var(--r2);padding:12px 16px;cursor:pointer;min-height:52px}#rsList button:hover{border-color:var(--accent)}#rsList .bed{min-width:4.5em;color:var(--mute);font-variant-numeric:tabular-nums}
+#rsPin{display:flex;gap:8px;margin-top:16px}#rsPin input{max-width:180px;font-size:22px;letter-spacing:.3em}.rs-err{color:var(--coral);font-size:17px;margin-top:8px}
 .rsTable td,.rsTable th{white-space:nowrap}
-#rsAddOpen{margin-top:16px;width:100%;min-height:52px}#rsAdd{margin-top:16px;padding:16px}#rsAdd h3{margin:0 0 12px;font-size:19px}#rsAdd .g{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:12px 16px}#rsAdd .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}.rs-tag{font-size:12px;color:var(--accent);border:1px solid var(--accent);border-radius:4px;padding:1px 6px;margin-left:8px;white-space:nowrap}`;
+#rsAddOpen{margin-top:16px;width:100%;min-height:52px}#rsAdd{margin-top:16px;padding:16px}#rsAdd h3{margin:0 0 12px;font-size:19px}#rsAdd .g{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:12px 16px}#rsAdd .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}.rs-tag{font-size:14px;color:var(--accent);border:1px solid var(--accent);border-radius:4px;padding:1px 6px;margin-left:8px;white-space:nowrap}`;
  document.head.appendChild(css);
  function bar(){
   let el=document.getElementById("rsBar");
@@ -112,23 +112,34 @@
   }catch(e){if(errEl)errEl.innerHTML=`<div class="rs-err">${/wrong_pin/.test(e.message)?"密碼不正確，請再試一次。":/locked/.test(e.message)?"密碼錯誤太多次，請 10 分鐘後再試。":"無法開啟這位住民，請重新整理後再試。"}</div>`}
  }
  // ---------- 管理員：住民名冊 ----------
- const MAP={name:["姓名","住民姓名","名字"],bedNo:["床號","床位"],residentNo:["住民編號","編號"],gender:["性別"],birth:["出生日期","生日","出生年月日"],religion:["宗教"],language:["主要語言","語言"],pin:["密碼","PIN","pin"]};
- const fmtDate=v=>{if(v instanceof Date&&!isNaN(v))return`${v.getFullYear()}-${String(v.getMonth()+1).padStart(2,"0")}-${String(v.getDate()).padStart(2,"0")}`;return String(v??"").trim().split("/").join("-")};
+ const MAP={name:["姓名","住民姓名","名字","個案姓名"],bedNo:["床號","床位"],residentNo:["住民編號","編號","入家編號"],gender:["性別"],birth:["出生日期","生日","出生年月日"],religion:["宗教","宗教信仰"],language:["主要語言","語言"],pin:["密碼","PIN","pin"]};
+ const fmtDate=v=>{const p2=n=>String(n).padStart(2,"0");if(v instanceof Date&&!isNaN(v))return`${v.getFullYear()}-${p2(v.getMonth()+1)}-${p2(v.getDate())}`;if(typeof v==="number"&&v>1000&&v<80000&&window.XLSX){const d=XLSX.SSF.parse_date_code(v);if(d)return`${d.y}-${p2(d.m)}-${p2(d.d)}`}const s=String(v??"").trim().split("/").join("-");const m=s.match(/^(\d{2,4})\s*[年.-]\s*(\d{1,2})\s*[月.-]\s*(\d{1,2})/);if(!m)return s;let y=+m[1];if(y<1000)y+=1911;return`${y}-${p2(m[2])}-${p2(m[3])}`};
+ const norm=h=>String(h??"").replace(/\s+/g,"");
+ // 讀成二維陣列：一般 Excel／CSV 用 SheetJS；凱琳等系統匯出的「.xls」其實是網頁表格，用瀏覽器直接解析（只取最外層表格，內嵌小表格的文字併入同一格）
+ async function readAoa(file){const buf=await file.arrayBuffer();const head=new TextDecoder().decode(buf.slice(0,4096)).replace(/^\uFEFF/,"").trim();
+  if(head[0]==="<"){const d=new DOMParser().parseFromString(new TextDecoder().decode(buf),"text/html");const t=[...d.querySelectorAll("table")].find(t=>!t.parentElement.closest("table"));if(!t)throw new Error("no table");return[...t.rows].map(r=>[...r.cells].map(c=>c.textContent.replace(/\s+/g," ").trim()))}
+  const wb=XLSX.read(buf,{cellDates:true});return XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,defval:"",raw:true})}
+ function parseRoster(aoa){const hi=aoa.slice(0,20).findIndex(r=>r.some(h=>MAP.name.includes(norm(h))));if(hi<0)return null;
+  const H=aoa[hi].map(norm),col=k=>H.findIndex(h=>MAP[k].includes(h)),at=(r,name)=>{const i=H.indexOf(name);return i<0?"":String(r[i]??"").trim()};
+  const kaili=H.includes("BED_NAME")&&H.includes("個案姓名");let skipped=0;
+  const rows=aoa.slice(hi+1).map(r=>{const o={};for(const k in MAP){const i=col(k);o[k]=i<0?"":(k==="birth"?fmtDate(r[i]):String(r[i]??"").trim())}
+   if(!o.bedNo&&H.includes("BED_NAME"))o.bedNo=[at(r,"ROOM_NAME")||at(r,"AREA_NAME"),at(r,"BED_NAME")].filter(Boolean).join("-");
+   if(o.name&&(at(r,"結案日期")||/結案|退住|死亡|出院/.test(at(r,"目前動態")))){skipped++;o.name=""}return o}).filter(o=>o.name);
+  return{rows,kaili,skipped}}
  let staged=null,full=null,rmsg="",keep=true;
  const added=()=>full.filter(x=>x.source&&!staged.some(o=>(o.residentNo&&o.residentNo===x.residentNo)||(o.name===x.name&&o.bedNo===x.bedNo)));
  SITE.renderRoster=async app=>{
   if(!full){app.innerHTML='<p class="note">讀取名冊中…</p>';try{full=await call("getRoster")}catch(e){app.innerHTML='<div class="alert">讀取名冊失敗，請用管理網址開啟。</div>';return}}
   const rows=staged||full;
   app.innerHTML=`<div class="bar"><div class="grow"><p style="margin:0">${staged?`<b>預覽：共 ${staged.length} 位住民，尚未儲存。</b>`:`目前名冊共 <b>${full.length}</b> 位住民。填表的人會從這份名單選名字。`}</p>
-   <p class="note" style="margin:4px 0 0">Excel 第一列放欄位名稱：姓名（必填）、床號、住民編號、性別、出生日期、宗教、主要語言、密碼（選填，填了才需要輸入）。上傳會整份取代名冊，已填的表單依住民編號或姓名＋床號接回。</p></div></div>
+   <p class="note" style="margin:4px 0 0">Excel 第一列放欄位名稱：姓名（必填）、床號、住民編號、性別、出生日期、宗教、主要語言、密碼（選填，填了才需要輸入）。也可以直接上傳凱琳系統匯出的住民資料（.xls），會自動對應欄位。上傳會整份取代名冊，已填的表單依住民編號或姓名＋床號接回。</p></div></div>
    <div class="bar">${staged?'<button class="btn" id="rsSave" type="button">儲存這份名冊</button><button class="btn ghost" id="rsCancel" type="button">取消</button>':'<label class="btn" for="rsFile" style="display:inline-flex;align-items:center">上傳住民 Excel</label><input id="rsFile" type="file" accept=".xlsx,.xls,.csv" hidden><button class="btn ghost" id="rsTpl" type="button">下載空白範本</button>'}</div>
    ${staged&&added().length?`<div class="alert"><label style="display:flex;gap:8px;align-items:center;min-height:44px"><input type="checkbox" id="rsKeep" ${keep?"checked":""} style="width:22px;height:22px;min-height:0">保留填表端新增、但這份 Excel 裡沒有的 ${added().length} 位住民（${added().map(r=>esc(r.name)).join("、")}）</label><span class="note">取消勾選，儲存後他們會從名單移除（已填的表單仍留在試算表）。</span></div>`:""}
    ${rmsg?`<p class="note">${esc(rmsg)}</p>`:""}
    ${rows.length?`<div class="scroll"><table class="rsTable"><thead><tr><th>床號</th><th>姓名</th><th>住民編號</th><th>性別</th><th>出生日期</th><th>宗教</th><th>主要語言</th><th>密碼</th><th>來源</th></tr></thead><tbody>${rows.map(r=>`<tr style="cursor:default"><td>${esc(r.bedNo)}</td><td><b>${esc(r.name)}</b></td><td>${esc(r.residentNo)}</td><td>${esc(r.gender)}</td><td>${esc(r.birth)}</td><td>${esc(r.religion)}</td><td>${esc(r.language)}</td><td>${r.pin?esc(r.pin):'<span class="note">不需要</span>'}</td><td>${r.source?`<span class="rs-tag" style="margin:0">${esc(r.source)}</span>`:'<span class="note">Excel</span>'}</td></tr>`).join("")}</tbody></table></div>`:'<div class="empty"><b>還沒有住民名冊</b>按「上傳住民 Excel」開始。可先下載空白範本照格式填寫。</div>'}`;
   const f=app.querySelector("#rsFile");
-  if(f)f.onchange=async()=>{const file=f.files[0];if(!file)return;try{const wb=XLSX.read(await file.arrayBuffer(),{cellDates:true});const ws=wb.Sheets[wb.SheetNames[0]];const data=XLSX.utils.sheet_to_json(ws,{defval:""});
-   staged=data.map(row=>{const o={};for(const k in MAP){const h=Object.keys(row).find(h=>MAP[k].includes(String(h).trim()));o[k]=h?(k==="birth"?fmtDate(row[h]):String(row[h]).trim()):""}return o}).filter(o=>o.name);
-   rmsg=staged.length?"":"檔案裡找不到「姓名」欄，請確認第一列是欄位名稱。";if(!staged.length)staged=null}catch(e){rmsg="無法讀取這個檔案，請存成 .xlsx 後再試。"}SITE.renderRoster(app)};
+  if(f)f.onchange=async()=>{const file=f.files[0];if(!file)return;try{const p=parseRoster(await readAoa(file));staged=p&&p.rows.length?p.rows:null;
+   rmsg=!p?"檔案裡找不到「姓名」欄，請確認有一列是欄位名稱。":!p.rows.length?"檔案裡沒有可匯入的住民。":(p.kaili?"已辨識為凱琳系統匯出的住民資料，":"")+`讀到 ${p.rows.length} 位住民`+(p.skipped?`，略過 ${p.skipped} 位已結案`:"")+"。只會存姓名、床號、住民編號、性別、出生日期、宗教、語言，其他欄位（例如身分證字號）不會存進系統。"}catch(e){staged=null;rmsg="無法讀取這個檔案，請存成 .xlsx 後再試。"}SITE.renderRoster(app)};
   const t=app.querySelector("#rsTpl");
   if(t)t.onclick=()=>{const ws=XLSX.utils.aoa_to_sheet([["姓名","床號","住民編號","性別","出生日期","宗教","主要語言","密碼"],["範例住民甲","A-101","R-0001","女","1938-03-15","佛教","台語",""],["範例住民乙","B-205","R-0002","男","1942-11-02","","國語","1234"]]);const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,"住民名冊");downloads.save({filename:"住民名冊範本.xlsx",data:XLSX.write(wb,{bookType:"xlsx",type:"array"})})};
   const s=app.querySelector("#rsSave");

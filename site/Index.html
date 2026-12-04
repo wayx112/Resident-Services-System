@@ -3,12 +3,12 @@
 <title>住民服務計畫</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Inter+Tight:wght@600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Lato:wght@400;700;900&display=swap" rel="stylesheet">
 <style>
 /* VOICE work: a care home's quarterly care-plan binder, used by caregivers, nurses and the director on tablets
    IDEA the paper 服務計畫 binder: numbered sections 一 to 十五, each a ruled sheet with a goal, checkboxes and a 異動備註 margin
    COLOUR 雙福寶色彩識別：米白底、炭灰字、玫瑰粉主色、暖陽橙輔色。文字與按鈕用加深的玫瑰色，維持對比
-   TYPE Noto Sans TC；數字用 Inter Tight
+   TYPE 依雙福寶規範：中文思源黑體（Noto Sans TC）／微軟正黑體，英文數字 Lato；內文 18px（約 14pt）、1.5 倍行高；標題玫瑰色粗體，不用純黑
    SCALE 間距 4/8/12/16/24/32；圓角 6（控制項）／10（容器）；觸控目標至少 44px
    一個元件只寫一次：按鈕 .btn、小按鈕 .chip、容器 .sheet/.card/.empty、欄位 .f、勾選 .opts、分頁 .tab */
 :root{color-scheme:light dark;
@@ -16,24 +16,25 @@
  --ink:light-dark(#333333,#efe9e5);--mute:light-dark(#6e6460,#b3a9a4);--line:light-dark(#e8ddd6,#3d3532);
  --rose:#e07b7f;--sun:#f5a65b;--accent:light-dark(#b0474f,#f2a7aa);--accent2:light-dark(#b25d14,#f5b57a);--onaccent:light-dark(#ffffff,#1a1716);
  --lime:light-dark(#fbe4e5,#4a2c2e);--coral:light-dark(#b3261e,#ff8a80);--coralbg:light-dark(#fde7e4,#3d1f1c);
- --r1:6px;--r2:10px;--tap:44px}
+ --r1:6px;--r2:10px;--tap:44px;
+ --font:"Lato","Noto Sans TC","Microsoft JhengHei","微軟正黑體",system-ui,sans-serif}
 :root[data-theme=light]{color-scheme:light}
 :root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html{scroll-padding-bottom:88px;-webkit-text-size-adjust:100%}
-body{background:var(--bg);color:var(--ink);font:16px/1.6 "Noto Sans TC",system-ui,sans-serif;overflow-x:clip;margin:0}
+body{background:var(--bg);color:var(--ink);font:18px/1.5 var(--font);overflow-x:clip;margin:0}
 .wrap{max-width:1100px;margin:0 auto}
 .band{padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
 
 /* 頁首：標誌＋標題一列，下面是分頁；上緣一條玫瑰粉、選到的分頁用暖陽橙底線 */
-header.band{background:var(--surface);border-top:4px solid var(--rose);border-bottom:1px solid var(--line);padding-top:calc(env(safe-area-inset-top,0px) + 16px)}
+header.band{background:var(--surface);border-top:0;background-image:linear-gradient(90deg,var(--rose),var(--sun));background-size:100% 5px;background-repeat:no-repeat;border-bottom:1px solid var(--line);padding-top:calc(env(safe-area-inset-top,0px) + 16px)}
 .brand{display:flex;align-items:center;gap:16px;margin:0 0 12px}
 .logo{display:block;height:48px;width:auto;flex:none}
 .brand .titles{border-left:1px solid var(--line);padding-left:16px}
-.org{font-size:13px;color:var(--mute);margin:0;line-height:1.4}
-h1{font-size:clamp(20px,2.6vw,26px);line-height:1.25;margin:2px 0 0;font-weight:900;letter-spacing:.01em}
+.org{font-size:15px;color:var(--mute);margin:0;line-height:1.4}
+h1{font-size:clamp(24px,3vw,30px);line-height:1.25;margin:2px 0 0;font-weight:900;letter-spacing:.01em;color:var(--accent)}
 .tabs{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;margin:0 -8px}
-.tab{appearance:none;flex:none;border:0;background:transparent;color:var(--mute);font:inherit;font-size:15px;padding:10px 12px;min-height:var(--tap);cursor:pointer;border-bottom:3px solid transparent}
+.tab{appearance:none;flex:none;border:0;background:transparent;color:var(--mute);font:inherit;font-size:17px;padding:10px 12px;min-height:var(--tap);cursor:pointer;border-bottom:3px solid transparent}
 .tab:hover{color:var(--ink)}
 .tab[aria-selected=true]{color:var(--ink);font-weight:700;border-bottom-color:var(--sun)}
 main.band{padding-block:24px 64px}
@@ -42,24 +43,24 @@ main.band{padding-block:24px 64px}
 .figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(9em,1fr));border-top:2px solid var(--ink);border-bottom:1px solid var(--line);margin:0 0 24px}
 .fig{padding:12px 16px 12px 0}
 .fig+.fig{border-left:1px solid var(--line);padding-left:16px}
-.fig b{display:block;font:800 clamp(28px,3.6vw,36px)/1.1 "Inter Tight",sans-serif;font-variant-numeric:tabular-nums}
-.fig span{font-size:14px;color:var(--mute)}
+.fig b{display:block;font:800 clamp(28px,3.6vw,36px)/1.1 var(--font);font-variant-numeric:tabular-nums}
+.fig span{font-size:16px;color:var(--mute)}
 .fig.warn b{color:var(--coral)}
 .bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 16px}
 .bar .grow{flex:1 1 220px}
 
 /* 欄位 */
-input,select,textarea{font:inherit;font-size:16px;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:var(--r1);padding:9px 11px;width:100%;min-height:var(--tap)}
+input,select,textarea{font:inherit;font-size:18px;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:var(--r1);padding:9px 11px;width:100%;min-height:var(--tap)}
 input:focus,select:focus,textarea:focus{outline:2px solid var(--accent);outline-offset:1px;border-color:transparent}
 textarea{resize:vertical;line-height:1.55;min-height:88px}
 .f{display:flex;flex-direction:column;gap:4px}
 .f.wide{grid-column:1/-1}
-.f>label,.f>.lab{font-size:14px;font-weight:700}
-.f .hint{font-size:13px;color:var(--mute);font-weight:400}
-.unit{display:flex;align-items:center;gap:8px}.unit span{white-space:nowrap;color:var(--mute);font-size:14px}
+.f>label,.f>.lab{font-size:16px;font-weight:700}
+.f .hint{font-size:15px;color:var(--mute);font-weight:400}
+.unit{display:flex;align-items:center;gap:8px}.unit span{white-space:nowrap;color:var(--mute);font-size:16px}
 /* 勾選仿紙本 ■／□ */
 .opts{display:flex;flex-wrap:wrap;gap:4px 8px}
-.opts label{display:inline-flex;align-items:center;gap:8px;border-radius:var(--r1);padding:8px 10px 8px 4px;cursor:pointer;font-size:16px;min-height:var(--tap)}
+.opts label{display:inline-flex;align-items:center;gap:8px;border-radius:var(--r1);padding:8px 10px 8px 4px;cursor:pointer;font-size:18px;min-height:var(--tap)}
 .opts label:hover{background:var(--soft)}
 .opts label:has(input:checked){font-weight:700}
 .opts input{appearance:none;-webkit-appearance:none;width:22px;height:22px;min-height:0;flex:none;border:1.5px solid var(--ink);border-radius:2px;background:var(--surface);padding:0;margin:0;cursor:pointer}
@@ -67,46 +68,46 @@ textarea{resize:vertical;line-height:1.55;min-height:88px}
 .opts input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 
 /* 按鈕：主要（實心）、ghost（外框）、danger；小按鈕 chip */
-.btn{appearance:none;display:inline-flex;align-items:center;justify-content:center;gap:6px;font:inherit;font-size:15px;font-weight:700;border-radius:var(--r1);padding:10px 16px;min-height:var(--tap);cursor:pointer;border:1px solid var(--accent);background:var(--accent);color:var(--onaccent);white-space:nowrap;text-decoration:none}
+.btn{appearance:none;display:inline-flex;align-items:center;justify-content:center;gap:6px;font:inherit;font-size:17px;font-weight:700;border-radius:var(--r1);padding:10px 16px;min-height:var(--tap);cursor:pointer;border:1px solid var(--accent);background:var(--accent);color:var(--onaccent);white-space:nowrap;text-decoration:none}
 .btn:hover:not(:disabled){background:var(--accent2);border-color:var(--accent2)}
 .btn.ghost{background:transparent;color:var(--accent)}
 .btn.ghost:hover:not(:disabled){background:transparent;color:var(--accent2)}
 .btn.danger{background:transparent;border-color:var(--coral);color:var(--coral)}
 .btn.danger:hover:not(:disabled){background:var(--coralbg);border-color:var(--coral)}
 .btn:disabled{opacity:.5;cursor:default}
-.chip{appearance:none;display:inline-flex;align-items:center;gap:6px;font:inherit;font-size:15px;line-height:1.3;text-align:left;color:var(--ink);background:var(--soft);border:1px solid var(--line);border-radius:var(--r1);padding:8px 10px;min-height:var(--tap);cursor:pointer;max-width:100%}
+.chip{appearance:none;display:inline-flex;align-items:center;gap:6px;font:inherit;font-size:17px;line-height:1.3;text-align:left;color:var(--ink);background:var(--soft);border:1px solid var(--line);border-radius:var(--r1);padding:8px 10px;min-height:var(--tap);cursor:pointer;max-width:100%}
 .chip:hover{border-color:var(--accent)}
 .chip.mic{color:var(--accent);border-color:var(--accent);background:var(--surface);font-weight:700}
 .chip.mic.on{background:var(--accent);color:var(--onaccent)}
 .assist{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
-.mic-hint{flex:1 1 100%;margin:0;font-size:15px;background:var(--lime);border-radius:var(--r1);padding:8px 12px}
+.mic-hint{flex:1 1 100%;margin:0;font-size:17px;background:var(--lime);border-radius:var(--r1);padding:8px 12px}
 .mic-hint:empty{display:none}
 
 /* 容器：sheet（表單段落）、card（清單卡片）、empty（空狀態）、scroll（表格外框） */
 .sheet,.card,.empty,.scroll,.prob{border:1px solid var(--line);border-radius:var(--r2);background:var(--surface)}
 .sheet{margin:0 0 16px;overflow:hidden;scroll-margin-top:12px}
-.sheet>h2{margin:0;font-size:18px;line-height:1.35;color:var(--accent);padding:12px 16px 8px;border-bottom:1px solid var(--line)}
-.sheet>h2 small{display:block;font-size:13px;font-weight:400;color:var(--mute)}
+.sheet>h2{margin:0;font-size:20px;line-height:1.35;color:var(--accent);padding:12px 16px 8px;border-bottom:1px solid var(--line)}
+.sheet>h2 small{display:block;font-size:15px;font-weight:400;color:var(--mute)}
 .fields{padding:16px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:16px 24px}
 .prob{border-radius:var(--r1);padding:12px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:12px;margin-bottom:8px}
 .prob .wide{grid-column:1/-1}
 .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr));gap:12px}
 .card{padding:16px;display:flex;flex-direction:column;gap:8px}
-.card h3{margin:0;font-size:18px}
+.card h3{margin:0;font-size:20px;color:var(--accent)}
 .card .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:auto;padding-top:4px}
 .empty{border-style:dashed;background:transparent;padding:32px 24px;text-align:center;color:var(--mute)}
-.empty b{display:block;color:var(--ink);font-size:18px;margin-bottom:4px}
+.empty b{display:block;color:var(--accent);font-size:20px;margin-bottom:4px}
 .scroll{overflow-x:auto}
-.note{font-size:14px;color:var(--mute)}
+.note{font-size:16px;color:var(--mute)}
 .alert{background:var(--coralbg);color:var(--ink);border-left:4px solid var(--coral);padding:12px 16px;border-radius:var(--r1);margin:0 0 16px}
-.pill{display:inline-block;font-size:13px;padding:2px 8px;border-radius:99px;background:var(--soft);white-space:nowrap}
+.pill{display:inline-block;font-size:15px;padding:2px 8px;border-radius:99px;background:var(--soft);white-space:nowrap}
 .pill.ok{background:var(--lime)}
 .pill.due{background:var(--coralbg);color:var(--coral);font-weight:700}
 
 /* 表格 */
-table{border-collapse:collapse;width:100%;font-size:15px}
+table{border-collapse:collapse;width:100%;font-size:17px}
 th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
-th{font-size:13px;color:var(--mute);font-weight:500;border-bottom-color:var(--ink);white-space:nowrap}
+th{font-size:15px;color:var(--mute);font-weight:500;border-bottom-color:var(--ink);white-space:nowrap}
 tbody tr{cursor:pointer}
 tbody tr:hover{background:var(--soft)}
 tbody tr:last-child td{border-bottom:0}
@@ -115,16 +116,16 @@ tbody tr.due td:first-child{box-shadow:inset 4px 0 0 var(--coral)}
 
 /* 表單版面：左邊目錄跟著捲動標示目前段落 */
 .formgrid{display:grid;grid-template-columns:210px minmax(0,1fr);gap:24px;align-items:start}
-.toc{position:sticky;top:12px;font-size:14px;display:flex;flex-direction:column;gap:2px;max-height:calc(100vh - 24px);overflow:auto;scroll-behavior:smooth}
+.toc{position:sticky;top:12px;font-size:16px;display:flex;flex-direction:column;gap:2px;max-height:calc(100vh - 24px);overflow:auto;scroll-behavior:smooth}
 .toc button{appearance:none;font:inherit;text-align:left;background:transparent;border:0;cursor:pointer;color:var(--mute);padding:6px 10px;border-radius:var(--r1);border-left:3px solid transparent}
 .toc button:hover{color:var(--ink);background:var(--soft)}
 .toc button.done{color:var(--ink)}
 .toc button.done::after{content:" ✓";color:var(--accent2)}
 .toc button.cur{color:var(--accent);background:var(--lime);border-left-color:var(--rose);font-weight:700}
 .actions{position:sticky;bottom:0;background:var(--bg);border-top:1px solid var(--line);padding:12px 0 calc(12px + env(safe-area-inset-bottom,0px));display:flex;gap:8px;flex-wrap:wrap;align-items:center;z-index:2}
-.actions .msg{flex:1 1 200px;font-size:14px;color:var(--mute)}
+.actions .msg{flex:1 1 200px;font-size:16px;color:var(--mute)}
 .detail dl{margin:0;padding:12px 16px;display:grid;grid-template-columns:minmax(120px,220px) minmax(0,1fr);gap:4px 16px}
-.detail dt{color:var(--mute);font-size:14px}
+.detail dt{color:var(--mute);font-size:16px}
 .detail dd{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
 
 /* 第三部 附表：表A 每週格、表B */
@@ -133,12 +134,12 @@ tbody tr.due td:first-child{box-shadow:inset 4px 0 0 var(--coral)}
 .wk td:last-child{min-width:9em}
 .wk tbody tr{cursor:default}
 .wk tbody tr:hover{background:transparent}
-.mk{appearance:none;font:700 22px/1 "Inter Tight",sans-serif;width:48px;height:48px;border-radius:var(--r1);border:1px solid var(--line);background:var(--surface);color:var(--mute);cursor:pointer}
+.mk{appearance:none;font:700 22px/1 var(--font);width:48px;height:48px;border-radius:var(--r1);border:1px solid var(--line);background:var(--surface);color:var(--mute);cursor:pointer}
 .mk[data-v="✓"]{background:var(--lime);border-color:var(--accent);color:var(--accent)}
 .mk[data-v="✕"]{background:var(--coralbg);border-color:var(--coral);color:var(--coral)}
-.legend{display:flex;gap:16px;flex-wrap:wrap;font-size:14px;color:var(--mute);margin:0 0 8px}
+.legend{display:flex;gap:16px;flex-wrap:wrap;font-size:16px;color:var(--mute);margin:0 0 8px}
 .subtabs{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 16px}
-h2.sec{font-size:20px;margin:32px 0 12px}
+h2.sec{font-size:24px;margin:32px 0 12px;color:var(--accent)}
 
 /* 顯示設定、回到頂端 */
 .prefs{margin-left:auto;position:relative;align-self:flex-start}
@@ -147,7 +148,7 @@ h2.sec{font-size:20px;margin:32px 0 12px}
 .prefs[open] summary{border-color:var(--accent);color:var(--accent)}
 .prefs-pop{position:absolute;right:0;top:calc(100% + 8px);z-index:30;width:min(320px,calc(100vw - 32px));box-shadow:0 8px 24px rgb(0 0 0 / .14)}
 .seg{display:flex;border:1px solid var(--line);border-radius:var(--r1);overflow:hidden}
-.seg button{appearance:none;flex:1;font:inherit;font-size:15px;min-height:var(--tap);border:0;background:var(--surface);color:var(--ink);cursor:pointer}
+.seg button{appearance:none;flex:1;font:inherit;font-size:17px;min-height:var(--tap);border:0;background:var(--surface);color:var(--ink);cursor:pointer}
 .seg button+button{border-left:1px solid var(--line)}
 .seg button[aria-pressed=true]{background:var(--accent);color:var(--onaccent);font-weight:700}
 .totop{position:fixed;right:max(16px,env(safe-area-inset-right,0px));bottom:calc(88px + env(safe-area-inset-bottom,0px));z-index:20;width:var(--tap);height:var(--tap);border-radius:50%;border:1px solid var(--line);background:var(--surface);color:var(--accent);display:grid;place-items:center;cursor:pointer;box-shadow:0 4px 12px rgb(0 0 0 / .12)}
@@ -158,8 +159,8 @@ h2.sec{font-size:20px;margin:32px 0 12px}
 @media(max-width:600px){
  .brand{gap:12px}.logo{height:40px}.brand .titles{padding-left:12px}
  .figs{grid-template-columns:repeat(2,minmax(0,1fr))}.fig{padding:12px 8px 12px 0}.fig+.fig{padding-left:8px}.fig:nth-child(3){border-left:0;padding-left:0}.fig:nth-child(n+3){border-top:1px solid var(--line)}
- table{font-size:14px}th,td{padding:8px 6px}
- .stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--line)}.stack td{display:flex;justify-content:space-between;gap:12px;border:0;padding:4px 10px}.stack td::before{content:attr(data-l);color:var(--mute);font-size:13px}
+ table{font-size:16px}th,td{padding:8px 6px}
+ .stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--line)}.stack td{display:flex;justify-content:space-between;gap:12px;border:0;padding:4px 10px}.stack td::before{content:attr(data-l);color:var(--mute);font-size:15px}
  tbody tr.due{box-shadow:inset 4px 0 0 var(--coral)}tbody tr.due td:first-child{box-shadow:none}
  .detail dl{grid-template-columns:minmax(0,1fr)}.detail dt{margin-top:4px}
  .wk th:first-child,.wk td:first-child{min-width:10em}.mk{width:40px;height:40px}
@@ -225,10 +226,10 @@ h2.sec{font-size:20px;margin:32px 0 12px}
  const css=document.createElement("style");
  css.textContent=`#rsBar{max-width:1100px;margin:0 auto 16px;display:flex;gap:8px 12px;align-items:center;flex-wrap:wrap;padding:12px 0;border-bottom:1px solid var(--line)}#rsBar b{font-size:18px}#rsBar .grow{flex:1 1 200px}
 #rsPick{position:fixed;inset:0;z-index:50;background:var(--bg);overflow:auto;padding:24px max(5vw,16px) 48px}#rsPick .in{max-width:640px;margin:0 auto}#rsPick h2{font-size:26px;margin:0 0 4px}
-#rsList{display:grid;gap:8px;margin-top:12px}#rsList button{display:flex;gap:16px;align-items:center;text-align:left;font:inherit;font-size:17px;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:var(--r2);padding:12px 16px;cursor:pointer;min-height:52px}#rsList button:hover{border-color:var(--accent)}#rsList .bed{min-width:4.5em;color:var(--mute);font-variant-numeric:tabular-nums}
-#rsPin{display:flex;gap:8px;margin-top:16px}#rsPin input{max-width:180px;font-size:22px;letter-spacing:.3em}.rs-err{color:var(--coral);font-size:15px;margin-top:8px}
+#rsList{display:grid;gap:8px;margin-top:12px}#rsList button{display:flex;gap:16px;align-items:center;text-align:left;font:inherit;font-size:19px;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:var(--r2);padding:12px 16px;cursor:pointer;min-height:52px}#rsList button:hover{border-color:var(--accent)}#rsList .bed{min-width:4.5em;color:var(--mute);font-variant-numeric:tabular-nums}
+#rsPin{display:flex;gap:8px;margin-top:16px}#rsPin input{max-width:180px;font-size:22px;letter-spacing:.3em}.rs-err{color:var(--coral);font-size:17px;margin-top:8px}
 .rsTable td,.rsTable th{white-space:nowrap}
-#rsAddOpen{margin-top:16px;width:100%;min-height:52px}#rsAdd{margin-top:16px;padding:16px}#rsAdd h3{margin:0 0 12px;font-size:19px}#rsAdd .g{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:12px 16px}#rsAdd .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}.rs-tag{font-size:12px;color:var(--accent);border:1px solid var(--accent);border-radius:4px;padding:1px 6px;margin-left:8px;white-space:nowrap}`;
+#rsAddOpen{margin-top:16px;width:100%;min-height:52px}#rsAdd{margin-top:16px;padding:16px}#rsAdd h3{margin:0 0 12px;font-size:19px}#rsAdd .g{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:12px 16px}#rsAdd .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}.rs-tag{font-size:14px;color:var(--accent);border:1px solid var(--accent);border-radius:4px;padding:1px 6px;margin-left:8px;white-space:nowrap}`;
  document.head.appendChild(css);
  function bar(){
   let el=document.getElementById("rsBar");
@@ -296,23 +297,34 @@ h2.sec{font-size:20px;margin:32px 0 12px}
   }catch(e){if(errEl)errEl.innerHTML=`<div class="rs-err">${/wrong_pin/.test(e.message)?"密碼不正確，請再試一次。":/locked/.test(e.message)?"密碼錯誤太多次，請 10 分鐘後再試。":"無法開啟這位住民，請重新整理後再試。"}</div>`}
  }
  // ---------- 管理員：住民名冊 ----------
- const MAP={name:["姓名","住民姓名","名字"],bedNo:["床號","床位"],residentNo:["住民編號","編號"],gender:["性別"],birth:["出生日期","生日","出生年月日"],religion:["宗教"],language:["主要語言","語言"],pin:["密碼","PIN","pin"]};
- const fmtDate=v=>{if(v instanceof Date&&!isNaN(v))return`${v.getFullYear()}-${String(v.getMonth()+1).padStart(2,"0")}-${String(v.getDate()).padStart(2,"0")}`;return String(v??"").trim().split("/").join("-")};
+ const MAP={name:["姓名","住民姓名","名字","個案姓名"],bedNo:["床號","床位"],residentNo:["住民編號","編號","入家編號"],gender:["性別"],birth:["出生日期","生日","出生年月日"],religion:["宗教","宗教信仰"],language:["主要語言","語言"],pin:["密碼","PIN","pin"]};
+ const fmtDate=v=>{const p2=n=>String(n).padStart(2,"0");if(v instanceof Date&&!isNaN(v))return`${v.getFullYear()}-${p2(v.getMonth()+1)}-${p2(v.getDate())}`;if(typeof v==="number"&&v>1000&&v<80000&&window.XLSX){const d=XLSX.SSF.parse_date_code(v);if(d)return`${d.y}-${p2(d.m)}-${p2(d.d)}`}const s=String(v??"").trim().split("/").join("-");const m=s.match(/^(\d{2,4})\s*[年.-]\s*(\d{1,2})\s*[月.-]\s*(\d{1,2})/);if(!m)return s;let y=+m[1];if(y<1000)y+=1911;return`${y}-${p2(m[2])}-${p2(m[3])}`};
+ const norm=h=>String(h??"").replace(/\s+/g,"");
+ // 讀成二維陣列：一般 Excel／CSV 用 SheetJS；凱琳等系統匯出的「.xls」其實是網頁表格，用瀏覽器直接解析（只取最外層表格，內嵌小表格的文字併入同一格）
+ async function readAoa(file){const buf=await file.arrayBuffer();const head=new TextDecoder().decode(buf.slice(0,4096)).replace(/^\uFEFF/,"").trim();
+  if(head[0]==="<"){const d=new DOMParser().parseFromString(new TextDecoder().decode(buf),"text/html");const t=[...d.querySelectorAll("table")].find(t=>!t.parentElement.closest("table"));if(!t)throw new Error("no table");return[...t.rows].map(r=>[...r.cells].map(c=>c.textContent.replace(/\s+/g," ").trim()))}
+  const wb=XLSX.read(buf,{cellDates:true});return XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{header:1,defval:"",raw:true})}
+ function parseRoster(aoa){const hi=aoa.slice(0,20).findIndex(r=>r.some(h=>MAP.name.includes(norm(h))));if(hi<0)return null;
+  const H=aoa[hi].map(norm),col=k=>H.findIndex(h=>MAP[k].includes(h)),at=(r,name)=>{const i=H.indexOf(name);return i<0?"":String(r[i]??"").trim()};
+  const kaili=H.includes("BED_NAME")&&H.includes("個案姓名");let skipped=0;
+  const rows=aoa.slice(hi+1).map(r=>{const o={};for(const k in MAP){const i=col(k);o[k]=i<0?"":(k==="birth"?fmtDate(r[i]):String(r[i]??"").trim())}
+   if(!o.bedNo&&H.includes("BED_NAME"))o.bedNo=[at(r,"ROOM_NAME")||at(r,"AREA_NAME"),at(r,"BED_NAME")].filter(Boolean).join("-");
+   if(o.name&&(at(r,"結案日期")||/結案|退住|死亡|出院/.test(at(r,"目前動態")))){skipped++;o.name=""}return o}).filter(o=>o.name);
+  return{rows,kaili,skipped}}
  let staged=null,full=null,rmsg="",keep=true;
  const added=()=>full.filter(x=>x.source&&!staged.some(o=>(o.residentNo&&o.residentNo===x.residentNo)||(o.name===x.name&&o.bedNo===x.bedNo)));
  SITE.renderRoster=async app=>{
   if(!full){app.innerHTML='<p class="note">讀取名冊中…</p>';try{full=await call("getRoster")}catch(e){app.innerHTML='<div class="alert">讀取名冊失敗，請用管理網址開啟。</div>';return}}
   const rows=staged||full;
   app.innerHTML=`<div class="bar"><div class="grow"><p style="margin:0">${staged?`<b>預覽：共 ${staged.length} 位住民，尚未儲存。</b>`:`目前名冊共 <b>${full.length}</b> 位住民。填表的人會從這份名單選名字。`}</p>
-   <p class="note" style="margin:4px 0 0">Excel 第一列放欄位名稱：姓名（必填）、床號、住民編號、性別、出生日期、宗教、主要語言、密碼（選填，填了才需要輸入）。上傳會整份取代名冊，已填的表單依住民編號或姓名＋床號接回。</p></div></div>
+   <p class="note" style="margin:4px 0 0">Excel 第一列放欄位名稱：姓名（必填）、床號、住民編號、性別、出生日期、宗教、主要語言、密碼（選填，填了才需要輸入）。也可以直接上傳凱琳系統匯出的住民資料（.xls），會自動對應欄位。上傳會整份取代名冊，已填的表單依住民編號或姓名＋床號接回。</p></div></div>
    <div class="bar">${staged?'<button class="btn" id="rsSave" type="button">儲存這份名冊</button><button class="btn ghost" id="rsCancel" type="button">取消</button>':'<label class="btn" for="rsFile" style="display:inline-flex;align-items:center">上傳住民 Excel</label><input id="rsFile" type="file" accept=".xlsx,.xls,.csv" hidden><button class="btn ghost" id="rsTpl" type="button">下載空白範本</button>'}</div>
    ${staged&&added().length?`<div class="alert"><label style="display:flex;gap:8px;align-items:center;min-height:44px"><input type="checkbox" id="rsKeep" ${keep?"checked":""} style="width:22px;height:22px;min-height:0">保留填表端新增、但這份 Excel 裡沒有的 ${added().length} 位住民（${added().map(r=>esc(r.name)).join("、")}）</label><span class="note">取消勾選，儲存後他們會從名單移除（已填的表單仍留在試算表）。</span></div>`:""}
    ${rmsg?`<p class="note">${esc(rmsg)}</p>`:""}
    ${rows.length?`<div class="scroll"><table class="rsTable"><thead><tr><th>床號</th><th>姓名</th><th>住民編號</th><th>性別</th><th>出生日期</th><th>宗教</th><th>主要語言</th><th>密碼</th><th>來源</th></tr></thead><tbody>${rows.map(r=>`<tr style="cursor:default"><td>${esc(r.bedNo)}</td><td><b>${esc(r.name)}</b></td><td>${esc(r.residentNo)}</td><td>${esc(r.gender)}</td><td>${esc(r.birth)}</td><td>${esc(r.religion)}</td><td>${esc(r.language)}</td><td>${r.pin?esc(r.pin):'<span class="note">不需要</span>'}</td><td>${r.source?`<span class="rs-tag" style="margin:0">${esc(r.source)}</span>`:'<span class="note">Excel</span>'}</td></tr>`).join("")}</tbody></table></div>`:'<div class="empty"><b>還沒有住民名冊</b>按「上傳住民 Excel」開始。可先下載空白範本照格式填寫。</div>'}`;
   const f=app.querySelector("#rsFile");
-  if(f)f.onchange=async()=>{const file=f.files[0];if(!file)return;try{const wb=XLSX.read(await file.arrayBuffer(),{cellDates:true});const ws=wb.Sheets[wb.SheetNames[0]];const data=XLSX.utils.sheet_to_json(ws,{defval:""});
-   staged=data.map(row=>{const o={};for(const k in MAP){const h=Object.keys(row).find(h=>MAP[k].includes(String(h).trim()));o[k]=h?(k==="birth"?fmtDate(row[h]):String(row[h]).trim()):""}return o}).filter(o=>o.name);
-   rmsg=staged.length?"":"檔案裡找不到「姓名」欄，請確認第一列是欄位名稱。";if(!staged.length)staged=null}catch(e){rmsg="無法讀取這個檔案，請存成 .xlsx 後再試。"}SITE.renderRoster(app)};
+  if(f)f.onchange=async()=>{const file=f.files[0];if(!file)return;try{const p=parseRoster(await readAoa(file));staged=p&&p.rows.length?p.rows:null;
+   rmsg=!p?"檔案裡找不到「姓名」欄，請確認有一列是欄位名稱。":!p.rows.length?"檔案裡沒有可匯入的住民。":(p.kaili?"已辨識為凱琳系統匯出的住民資料，":"")+`讀到 ${p.rows.length} 位住民`+(p.skipped?`，略過 ${p.skipped} 位已結案`:"")+"。只會存姓名、床號、住民編號、性別、出生日期、宗教、語言，其他欄位（例如身分證字號）不會存進系統。"}catch(e){staged=null;rmsg="無法讀取這個檔案，請存成 .xlsx 後再試。"}SITE.renderRoster(app)};
   const t=app.querySelector("#rsTpl");
   if(t)t.onclick=()=>{const ws=XLSX.utils.aoa_to_sheet([["姓名","床號","住民編號","性別","出生日期","宗教","主要語言","密碼"],["範例住民甲","A-101","R-0001","女","1938-03-15","佛教","台語",""],["範例住民乙","B-205","R-0002","男","1942-11-02","","國語","1234"]]);const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,"住民名冊");downloads.save({filename:"住民名冊範本.xlsx",data:XLSX.write(wb,{bookType:"xlsx",type:"array"})})};
   const s=app.querySelector("#rsSave");
