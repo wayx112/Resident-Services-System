@@ -38,12 +38,12 @@
 
  // ---------- 選住民 ----------
  const css=document.createElement("style");
- css.textContent=`#rsBar{display:flex;gap:8px 12px;align-items:center;flex-wrap:wrap;padding:12px 0;margin:0 0 16px;border-bottom:1px solid var(--line)}#rsBar b{font-size:18px}#rsBar .grow{flex:1 1 200px}
+ css.textContent=`#rsBar{max-width:1100px;margin:0 auto 16px;display:flex;gap:8px 12px;align-items:center;flex-wrap:wrap;padding:12px 0;border-bottom:1px solid var(--line)}#rsBar b{font-size:18px}#rsBar .grow{flex:1 1 200px}
 #rsPick{position:fixed;inset:0;z-index:50;background:var(--bg);overflow:auto;padding:24px max(5vw,16px) 48px}#rsPick .in{max-width:640px;margin:0 auto}#rsPick h2{font-size:26px;margin:0 0 4px}
-#rsList{display:grid;gap:8px;margin-top:12px}#rsList button{display:flex;gap:16px;align-items:center;text-align:left;font:inherit;font-size:17px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:12px 16px;cursor:pointer;min-height:52px}#rsList button:hover{background:var(--soft)}#rsList .bed{min-width:4.5em;color:var(--mute);font-variant-numeric:tabular-nums}
+#rsList{display:grid;gap:8px;margin-top:12px}#rsList button{display:flex;gap:16px;align-items:center;text-align:left;font:inherit;font-size:17px;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:var(--r2);padding:12px 16px;cursor:pointer;min-height:52px}#rsList button:hover{border-color:var(--accent)}#rsList .bed{min-width:4.5em;color:var(--mute);font-variant-numeric:tabular-nums}
 #rsPin{display:flex;gap:8px;margin-top:16px}#rsPin input{max-width:180px;font-size:22px;letter-spacing:.3em}.rs-err{color:var(--coral);font-size:15px;margin-top:8px}
 .rsTable td,.rsTable th{white-space:nowrap}
-#rsAddOpen{margin-top:16px;width:100%;min-height:52px}#rsAdd{margin-top:16px;border:1px solid var(--line);border-radius:10px;padding:16px}#rsAdd h3{margin:0 0 12px;font-size:19px}#rsAdd .g{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:12px 16px}#rsAdd label{display:flex;flex-direction:column;gap:4px;font-size:14px;font-weight:700}#rsAdd .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}.rs-tag{font-size:12px;color:var(--accent);border:1px solid var(--accent);border-radius:4px;padding:1px 6px;margin-left:8px;white-space:nowrap}`;
+#rsAddOpen{margin-top:16px;width:100%;min-height:52px}#rsAdd{margin-top:16px;padding:16px}#rsAdd h3{margin:0 0 12px;font-size:19px}#rsAdd .g{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:12px 16px}#rsAdd .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}.rs-tag{font-size:12px;color:var(--accent);border:1px solid var(--accent);border-radius:4px;padding:1px 6px;margin-left:8px;white-space:nowrap}`;
  document.head.appendChild(css);
  function bar(){
   let el=document.getElementById("rsBar");
@@ -82,15 +82,15 @@
  function addForm(el,guess){
   el.querySelector("#rsAddOpen").hidden=true;
   const box=el.querySelector("#rsAddBox"),isBed=/\d/.test(guess);
-  box.innerHTML=`<form id="rsAdd" novalidate><h3>新增住民</h3><p class="note" style="margin:-4px 0 12px">第一次填表、名冊上還沒有的住民，先在這裡建立基本資料。管理員會在名冊看到「填表端新增」的標示。</p>
-   <div class="g"><label>姓名（必填）<input name="name" required maxlength="40" value="${isBed?"":esc(guess)}" autocomplete="off"></label>
-   <label>床號<input name="bedNo" maxlength="20" value="${isBed?esc(guess):""}" autocomplete="off"></label>
-   <label>住民編號<input name="residentNo" maxlength="30" autocomplete="off"></label>
-   <label>性別<select name="gender"><option value=""></option><option>女</option><option>男</option></select></label>
-   <label>出生日期<input name="birth" type="date"></label>
-   <label>宗教<input name="religion" maxlength="20"></label>
-   <label>主要語言<input name="language" maxlength="20"></label>
-   <label>密碼（選填，4–12 位數字或英文）<input name="pin" type="password" inputmode="numeric" maxlength="12" autocomplete="new-password"></label></div>
+  box.innerHTML=`<form id="rsAdd" class="card" novalidate><h3>新增住民</h3><p class="note" style="margin:-4px 0 12px">第一次填表、名冊上還沒有的住民，先在這裡建立基本資料。管理員會在名冊看到「填表端新增」的標示。</p>
+   <div class="g"><label class="f"><span class="lab">姓名（必填）</span><input name="name" required maxlength="40" value="${isBed?"":esc(guess)}" autocomplete="off"></label>
+   <label class="f"><span class="lab">床號</span><input name="bedNo" maxlength="20" value="${isBed?esc(guess):""}" autocomplete="off"></label>
+   <label class="f"><span class="lab">住民編號</span><input name="residentNo" maxlength="30" autocomplete="off"></label>
+   <label class="f"><span class="lab">性別</span><select name="gender"><option value=""></option><option>女</option><option>男</option></select></label>
+   <label class="f"><span class="lab">出生日期</span><input name="birth" type="date"></label>
+   <label class="f"><span class="lab">宗教</span><input name="religion" maxlength="20"></label>
+   <label class="f"><span class="lab">主要語言</span><input name="language" maxlength="20"></label>
+   <label class="f"><span class="lab">密碼（選填，4–12 位數字或英文）</span><input name="pin" type="password" inputmode="numeric" maxlength="12" autocomplete="new-password"></label></div>
    <div class="rs-err" id="rsAddErr"></div>
    <div class="row"><button class="btn" type="submit">建立並開始填表</button><button class="btn ghost" type="button" id="rsAddCancel">取消</button></div></form>`;
   const f=box.querySelector("#rsAdd"),err=box.querySelector("#rsAddErr");

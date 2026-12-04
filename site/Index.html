@@ -5,178 +5,180 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&family=Inter+Tight:wght@600;700;800&display=swap" rel="stylesheet">
 <style>
-/* VOICE work: a care home's quarterly care-plan binder, used by staff and the director
+/* VOICE work: a care home's quarterly care-plan binder, used by caregivers, nurses and the director on tablets
    IDEA the paper 服務計畫 binder: numbered sections 一 to 十五, each a ruled sheet with a goal, checkboxes and a 異動備註 margin
-   PICTURE admin: the roster table of every resident's plan with review-due status; fill: the form itself
-   COLOUR 雙福寶色彩識別：米白 #FAF8F5 底、炭灰 #333 字、玫瑰粉 #E07B7F 主色、暖陽橙 #F5A65B 輔色（文字與按鈕用加深的玫瑰色以維持對比）
-   TYPE Inter Tight 800 for figures + Noto Sans TC
-   LAYOUT green header band with title and figures; content below in one 1100px column; phone stacks */
-:root{color-scheme:light dark;--bg:light-dark(#faf8f5,#1a1716);--ink:light-dark(#333333,#efe9e5);--mute:light-dark(#6e6460,#b3a9a4);--line:light-dark(#e8ddd6,#3a3230);--soft:light-dark(#f4ece7,#241f1e);--band:light-dark(#ffffff,#221d1c);--bandink:light-dark(#333333,#efe9e5);--rose:#e07b7f;--sun:#f5a65b;--lime:light-dark(#fbe4e5,#4a2c2e);--accent:light-dark(#b0474f,#f0a3a6);--accent2:light-dark(#b25d14,#f5a65b);--coral:light-dark(#b3261e,#ff8a80);--coralbg:light-dark(#fde7e4,#3d1f1c)}
+   COLOUR 雙福寶色彩識別：米白底、炭灰字、玫瑰粉主色、暖陽橙輔色。文字與按鈕用加深的玫瑰色，維持對比
+   TYPE Noto Sans TC；數字用 Inter Tight
+   SCALE 間距 4/8/12/16/24/32；圓角 6（控制項）／10（容器）；觸控目標至少 44px
+   一個元件只寫一次：按鈕 .btn、小按鈕 .chip、容器 .sheet/.card/.empty、欄位 .f、勾選 .opts、分頁 .tab */
+:root{color-scheme:light dark;
+ --bg:light-dark(#faf8f5,#1a1716);--surface:light-dark(#ffffff,#221d1c);--soft:light-dark(#f4ece7,#2a2422);
+ --ink:light-dark(#333333,#efe9e5);--mute:light-dark(#6e6460,#b3a9a4);--line:light-dark(#e8ddd6,#3d3532);
+ --rose:#e07b7f;--sun:#f5a65b;--accent:light-dark(#b0474f,#f2a7aa);--accent2:light-dark(#b25d14,#f5b57a);--onaccent:light-dark(#ffffff,#1a1716);
+ --lime:light-dark(#fbe4e5,#4a2c2e);--coral:light-dark(#b3261e,#ff8a80);--coralbg:light-dark(#fde7e4,#3d1f1c);
+ --r1:6px;--r2:10px;--tap:44px}
 :root[data-theme=light]{color-scheme:light}
 :root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
+html{scroll-padding-bottom:88px;-webkit-text-size-adjust:100%}
 body{background:var(--bg);color:var(--ink);font:16px/1.6 "Noto Sans TC",system-ui,sans-serif;overflow-x:clip;margin:0}
 .wrap{max-width:1100px;margin:0 auto}
 .band{padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
-header.band{background:var(--band);color:var(--bandink);margin-top:calc(-1*env(safe-area-inset-top,0px));padding-top:calc(env(safe-area-inset-top,0px) + 28px);padding-bottom:0}
-.org{font-size:14px;opacity:.8;margin:0}
-h1{font-size:clamp(30px,4.5vw,44px);line-height:1.1;letter-spacing:-.02em;margin:4px 0 18px;font-weight:900}
-.tabs{display:flex;gap:4px;flex-wrap:wrap}
-.tab{appearance:none;border:0;background:transparent;color:var(--bandink);font:inherit;font-size:15px;padding:10px 16px;border-radius:10px 10px 0 0;cursor:pointer;opacity:.8}
-.tab[aria-selected=true]{background:var(--bg);color:var(--ink);opacity:1;font-weight:700}
-.tab:hover{opacity:1}
+
+/* 頁首：標誌＋標題一列，下面是分頁；上緣一條玫瑰粉、選到的分頁用暖陽橙底線 */
+header.band{background:var(--surface);border-top:4px solid var(--rose);border-bottom:1px solid var(--line);padding-top:calc(env(safe-area-inset-top,0px) + 16px)}
+.brand{display:flex;align-items:center;gap:16px;margin:0 0 12px}
+.logo{display:block;height:48px;width:auto;flex:none}
+.brand .titles{border-left:1px solid var(--line);padding-left:16px}
+.org{font-size:13px;color:var(--mute);margin:0;line-height:1.4}
+h1{font-size:clamp(20px,2.6vw,26px);line-height:1.25;margin:2px 0 0;font-weight:900;letter-spacing:.01em}
+.tabs{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;margin:0 -8px}
+.tab{appearance:none;flex:none;border:0;background:transparent;color:var(--mute);font:inherit;font-size:15px;padding:10px 12px;min-height:var(--tap);cursor:pointer;border-bottom:3px solid transparent}
+.tab:hover{color:var(--ink)}
+.tab[aria-selected=true]{color:var(--ink);font-weight:700;border-bottom-color:var(--sun)}
 main.band{padding-block:24px 64px}
-.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(9em,1fr));gap:12px;margin:0 0 22px}
-.fig{border-top:3px solid var(--accent);padding:10px 2px 0}
-.fig b{display:block;font:800 clamp(28px,4vw,38px)/1.1 "Inter Tight",sans-serif;font-variant-numeric:tabular-nums}
+
+/* 數字摘要 */
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(9em,1fr));border-top:2px solid var(--ink);border-bottom:1px solid var(--line);margin:0 0 24px}
+.fig{padding:12px 16px 12px 0}
+.fig+.fig{border-left:1px solid var(--line);padding-left:16px}
+.fig b{display:block;font:800 clamp(28px,3.6vw,36px)/1.1 "Inter Tight",sans-serif;font-variant-numeric:tabular-nums}
 .fig span{font-size:14px;color:var(--mute)}
-.fig.warn{border-color:var(--coral)}.fig.warn b{color:var(--coral)}
-.bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:0 0 14px}
+.fig.warn b{color:var(--coral)}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 16px}
 .bar .grow{flex:1 1 220px}
-input,select,textarea{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:9px 11px;width:100%}
+
+/* 欄位 */
+input,select,textarea{font:inherit;font-size:16px;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:var(--r1);padding:9px 11px;width:100%;min-height:var(--tap)}
 input:focus,select:focus,textarea:focus{outline:2px solid var(--accent);outline-offset:1px;border-color:transparent}
-textarea{resize:vertical;line-height:1.55}
-.btn{appearance:none;font:inherit;font-size:15px;font-weight:700;border-radius:9px;padding:10px 18px;cursor:pointer;border:1px solid var(--accent);background:var(--accent);color:light-dark(#fff,#0e1513);min-height:44px;white-space:nowrap}
-.btn.ghost{background:transparent;color:var(--accent)}
-.btn.danger{background:transparent;border-color:var(--coral);color:var(--coral)}
-.btn:disabled{opacity:.5;cursor:default}
-.btn:hover:not(:disabled){filter:brightness(1.08)}
-.scroll{overflow-x:auto;border:1px solid var(--line);border-radius:12px}
-table{border-collapse:collapse;width:100%;font-size:15px}
-th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
-th{font-size:13px;color:var(--mute);font-weight:500;background:var(--soft);white-space:nowrap}
-tbody tr{cursor:pointer}
-tbody tr:hover{background:var(--soft)}
-tbody tr:last-child td{border-bottom:0}
-.nw{white-space:nowrap;font-variant-numeric:tabular-nums}
-.pill{display:inline-block;font-size:13px;padding:2px 9px;border-radius:99px;background:var(--soft);white-space:nowrap}
-.pill.ok{background:var(--lime)}
-.pill.due{background:var(--coralbg);color:var(--coral);font-weight:700}
-.empty{border:1px dashed var(--line);border-radius:12px;padding:36px 20px;text-align:center;color:var(--mute)}
-.empty b{display:block;color:var(--ink);font-size:18px;margin-bottom:6px}
-.note{font-size:14px;color:var(--mute)}
-.alert{background:var(--coralbg);color:var(--ink);border-left:4px solid var(--coral);padding:12px 14px;border-radius:8px;margin:0 0 16px}
-.formgrid{display:grid;grid-template-columns:210px minmax(0,1fr);gap:28px;align-items:start}
-.toc{position:sticky;top:12px;font-size:14px;display:flex;flex-direction:column;gap:1px;max-height:calc(100vh - 24px);overflow:auto}
-.toc a{color:var(--mute);text-decoration:none;padding:5px 10px;border-radius:7px;border-left:3px solid transparent}
-.toc a:hover{color:var(--ink);background:var(--soft)}
-.toc a.done{color:var(--ink);border-left-color:var(--accent)}
-.sheet{border:1px solid var(--line);border-radius:12px;margin:0 0 18px;overflow:hidden;scroll-margin-top:12px}
-.sheet>h2{margin:0;font-size:19px;padding:12px 16px;background:var(--soft);border-bottom:1px solid var(--line);line-height:1.35}
-.sheet>h2 small{display:block;font-size:13px;font-weight:400;color:var(--mute)}
-.fields{padding:14px 16px 16px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:14px 18px}
-.f{display:flex;flex-direction:column;gap:5px}
+textarea{resize:vertical;line-height:1.55;min-height:88px}
+.f{display:flex;flex-direction:column;gap:4px}
 .f.wide{grid-column:1/-1}
 .f>label,.f>.lab{font-size:14px;font-weight:700}
 .f .hint{font-size:13px;color:var(--mute);font-weight:400}
 .unit{display:flex;align-items:center;gap:8px}.unit span{white-space:nowrap;color:var(--mute);font-size:14px}
-.opts{display:flex;flex-wrap:wrap;gap:6px}
-.opts label{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:8px;padding:7px 11px;cursor:pointer;font-size:15px;min-height:40px}
-.opts input{width:auto;margin:0;accent-color:var(--accent)}
-.opts label:has(input:checked){background:var(--lime);border-color:var(--accent)}
-.prob{border:1px solid var(--line);border-radius:10px;padding:12px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:12px;margin-bottom:10px}
+/* 勾選仿紙本 ■／□ */
+.opts{display:flex;flex-wrap:wrap;gap:4px 8px}
+.opts label{display:inline-flex;align-items:center;gap:8px;border-radius:var(--r1);padding:8px 10px 8px 4px;cursor:pointer;font-size:16px;min-height:var(--tap)}
+.opts label:hover{background:var(--soft)}
+.opts label:has(input:checked){font-weight:700}
+.opts input{appearance:none;-webkit-appearance:none;width:22px;height:22px;min-height:0;flex:none;border:1.5px solid var(--ink);border-radius:2px;background:var(--surface);padding:0;margin:0;cursor:pointer}
+.opts input:checked{background:var(--ink);box-shadow:inset 0 0 0 3px var(--surface)}
+.opts input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+/* 按鈕：主要（實心）、ghost（外框）、danger；小按鈕 chip */
+.btn{appearance:none;display:inline-flex;align-items:center;justify-content:center;gap:6px;font:inherit;font-size:15px;font-weight:700;border-radius:var(--r1);padding:10px 16px;min-height:var(--tap);cursor:pointer;border:1px solid var(--accent);background:var(--accent);color:var(--onaccent);white-space:nowrap;text-decoration:none}
+.btn:hover:not(:disabled){background:var(--accent2);border-color:var(--accent2)}
+.btn.ghost{background:transparent;color:var(--accent)}
+.btn.ghost:hover:not(:disabled){background:transparent;color:var(--accent2)}
+.btn.danger{background:transparent;border-color:var(--coral);color:var(--coral)}
+.btn.danger:hover:not(:disabled){background:var(--coralbg);border-color:var(--coral)}
+.btn:disabled{opacity:.5;cursor:default}
+.chip{appearance:none;display:inline-flex;align-items:center;gap:6px;font:inherit;font-size:15px;line-height:1.3;text-align:left;color:var(--ink);background:var(--soft);border:1px solid var(--line);border-radius:var(--r1);padding:8px 10px;min-height:var(--tap);cursor:pointer;max-width:100%}
+.chip:hover{border-color:var(--accent)}
+.chip.mic{color:var(--accent);border-color:var(--accent);background:var(--surface);font-weight:700}
+.chip.mic.on{background:var(--accent);color:var(--onaccent)}
+.assist{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.mic-hint{flex:1 1 100%;margin:0;font-size:15px;background:var(--lime);border-radius:var(--r1);padding:8px 12px}
+.mic-hint:empty{display:none}
+
+/* 容器：sheet（表單段落）、card（清單卡片）、empty（空狀態）、scroll（表格外框） */
+.sheet,.card,.empty,.scroll,.prob{border:1px solid var(--line);border-radius:var(--r2);background:var(--surface)}
+.sheet{margin:0 0 16px;overflow:hidden;scroll-margin-top:12px}
+.sheet>h2{margin:0;font-size:18px;line-height:1.35;color:var(--accent);padding:12px 16px 8px;border-bottom:1px solid var(--line)}
+.sheet>h2 small{display:block;font-size:13px;font-weight:400;color:var(--mute)}
+.fields{padding:16px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:16px 24px}
+.prob{border-radius:var(--r1);padding:12px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:12px;margin-bottom:8px}
 .prob .wide{grid-column:1/-1}
-.actions{position:sticky;bottom:0;background:var(--bg);border-top:1px solid var(--line);padding:12px 0 calc(12px + env(safe-area-inset-bottom,0px));display:flex;gap:10px;flex-wrap:wrap;align-items:center;z-index:2}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr));gap:12px}
+.card{padding:16px;display:flex;flex-direction:column;gap:8px}
+.card h3{margin:0;font-size:18px}
+.card .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:auto;padding-top:4px}
+.empty{border-style:dashed;background:transparent;padding:32px 24px;text-align:center;color:var(--mute)}
+.empty b{display:block;color:var(--ink);font-size:18px;margin-bottom:4px}
+.scroll{overflow-x:auto}
+.note{font-size:14px;color:var(--mute)}
+.alert{background:var(--coralbg);color:var(--ink);border-left:4px solid var(--coral);padding:12px 16px;border-radius:var(--r1);margin:0 0 16px}
+.pill{display:inline-block;font-size:13px;padding:2px 8px;border-radius:99px;background:var(--soft);white-space:nowrap}
+.pill.ok{background:var(--lime)}
+.pill.due{background:var(--coralbg);color:var(--coral);font-weight:700}
+
+/* 表格 */
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:13px;color:var(--mute);font-weight:500;border-bottom-color:var(--ink);white-space:nowrap}
+tbody tr{cursor:pointer}
+tbody tr:hover{background:var(--soft)}
+tbody tr:last-child td{border-bottom:0}
+tbody tr.due td:first-child{box-shadow:inset 4px 0 0 var(--coral)}
+.nw{white-space:nowrap;font-variant-numeric:tabular-nums}
+
+/* 表單版面：左邊目錄跟著捲動標示目前段落 */
+.formgrid{display:grid;grid-template-columns:210px minmax(0,1fr);gap:24px;align-items:start}
+.toc{position:sticky;top:12px;font-size:14px;display:flex;flex-direction:column;gap:2px;max-height:calc(100vh - 24px);overflow:auto;scroll-behavior:smooth}
+.toc button{appearance:none;font:inherit;text-align:left;background:transparent;border:0;cursor:pointer;color:var(--mute);padding:6px 10px;border-radius:var(--r1);border-left:3px solid transparent}
+.toc button:hover{color:var(--ink);background:var(--soft)}
+.toc button.done{color:var(--ink)}
+.toc button.done::after{content:" ✓";color:var(--accent2)}
+.toc button.cur{color:var(--accent);background:var(--lime);border-left-color:var(--rose);font-weight:700}
+.actions{position:sticky;bottom:0;background:var(--bg);border-top:1px solid var(--line);padding:12px 0 calc(12px + env(safe-area-inset-bottom,0px));display:flex;gap:8px;flex-wrap:wrap;align-items:center;z-index:2}
 .actions .msg{flex:1 1 200px;font-size:14px;color:var(--mute)}
-.detail dl{margin:0;padding:12px 16px;display:grid;grid-template-columns:minmax(120px,220px) minmax(0,1fr);gap:6px 16px}
+.detail dl{margin:0;padding:12px 16px;display:grid;grid-template-columns:minmax(120px,220px) minmax(0,1fr);gap:4px 16px}
 .detail dt{color:var(--mute);font-size:14px}
 .detail dd{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
-.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr));gap:12px}
-.card{border:1px solid var(--line);border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:6px}
-.card h3{margin:0;font-size:18px}
-.card .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:auto;padding-top:6px}
-/* 第三部 附表：表A 每週格、表B 小卡 */
-.wk th,.wk td{text-align:center;padding:6px 4px}
-.wk th:first-child,.wk td:first-child{text-align:left;min-width:14em;padding-left:10px}
-.wk td:last-child{min-width:12em}
+
+/* 第三部 附表：表A 每週格、表B */
+.wk th,.wk td{text-align:center;padding:6px 3px}
+.wk th:first-child,.wk td:first-child{text-align:left;min-width:11em;padding-left:10px;position:sticky;left:0;background:var(--surface);z-index:1}
+.wk td:last-child{min-width:9em}
 .wk tbody tr{cursor:default}
 .wk tbody tr:hover{background:transparent}
-.wk input{padding:7px 9px}
-.mk{appearance:none;font:700 20px/1 "Inter Tight",sans-serif;width:42px;height:42px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--mute);cursor:pointer}
+.mk{appearance:none;font:700 22px/1 "Inter Tight",sans-serif;width:48px;height:48px;border-radius:var(--r1);border:1px solid var(--line);background:var(--surface);color:var(--mute);cursor:pointer}
 .mk[data-v="✓"]{background:var(--lime);border-color:var(--accent);color:var(--accent)}
 .mk[data-v="✕"]{background:var(--coralbg);border-color:var(--coral);color:var(--coral)}
-.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:14px;color:var(--mute);margin:0 0 10px}
-.subtabs{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 16px}
-h2.sec{font-size:20px;margin:28px 0 10px}
-@media(max-width:600px){.wk th:first-child,.wk td:first-child{min-width:10em;position:sticky;left:0;background:var(--bg);z-index:1}.wk th:first-child{background:var(--soft)}.mk{width:38px;height:38px}}
+.legend{display:flex;gap:16px;flex-wrap:wrap;font-size:14px;color:var(--mute);margin:0 0 8px}
+.subtabs{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 16px}
+h2.sec{font-size:20px;margin:32px 0 12px}
+
+/* 顯示設定、回到頂端 */
+.prefs{margin-left:auto;position:relative;align-self:flex-start}
+.prefs summary{list-style:none;background:var(--surface)}
+.prefs summary::-webkit-details-marker{display:none}
+.prefs[open] summary{border-color:var(--accent);color:var(--accent)}
+.prefs-pop{position:absolute;right:0;top:calc(100% + 8px);z-index:30;width:min(320px,calc(100vw - 32px));box-shadow:0 8px 24px rgb(0 0 0 / .14)}
+.seg{display:flex;border:1px solid var(--line);border-radius:var(--r1);overflow:hidden}
+.seg button{appearance:none;flex:1;font:inherit;font-size:15px;min-height:var(--tap);border:0;background:var(--surface);color:var(--ink);cursor:pointer}
+.seg button+button{border-left:1px solid var(--line)}
+.seg button[aria-pressed=true]{background:var(--accent);color:var(--onaccent);font-weight:700}
+.totop{position:fixed;right:max(16px,env(safe-area-inset-right,0px));bottom:calc(88px + env(safe-area-inset-bottom,0px));z-index:20;width:var(--tap);height:var(--tap);border-radius:50%;border:1px solid var(--line);background:var(--surface);color:var(--accent);display:grid;place-items:center;cursor:pointer;box-shadow:0 4px 12px rgb(0 0 0 / .12)}
+.totop[hidden]{display:none}
+@media(max-width:600px){.prefs summary span{display:none}}
+@media print{.prefs,.totop,#rsBar{display:none}}
 @media(max-width:860px){.formgrid{grid-template-columns:minmax(0,1fr)}.toc{display:none}}
-@media(max-width:600px){table{font-size:14px}th,td{padding:8px 6px}.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--line)}.stack td{display:flex;justify-content:space-between;gap:12px;border:0;padding:3px 10px}.stack td::before{content:attr(data-l);color:var(--mute);font-size:13px}.detail dl{grid-template-columns:minmax(0,1fr)}.detail dt{margin-top:6px}}
-/* 版面微調：間距 4/8/12/16/24/32，圓角 6（控制項）／10（容器），勾選仿紙本 ■／□ */
-main.band{padding-block:24px 64px}
-.figs{gap:0;border-top:2px solid var(--ink);border-bottom:1px solid var(--line);margin:0 0 24px}
-.fig{border-top:0;padding:12px 16px 12px 0}
-.fig+.fig{border-left:1px solid var(--line);padding-left:16px}
-.fig.warn{border-color:var(--line)}
-.fig b{font-size:clamp(28px,3.6vw,36px)}
-.bar{gap:8px;margin:0 0 16px}
-input,select,textarea,.btn{border-radius:6px}
-.btn{padding:10px 16px}
-.scroll,.sheet,.card,.empty{border-radius:10px}
-.prob{border-radius:6px;gap:12px}
-.toc a{border-radius:6px}
-.alert{border-radius:6px}
-.sheet{margin:0 0 16px}
-.sheet>h2{background:transparent;color:var(--accent);font-size:18px;padding:12px 16px 8px;border-bottom:1px solid var(--line)}
-.sheet>h2 small{color:var(--mute)}
-.fields{padding:16px;gap:16px 24px}
-.opts{gap:4px 8px}
-.opts label{border:0;border-radius:6px;padding:8px 8px 8px 4px;gap:8px;min-height:40px}
-.opts label:hover{background:var(--soft)}
-.opts label:has(input:checked){background:transparent;font-weight:700}
-.opts input{appearance:none;-webkit-appearance:none;width:18px;height:18px;flex:none;border:1.5px solid var(--ink);border-radius:2px;background:var(--bg);padding:0;margin:0;cursor:pointer}
-.opts input:checked{background:var(--ink);box-shadow:inset 0 0 0 2px var(--bg)}
-.opts input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-tbody tr.due td:first-child{box-shadow:inset 4px 0 0 var(--coral)}
-th{background:transparent;border-bottom:1px solid var(--ink)}
-.card{gap:8px;padding:16px}
-@media(max-width:600px){.fig{padding:12px 8px 12px 0}.fig+.fig{padding-left:8px}.figs{grid-template-columns:repeat(2,minmax(0,1fr))}.fig:nth-child(3){border-left:0;padding-left:0}.fig:nth-child(n+3){border-top:1px solid var(--line)}tbody tr.due{box-shadow:inset 4px 0 0 var(--coral)}tbody tr.due td:first-child{box-shadow:none}}
-@media(max-width:600px){.tabs{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.tab{flex:none;padding:10px 12px}}
-/* 雙福寶色彩識別 */
-header.band{border-bottom:0;box-shadow:inset 0 -5px 0 var(--sun);background:var(--band)}
-header.band::before{content:"";display:block;height:6px;background:var(--rose);margin:0 calc(-1*max(5vw,16px));margin-top:calc(-1*(env(safe-area-inset-top,0px) + 28px));margin-bottom:22px}
-.logo{display:block;height:56px;width:auto;margin:0 0 8px}
-header.band h1{color:var(--accent)}
-.tab{color:var(--ink);opacity:.75}
-.tab[aria-selected=true]{background:var(--bg);color:var(--accent);box-shadow:inset 0 3px 0 var(--rose)}
-.btn:not(.ghost):not(.danger):hover{background:var(--accent2);border-color:var(--accent2)}
-.btn.ghost:hover{border-color:var(--accent2);color:var(--accent2)}
-.fig{border-top-color:var(--rose)}
-.sheet>h2{color:var(--accent)}
-/* 平板（主要裝置）：觸控目標至少 44px，表A 七天在直式也放得下 */
-html{scroll-padding-bottom:88px;-webkit-text-size-adjust:100%}
-@media(pointer:coarse),(max-width:1024px){
-input,select,textarea{min-height:44px;font-size:16px}
-textarea{min-height:88px}
-.btn{min-height:44px}
-.tab{min-height:44px}
-.opts{gap:6px 10px}
-.opts label{min-height:44px;padding:8px 12px 8px 6px;font-size:16px}
-.opts input{width:24px;height:24px;min-height:0}
-.mk{width:48px;height:48px;font-size:22px}
-.wk th:first-child,.wk td:first-child{min-width:11em;position:sticky;left:0;background:var(--bg);z-index:1}
-.wk th:first-child{background:var(--bg)}
-.wk td:last-child{min-width:9em}
-.wk th,.wk td{padding:6px 3px}
+@media(max-width:600px){
+ .brand{gap:12px}.logo{height:40px}.brand .titles{padding-left:12px}
+ .figs{grid-template-columns:repeat(2,minmax(0,1fr))}.fig{padding:12px 8px 12px 0}.fig+.fig{padding-left:8px}.fig:nth-child(3){border-left:0;padding-left:0}.fig:nth-child(n+3){border-top:1px solid var(--line)}
+ table{font-size:14px}th,td{padding:8px 6px}
+ .stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--line)}.stack td{display:flex;justify-content:space-between;gap:12px;border:0;padding:4px 10px}.stack td::before{content:attr(data-l);color:var(--mute);font-size:13px}
+ tbody tr.due{box-shadow:inset 4px 0 0 var(--coral)}tbody tr.due td:first-child{box-shadow:none}
+ .detail dl{grid-template-columns:minmax(0,1fr)}.detail dt{margin-top:4px}
+ .wk th:first-child,.wk td:first-child{min-width:10em}.mk{width:40px;height:40px}
 }
-/* 常用片語與語音輸入 */
-.assist{display:flex;flex-wrap:wrap;gap:6px 8px;margin-top:8px}
-.chip{appearance:none;font:inherit;font-size:14px;line-height:1.3;text-align:left;color:var(--ink);background:var(--soft);border:1px solid var(--line);border-radius:6px;padding:8px 10px;min-height:40px;cursor:pointer;max-width:100%}
-.chip:hover{border-color:var(--accent)}
-.chip.mic{display:inline-flex;align-items:center;gap:6px;color:var(--accent);border-color:var(--accent);background:var(--bg);font-weight:700}
-.chip.mic.on{background:var(--accent);color:var(--bg)}
-.mic-hint{flex:1 1 100%;margin:0;font-size:15px;color:var(--ink);background:var(--lime);border-radius:6px;padding:8px 10px}
-.mic-hint:empty{display:none}
-@media(pointer:coarse){.chip{min-height:44px;font-size:15px}}
-@media print{.assist{display:none}}
-@media print{header.band,.actions,.bar,.toc{display:none}.sheet{break-inside:avoid}}
+@media print{header.band,.actions,.bar,.toc,.assist{display:none}.sheet{break-inside:avoid}}
 </style>
 
 <header class="band"><div class="wrap">
-  <img id="logo" class="logo" alt="雙福寶長照社團法人" width="166" height="60" hidden>
-  <p class="org">住民服務計畫暨 24 小時日常照顧整合手冊</p>
-  <h1>個別化住民服務計畫</h1>
+  <div class="brand"><img id="logo" class="logo" alt="雙福寶長照社團法人" width="133" height="48" hidden>
+   <div class="titles"><p class="org">住民服務計畫暨 24 小時日常照顧整合手冊</p><h1>個別化住民服務計畫</h1></div>
+   <details class="prefs" id="prefs"><summary class="chip"><svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3"></circle><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"></path></svg><span>顯示設定</span></summary>
+    <div class="prefs-pop card">
+     <div class="f"><span class="lab">外觀</span><div class="seg" data-pref="theme"><button type="button" data-v="light">亮色</button><button type="button" data-v="dark">暗色</button><button type="button" data-v="system">跟隨系統</button></div></div>
+     <div class="f"><span class="lab">字體大小</span><div class="seg" data-pref="size"><button type="button" data-v="1">標準</button><button type="button" data-v="1.12">大</button><button type="button" data-v="1.25">特大</button></div></div>
+     <p class="note" style="margin:0">設定只記在這台裝置。</p>
+    </div></details></div>
   <nav class="tabs" id="tabs" role="tablist"></nav>
 </div></header>
+<button type="button" class="totop" id="totop" aria-label="回到頁面頂端" hidden><svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 14l6-6 6 6"></path></svg></button>
 <main class="band"><div class="wrap" id="app"><p class="note">載入中…</p></div></main>
 
 <script>
@@ -220,12 +222,12 @@ textarea{min-height:88px}
 
  // ---------- 選住民 ----------
  const css=document.createElement("style");
- css.textContent=`#rsBar{display:flex;gap:8px 12px;align-items:center;flex-wrap:wrap;padding:12px 0;margin:0 0 16px;border-bottom:1px solid var(--line)}#rsBar b{font-size:18px}#rsBar .grow{flex:1 1 200px}
+ css.textContent=`#rsBar{max-width:1100px;margin:0 auto 16px;display:flex;gap:8px 12px;align-items:center;flex-wrap:wrap;padding:12px 0;border-bottom:1px solid var(--line)}#rsBar b{font-size:18px}#rsBar .grow{flex:1 1 200px}
 #rsPick{position:fixed;inset:0;z-index:50;background:var(--bg);overflow:auto;padding:24px max(5vw,16px) 48px}#rsPick .in{max-width:640px;margin:0 auto}#rsPick h2{font-size:26px;margin:0 0 4px}
-#rsList{display:grid;gap:8px;margin-top:12px}#rsList button{display:flex;gap:16px;align-items:center;text-align:left;font:inherit;font-size:17px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:12px 16px;cursor:pointer;min-height:52px}#rsList button:hover{background:var(--soft)}#rsList .bed{min-width:4.5em;color:var(--mute);font-variant-numeric:tabular-nums}
+#rsList{display:grid;gap:8px;margin-top:12px}#rsList button{display:flex;gap:16px;align-items:center;text-align:left;font:inherit;font-size:17px;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:var(--r2);padding:12px 16px;cursor:pointer;min-height:52px}#rsList button:hover{border-color:var(--accent)}#rsList .bed{min-width:4.5em;color:var(--mute);font-variant-numeric:tabular-nums}
 #rsPin{display:flex;gap:8px;margin-top:16px}#rsPin input{max-width:180px;font-size:22px;letter-spacing:.3em}.rs-err{color:var(--coral);font-size:15px;margin-top:8px}
 .rsTable td,.rsTable th{white-space:nowrap}
-#rsAddOpen{margin-top:16px;width:100%;min-height:52px}#rsAdd{margin-top:16px;border:1px solid var(--line);border-radius:10px;padding:16px}#rsAdd h3{margin:0 0 12px;font-size:19px}#rsAdd .g{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:12px 16px}#rsAdd label{display:flex;flex-direction:column;gap:4px;font-size:14px;font-weight:700}#rsAdd .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}.rs-tag{font-size:12px;color:var(--accent);border:1px solid var(--accent);border-radius:4px;padding:1px 6px;margin-left:8px;white-space:nowrap}`;
+#rsAddOpen{margin-top:16px;width:100%;min-height:52px}#rsAdd{margin-top:16px;padding:16px}#rsAdd h3{margin:0 0 12px;font-size:19px}#rsAdd .g{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:12px 16px}#rsAdd .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}.rs-tag{font-size:12px;color:var(--accent);border:1px solid var(--accent);border-radius:4px;padding:1px 6px;margin-left:8px;white-space:nowrap}`;
  document.head.appendChild(css);
  function bar(){
   let el=document.getElementById("rsBar");
@@ -264,15 +266,15 @@ textarea{min-height:88px}
  function addForm(el,guess){
   el.querySelector("#rsAddOpen").hidden=true;
   const box=el.querySelector("#rsAddBox"),isBed=/\d/.test(guess);
-  box.innerHTML=`<form id="rsAdd" novalidate><h3>新增住民</h3><p class="note" style="margin:-4px 0 12px">第一次填表、名冊上還沒有的住民，先在這裡建立基本資料。管理員會在名冊看到「填表端新增」的標示。</p>
-   <div class="g"><label>姓名（必填）<input name="name" required maxlength="40" value="${isBed?"":esc(guess)}" autocomplete="off"></label>
-   <label>床號<input name="bedNo" maxlength="20" value="${isBed?esc(guess):""}" autocomplete="off"></label>
-   <label>住民編號<input name="residentNo" maxlength="30" autocomplete="off"></label>
-   <label>性別<select name="gender"><option value=""></option><option>女</option><option>男</option></select></label>
-   <label>出生日期<input name="birth" type="date"></label>
-   <label>宗教<input name="religion" maxlength="20"></label>
-   <label>主要語言<input name="language" maxlength="20"></label>
-   <label>密碼（選填，4–12 位數字或英文）<input name="pin" type="password" inputmode="numeric" maxlength="12" autocomplete="new-password"></label></div>
+  box.innerHTML=`<form id="rsAdd" class="card" novalidate><h3>新增住民</h3><p class="note" style="margin:-4px 0 12px">第一次填表、名冊上還沒有的住民，先在這裡建立基本資料。管理員會在名冊看到「填表端新增」的標示。</p>
+   <div class="g"><label class="f"><span class="lab">姓名（必填）</span><input name="name" required maxlength="40" value="${isBed?"":esc(guess)}" autocomplete="off"></label>
+   <label class="f"><span class="lab">床號</span><input name="bedNo" maxlength="20" value="${isBed?esc(guess):""}" autocomplete="off"></label>
+   <label class="f"><span class="lab">住民編號</span><input name="residentNo" maxlength="30" autocomplete="off"></label>
+   <label class="f"><span class="lab">性別</span><select name="gender"><option value=""></option><option>女</option><option>男</option></select></label>
+   <label class="f"><span class="lab">出生日期</span><input name="birth" type="date"></label>
+   <label class="f"><span class="lab">宗教</span><input name="religion" maxlength="20"></label>
+   <label class="f"><span class="lab">主要語言</span><input name="language" maxlength="20"></label>
+   <label class="f"><span class="lab">密碼（選填，4–12 位數字或英文）</span><input name="pin" type="password" inputmode="numeric" maxlength="12" autocomplete="new-password"></label></div>
    <div class="rs-err" id="rsAddErr"></div>
    <div class="row"><button class="btn" type="submit">建立並開始填表</button><button class="btn ghost" type="button" id="rsAddCancel">取消</button></div></form>`;
   const f=box.querySelector("#rsAdd"),err=box.querySelector("#rsAddErr");
@@ -584,6 +586,21 @@ function collect(){
 }
 const filled=(form,s)=>s.fields.some(f=>{const v=form.data?.[s.id+"."+f.k];return Array.isArray(v)?v.length:v});
 
+// ---------- 顯示設定（外觀、字體大小，記在這台裝置）、回到頂端 ----------
+const PREF={get(k,d){try{return localStorage.getItem("pref:"+k)||d}catch(e){return d}},set(k,v){try{localStorage.setItem("pref:"+k,v)}catch(e){}}};
+function applyPrefs(){
+ const th=PREF.get("theme","system"),sz=PREF.get("size","1"),root=document.documentElement;
+ if(th==="system")root.removeAttribute("data-theme");else root.setAttribute("data-theme",th);
+ document.body&&(document.body.style.zoom=sz==="1"?"":sz);
+ document.querySelectorAll(".seg[data-pref]").forEach(g=>{const cur=g.dataset.pref==="theme"?th:sz;g.querySelectorAll("button").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.v===cur)))});
+}
+applyPrefs();document.addEventListener("DOMContentLoaded",applyPrefs);
+document.addEventListener("click",e=>{
+ const b=e.target.closest(".seg[data-pref] button");if(b){PREF.set(b.closest(".seg").dataset.pref,b.dataset.v);applyPrefs();return}
+ const pr=$("#prefs");if(pr?.open&&!e.target.closest("#prefs"))pr.open=false;
+ if(e.target.closest("#totop"))window.scrollTo({top:0,behavior:"smooth"});
+});
+addEventListener("scroll",()=>{const t=$("#totop");if(t)t.hidden=scrollY<600},{passive:true});
 // ---------- 上一頁／下一頁：每個畫面記在瀏覽器歷程，平板的返回鍵可以回到剛剛的分頁 ----------
 const NAV={cur:null,
  H(){try{return window.google?.script?.history||null}catch(e){return null}},
@@ -607,7 +624,7 @@ function tabs(){
  const cur=S.view==="edit"?"mine":S.view==="detail"?(S.detail?.from||"admin"):S.view==="wkEdit"?"weekly":S.view==="bhEdit"?"behavior":S.view;
  $("#tabs").innerHTML=t.map(([v,l])=>`<button class="tab" role="tab" data-tab="${v}" aria-selected="${cur===v}">${l}</button>`).join("");
 }
-function render(){NAV.sync();tabs();if(!S.ready&&S.view!=="edit"){$("#app").innerHTML='<p class="note">載入中…</p>';return}({admin:viewAdmin,mine:viewMine,edit:viewEdit,detail:viewDetail,weekly:viewWeekly,wkEdit:viewWkEdit,behavior:viewBehavior,bhEdit:viewBhEdit,daily:viewDaily,roster:()=>window.SITE?.renderRoster?.($("#app"))}[S.view]||viewMine)();if(S.view!==S.lastView||S.view==="detail"){S.lastView=S.view;try{window.scrollTo(0,0)}catch(e){}}}
+function render(){if(S.view!=="edit")flushAuto();NAV.sync();tabs();if(!S.ready&&S.view!=="edit"){$("#app").innerHTML='<p class="note">載入中…</p>';return}({admin:viewAdmin,mine:viewMine,edit:viewEdit,detail:viewDetail,weekly:viewWeekly,wkEdit:viewWkEdit,behavior:viewBehavior,bhEdit:viewBhEdit,daily:viewDaily,roster:()=>window.SITE?.renderRoster?.($("#app"))}[S.view]||viewMine)();if(S.view!==S.lastView||S.view==="detail"){S.lastView=S.view;try{window.scrollTo(0,0)}catch(e){}}}
 
 function rowsAll(){
  const q=S.q.trim();
@@ -641,7 +658,7 @@ function viewMine(){
  if(!S.db||!S.uid){app.innerHTML=`<div class="alert"><b>目前無法填寫。</b>請先登入 claude.ai，並請管理員把你加入這個頁面的分享名單（需有可編輯資料的權限）後重新開啟。</div>`;return}
  if(!S.mineLoaded){app.innerHTML='<p class="note">正在讀取你的表單…</p>';return}
  app.innerHTML=`${S.canWrite?"":`<div class="alert"><b>你目前只有檢視權限，無法送出。</b>請管理員把你在分享名單中的權限調高後再試。</div>`}
- <div class="bar"><div class="grow"><p style="margin:0">每位住民每 3 個月評值修訂一次。草稿會保留，送出後管理員即可看到。</p></div><button class="btn" id="new"${S.canWrite?"":" disabled"}>＋ 新增服務計畫</button></div>
+ <div class="bar"><div class="grow"><p style="margin:0">每位住民每 3 個月評值修訂一次。填寫內容會自動儲存，送出後管理員即可看到。</p></div><button class="btn" id="new"${S.canWrite?"":" disabled"}>＋ 新增服務計畫</button></div>
  ${list.length?`<div class="cards">${list.map(x=>`<div class="card"><h3>${esc(x.resident?.name||"（未填姓名）")}</h3>
   <div class="note">床號 ${esc(x.resident?.bedNo||"—")}・${esc(x.header?.planType||"")}・擬訂 ${esc(x.header?.planDate||"—")}</div>
   <div>${x.status==="submitted"?'<span class="pill ok">已送出</span>':'<span class="pill">草稿</span>'} <span class="note">已填 ${SECTIONS.filter(s=>filled(x,s)).length}／15 項</span></div>
@@ -651,22 +668,42 @@ function viewMine(){
 function viewEdit(){
  const x=S.edit,app=$("#app");probN=0;
  app.innerHTML=`<form id="planForm" novalidate><div class="formgrid"><nav class="toc" id="toc">
-  <a href="#sec-res">住民與計畫資料</a>${SECTIONS.map(s=>`<a href="#sec-${s.id}" data-toc="${s.id}">${esc(s.title)}</a>`).join("")}</nav><div>
+  <button type="button" data-go="sec-res">住民與計畫資料</button>${SECTIONS.map(s=>`<button type="button" data-go="sec-${s.id}" data-toc="${s.id}">${esc(s.title)}</button>`).join("")}</nav><div>
   <section class="sheet" id="sec-res"><h2>住民與計畫資料</h2><div class="fields">${RES.map(f=>input(f,"r."+f.k,x.resident?.[f.k])).join("")}${HEAD.map(f=>input(f,"h."+f.k,x.header?.[f.k])).join("")}</div></section>
   ${SECTIONS.map(s=>`<section class="sheet" id="sec-${s.id}"><h2>${esc(s.title)}${s.sub?`<small>${esc(s.sub)}</small>`:""}</h2><div class="fields">${s.fields.map(f=>input(f,s.id+"."+f.k,x.data?.[s.id+"."+f.k])).join("")}</div></section>`).join("")}
   <p class="note">標示「推測」的選項：原始紙本只印出已勾選項目，其餘選項為常見長照評估選項，機構可再調整。</p>
-  <div class="actions"><span class="msg" id="saveMsg">${x.status==="submitted"?"這份已送出，修改後再按送出會更新。":"尚未送出。"}</span>
+  <div class="actions"><span class="msg" id="saveMsg">${x.status==="submitted"?"這份已送出。修改會自動儲存，按「送出」確認更新。":"填寫內容會自動儲存成草稿，填完按「送出」。"}</span>
    <button type="button" class="btn ghost" id="cancel">返回</button>
    ${x._new?"":'<button type="button" class="btn danger" id="del">刪除</button>'}
-   <button type="button" class="btn ghost" id="draft">存草稿</button><button type="submit" class="btn" id="submit">送出</button></div>
+   <button type="submit" class="btn" id="submit">送出</button></div>
  </div></div></form>`;
- markToc();
+ markToc();spyToc();
 }
+// 自動儲存：停止輸入 2.5 秒後存一次草稿；離開表單、切到背景時立刻存
+let autoT=null;
+function autoSave(){if(S.view!=="edit"||!S.edit||!S.canWrite)return;clearTimeout(autoT);S.autoEdit=S.edit;const m=$("#saveMsg");if(m){m.textContent="編輯中…";m.style.color=""}autoT=setTimeout(()=>save(false,true),2500)}
+function flushAuto(){if(autoT&&$("#planForm"))save(false,true)}
+document.addEventListener("input",e=>{if(e.target.closest("#planForm"))autoSave()});
+document.addEventListener("click",e=>{if(e.target.closest("#planForm [data-phrase],#planForm [data-delprob]"))autoSave()});
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="hidden")flushAuto()});
+addEventListener("beforeunload",e=>{if(autoT||S.saving){flushAuto();e.preventDefault();e.returnValue=""}});
+// 目錄：用程式捲動（Apps Script 的框架裡點 #錨點 會整頁跳走），並跟著捲動標示目前段落
+let tocObs=null;
+function spyToc(){
+ if(tocObs)tocObs.disconnect();const toc=$("#toc");if(!toc||!window.IntersectionObserver)return;
+ const secs=[...document.querySelectorAll("#planForm .sheet[id^=sec-]")],vis=new Map();
+ const mark=id=>{toc.querySelectorAll("button").forEach(a=>{const on=a.dataset.go===id;a.classList.toggle("cur",on);if(on)a.setAttribute("aria-current","true");else a.removeAttribute("aria-current")});
+  const a=toc.querySelector(`button[data-go="${id}"]`);if(a){const top=a.offsetTop-toc.clientHeight/3;if(a.offsetTop<toc.scrollTop+8||a.offsetTop+a.offsetHeight>toc.scrollTop+toc.clientHeight-8)toc.scrollTop=Math.max(0,top)}};
+ tocObs=new IntersectionObserver(es=>{es.forEach(e=>vis.set(e.target.id,e.isIntersecting?e.boundingClientRect.top:null));
+  const on=secs.filter(x=>vis.get(x.id)!=null);const pick=on.length?on.reduce((b,x)=>Math.abs(vis.get(x.id)-80)<Math.abs(vis.get(b.id)-80)?x:b):null;if(pick)mark(pick.id)},{rootMargin:"-10% 0px -55% 0px",threshold:[0,.01]});
+ secs.forEach(x=>tocObs.observe(x));
+}
+document.addEventListener("click",e=>{const a=e.target.closest("#toc [data-go]");if(!a)return;e.preventDefault();const t=document.getElementById(a.dataset.go);if(t)t.scrollIntoView({behavior:"smooth",block:"start"})});
 function markToc(){const x=S.edit;if(!x)return;document.querySelectorAll("[data-toc]").forEach(a=>{const s=SECTIONS.find(s=>s.id===a.dataset.toc);a.classList.toggle("done",!!filled(x,s))})}
 function viewDetail(){
  const x=S.detail.form,app=$("#app");
  const dl=pairs=>`<dl>${pairs.filter(([,v])=>v!=="").map(([l,v])=>`<dt>${esc(l)}</dt><dd>${esc(v)}</dd>`).join("")||"<dd class=note>（未填）</dd>"}</dl>`;
- app.innerHTML=`<div class="bar"><button class="btn ghost" id="back">← 返回</button><button class="btn" id="word">下載 Word</button><div class="grow"><b style="font-size:22px">${esc(x.resident?.name||"")}</b> <span class="note">床號 ${esc(x.resident?.bedNo||"—")}・${esc(x.header?.planType||"")}・${x.status==="submitted"?"已送出":"草稿"}${S.names[S.detail.uid]?"・填表人 "+esc(S.names[S.detail.uid]):""}</span></div></div>
+ app.innerHTML=`<div class="bar"><button class="btn ghost" id="back">← 返回</button><button class="btn" id="word">下載 Word</button><button class="btn ghost" type="button" onclick="window.print()">列印</button><div class="grow"><b style="font-size:22px">${esc(x.resident?.name||"")}</b> <span class="note">床號 ${esc(x.resident?.bedNo||"—")}・${esc(x.header?.planType||"")}・${x.status==="submitted"?"已送出":"草稿"}${S.names[S.detail.uid]?"・填表人 "+esc(S.names[S.detail.uid]):""}</span></div></div>
  ${S.msg?`<p class="note">${esc(S.msg)}</p>`:""}<div class="detail"><section class="sheet"><h2>住民與計畫資料</h2>${dl([...RES.map(f=>[f.l,show(f,x.resident?.[f.k])]),["年齡",String(age(x.resident?.birth))],...HEAD.map(f=>[f.l,show(f,x.header?.[f.k])])])}</section>
  ${SECTIONS.map(s=>`<section class="sheet"><h2>${esc(s.title)}</h2>${dl(s.fields.map(f=>[f.l,show(f,x.data?.[s.id+"."+f.k])]))}</section>`).join("")}</div>`;
 }
@@ -676,26 +713,29 @@ async function saveMine(){
  const d=S.db.doc("plans/"+S.uid);
  await d.set({forms:S.mine,updatedAt:new Date().toISOString()});
 }
-async function save(submit){
- const btns=document.querySelectorAll(".actions .btn");btns.forEach(b=>b.disabled=true);
- const m=$("#saveMsg"),c=collect();
+async function save(submit,auto){
+ clearTimeout(autoT);autoT=null;
+ if(S.saving){if(auto){autoT=setTimeout(()=>save(false,true),1500);return}await S.saving}
+ const btns=auto?[]:document.querySelectorAll(".actions .btn");btns.forEach(b=>b.disabled=true);
+ const m=$("#saveMsg")||{style:{}},c=collect();
  if(submit&&!c.resident.name){m.textContent="請填寫住民姓名後再送出。";m.style.color="var(--coral)";btns.forEach(b=>b.disabled=false);$("[data-k='r.name']").focus();return}
- const now=new Date().toISOString(),prev=S.edit;
+ let done;S.saving=new Promise(r=>done=r);
+ const now=new Date().toISOString(),prev=S.edit||S.autoEdit;if(!prev){S.saving=null;done();return}
  const form={id:prev.id,...c,status:submit?"submitted":(prev.status||"draft"),createdAt:prev.createdAt||now,updatedAt:now};
  const before=S.mine[form.id];S.mine={...S.mine,[form.id]:form};
- try{await saveMine();S.edit={...form};markToc();
-  if(submit){S.view="mine";S.edit=null;render()}else{m.textContent="草稿已儲存（"+now.slice(11,16)+"）";m.style.color=""}
+ try{await saveMine();if(S.edit?.id===form.id&&S.view==="edit"){S.edit={...S.edit,...form};markToc()}else if(S.edit?.id===form.id)S.edit={...form};
+  if(submit){S.view="mine";S.edit=null;render()}else{const t=new Date();m.textContent=`已自動儲存（${String(t.getHours()).padStart(2,"0")}:${String(t.getMinutes()).padStart(2,"0")}）`;m.style.color=""}
  }catch(e){if(before)S.mine={...S.mine,[form.id]:before};else{const {[form.id]:_,...rest}=S.mine;S.mine=rest}
   if(e?.code==="invalid_argument"){S.canWrite=false;m.textContent="你沒有寫入權限，請管理員調整分享權限。"}
   else if(e?.code==="quota_exceeded")m.textContent="儲存空間已滿，請刪除舊的表單後再試。";
   else m.textContent="儲存失敗，請稍後再試。（"+(e?.code||"error")+"）";m.style.color="var(--coral)"}
- btns.forEach(b=>b.disabled=false);
+ btns.forEach(b=>b.disabled=false);S.saving=null;done();
 }
 const DEL={armed:false};
 async function delForm(){
  const b=$("#del");if(!DEL.armed){DEL.armed=true;b.textContent="再按一次確認刪除";setTimeout(()=>{DEL.armed=false;if($("#del"))$("#del").textContent="刪除"},4000);return}
  DEL.armed=false;const id=S.edit.id,before=S.mine;const {[id]:_,...rest}=S.mine;S.mine=rest;
- try{await saveMine();S.view="mine";S.edit=null;render()}catch(e){S.mine=before;$("#saveMsg").textContent="刪除失敗，請稍後再試。"}
+ clearTimeout(autoT);autoT=null;try{await saveMine();S.view="mine";S.edit=null;render()}catch(e){S.mine=before;$("#saveMsg").textContent="刪除失敗，請稍後再試。"}
 }
 function exportXlsx(){
  const rows=rowsAll();if(!rows.length||!window.XLSX){S.msg="Excel 元件尚未載入，請稍後再試。";render();return}
@@ -729,7 +769,6 @@ document.addEventListener("click",e=>{
  else if(t.dataset.open){const [uid,id]=t.dataset.open.split("|");const f=S.all.find(x=>x.uid===uid&&x.id===id);if(f){S.msg="";S.detail={form:f,uid,from:"admin"};S.view="detail";render()}}
  else if(t.id==="back"){S.view=S.detail?.from||"mine";render()}
  else if(t.id==="cancel"){S.view="mine";S.edit=null;render()}
- else if(t.id==="draft")save(false);
  else if(t.id==="del")delForm();
  else if(t.id==="xlsx")exportXlsx();
  else if(t.id==="wordAll"){t.disabled=true;t.textContent="產生中…";saveAllWord()}
