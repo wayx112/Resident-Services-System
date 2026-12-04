@@ -612,7 +612,34 @@ const SECTIONS=[
   {k:"social",l:"社工師／社工員",t:"text"},{k:"socialDate",l:"日期",t:"date"},
   {k:"aide",l:"主責照服員",t:"text"},{k:"aideDate",l:"日期",t:"date"},
   {k:"diet",l:"營養師／復健治療師",t:"text"},{k:"dietDate",l:"日期",t:"date"},
-  {k:"family",l:"住民或主要家屬",t:"text"},{k:"relation",l:"關係",t:"text"},{k:"familyDate",l:"日期",t:"date"}]}
+  {k:"family",l:"住民或主要家屬",t:"text"},{k:"relation",l:"關係",t:"text"},{k:"familyDate",l:"日期",t:"date"}]},
+ // ---------- 第二部：24 小時日常照顧執行表（三班現場派工與交班快覽卡） ----------
+ {id:"p2",title:"第二部｜三大紅線",sub:"24 小時日常照顧執行表置頂紅框：可按「從服務計畫帶入」自動填好",fields:[
+  {k:"risk",l:"【安全】高風險",t:"checks",o:["跌倒","壓傷","走失","過敏"]},{k:"alNote",l:"過敏（說明）",t:"text"},
+  {k:"move",l:"【安全】移位方式",t:"radio",o:["獨立","單人","雙人"]},{k:"side",l:"上下床側",t:"radio",o:["左側","右側"]},
+  {k:"chronic",l:"【安全】慢性病監測",t:"checks",o:["血壓","血糖"]},
+  {k:"diet",l:"【進食】餐食型態",t:"radio",o:["普","細碎","攪打","管灌"]},{k:"dietNote",l:"特殊飲食",t:"text"},
+  {k:"aid",l:"【進食】輔具",t:"text"},{k:"target",l:"目標量",t:"text",h:"例：3/4"},{k:"kcal",l:"熱量",t:"number",u:"大卡"},
+  {k:"water",l:"【飲水】飲水目標",t:"number",u:"C.C."},{k:"choke",l:"嗆咳",t:"checks",o:["防嗆咳"]},
+  {k:"cog",l:"【溝通】認知／失智",t:"text"},{k:"lang",l:"熟悉語言",t:"text"},{k:"senseAid",l:"視聽輔具",t:"text"},
+  {k:"calm",l:"【情緒】情緒行為紅線與首選安撫方式",t:"textarea"}]},
+ {id:"p2t",title:"第二部｜各時段執行標準",sub:"具體執行標準與輔具使用（觀察重點與 Red Flag 依範本印出）",fields:[
+  {k:"wake",l:"05:00–07:00 起床時間",t:"time"},{k:"wakeMove",l:"移位方式／輔具",t:"text"},
+  {k:"morning",l:"如廁／尿布更換與會陰清潔；洗臉、刷牙／假牙清潔與更衣規範",t:"text"},
+  {k:"meal",l:"07:00–08:30 餐食質地與輔具",t:"text"},{k:"mealGoal",l:"進食目標量",t:"text"},
+  {k:"waterTool",l:"餐後補水工具與目標量",t:"text"},
+  {k:"bath",l:"08:30–11:00 沐浴方式／頻率",t:"text"},{k:"skin",l:"皮膚保養品",t:"text"},
+  {k:"spirit",l:"宗教／懷舊／家屬探訪支援",t:"text"},
+  {k:"napFrom",l:"11:00–14:00 午休開始",t:"time"},{k:"napTo",l:"午休結束",t:"time"},{k:"bed",l:"床具／減壓／床欄設定",t:"text"},
+  {k:"turn",l:"14:00–17:00 椅上減壓／翻身頻率（每幾分鐘）",t:"number",u:"分鐘"},{k:"rehab",l:"復能訓練（設備／肌力）與個別化活動",t:"text"},
+  {k:"sleep",l:"17:00–18:30 就寢時間",t:"time"},{k:"nightCare",l:"夜間尿布、皮膚防護與床欄保護設定",t:"text"},
+  {k:"patrol",l:"18:30–05:00 夜間巡查（每幾小時）",t:"number",u:"小時"},{k:"nightRule",l:"夜間醒來安撫原則",t:"textarea"}]},
+ // ---------- 第三部：3 個月 PDCA 季評值彙整（可按「從表A／表B 計算」） ----------
+ {id:"p3",title:"第三部｜3 個月 PDCA 季評值彙整",sub:"跨專業會議使用；達標率由近 3 個月表A／表B 自動計算",fields:[
+  {k:"eat",l:"進食達標率",t:"number",u:"%"},{k:"water",l:"飲水達標率",t:"number",u:"%"},
+  {k:"wFrom",l:"體重（季初）",t:"number",u:"公斤"},{k:"wTo",l:"體重（季末）",t:"number",u:"公斤"},
+  {k:"bhFrom",l:"週平均異常行為（季初）",t:"number",u:"次"},{k:"bhTo",l:"週平均異常行為（季末）",t:"number",u:"次"},
+  {k:"events",l:"跌倒／壓傷事件",t:"number",u:"件"},{k:"next",l:"下季方向",t:"radio",o:["維持","修訂目標","醫師評估"]}]}
 ];
 const PROB=[{k:"title",l:"護理問題",t:"text"},{k:"steps",l:"具體介入措施",t:"textarea"},{k:"period",l:"預計期間",t:"text"},
  {k:"evalDate",l:"完成／評值日",t:"date"},{k:"result",l:"評值結果",t:"radio",o:["達成","部分達成","未達成（修訂）"]},{k:"evalNote",l:"評值結果與備註",t:"textarea"}];
@@ -750,8 +777,8 @@ function collect(){
 }
 const filled=(form,s)=>s.fields.some(f=>{const v=form.data?.[s.id+"."+f.k];return Array.isArray(v)?v.length:v});
 // 每段完成度：異動備註、明細類、以及「有／其他」才需要的說明欄不算；全部填完才打勾
-const OPT_K=new Set(["note","problems"]);
-const NEED_IF={allergyNote:d=>d["s3.allergy"]==="有",detail:d=>d["s13.special"]==="有",catOther:d=>(d["s14.cats"]||[]).includes("其它"),medNote:d=>(d["s14.cats"]||[]).includes("藥物治療")};
+const OPT_K=new Set(["note","problems","dietNote","senseAid","choke"]);
+const NEED_IF={allergyNote:d=>d["s3.allergy"]==="有",detail:d=>d["s13.special"]==="有",catOther:d=>(d["s14.cats"]||[]).includes("其它"),medNote:d=>(d["s14.cats"]||[]).includes("藥物治療"),alNote:d=>(d["p2.risk"]||[]).includes("過敏")};
 function progress(form,s){const d=form.data||{};const fs=s.fields.filter(f=>!OPT_K.has(f.k)&&(!NEED_IF[f.k]||NEED_IF[f.k](d)));
  const done=fs.filter(f=>{const v=d[s.id+"."+f.k];return Array.isArray(v)?v.length:v!=null&&String(v).trim()!==""}).length;return[done,fs.length]}
 
@@ -855,7 +882,7 @@ function viewEdit(){
  app.innerHTML=`<form id="planForm" novalidate><div class="formgrid"><nav class="toc" id="toc">
   <button type="button" data-go="sec-res">住民與計畫資料</button>${SECTIONS.map(s=>`<button type="button" data-go="sec-${s.id}" data-toc="${s.id}">${esc(s.title)}</button>`).join("")}</nav><div>
   ${S.prefilled?`<div class="alert" style="margin:0 0 16px">已從住民基本資料預填 ${S.prefilled} 個欄位，請逐項確認，有變動直接修改。</div>`:window.SITE?.resident?.basic&&S.canWrite?`<div class="bar" style="margin:0 0 16px"><span class="note grow">這份表單建立時還沒有住民基本資料。</span><button type="button" class="btn ghost" id="refill">帶入住民基本資料（只補空白欄位）</button></div>`:""}<section class="sheet" id="sec-res"><h2>住民與計畫資料</h2><div class="fields">${RES.map(f=>input(f,"r."+f.k,x.resident?.[f.k])).join("")}${HEAD.map(f=>input(f,"h."+f.k,x.header?.[f.k])).join("")}</div></section>
-  ${SECTIONS.map(s=>`<section class="sheet" id="sec-${s.id}"><h2>${esc(s.title)}${s.sub?`<small>${esc(s.sub)}</small>`:""}</h2>${s.id==="s15"?signRows(s,x):`<div class="fields">${s.fields.map(f=>input(f,s.id+"."+f.k,x.data?.[s.id+"."+f.k])).join("")}</div>`}</section>`).join("")}
+  ${SECTIONS.map(s=>`<section class="sheet" id="sec-${s.id}"><h2>${esc(s.title)}${s.sub?`<small>${esc(s.sub)}</small>`:""}</h2>${s.id==="p2"&&S.canWrite?'<p><button type="button" class="btn ghost" id="p2fill">從服務計畫帶入（只補空白）</button></p>':""}${s.id==="p3"&&S.canWrite?'<p><button type="button" class="btn ghost" id="pdca">從表A／表B 計算</button> <span class="note" id="pdcaMsg"></span></p>':""}${s.id==="s15"?signRows(s,x):`<div class="fields">${s.fields.map(f=>input(f,s.id+"."+f.k,x.data?.[s.id+"."+f.k])).join("")}</div>`}</section>`).join("")}
   <p class="note">標示「推測」的選項：原始紙本只印出已勾選項目，其餘選項為常見長照評估選項，機構可再調整。</p>
   <div class="actions"><span class="msg" id="saveMsg">${x.status==="submitted"?"這份已送出。修改會自動儲存，按「送出」確認更新。":"填寫內容會自動儲存成草稿，填完按「送出」。"}</span>
    <button type="button" class="btn ghost" id="cancel">返回</button>
@@ -1004,7 +1031,7 @@ function prefill(data,b){
  set("s5.transfer",/推床|臥床/.test(way)?["全面協助","協助上下床"]:/步行|走/.test(way)&&!/扶|協助|拐|柺|助行/.test(way)?["獨立"]:/拐|柺|助行|扶/.test(way)?["部分協助"]:[]);
  // 六、營養
  const df=String(b["飲食型態(營養師)"]||"");
- set("s6.form",/NG|管灌|鼻胃|胃造/i.test(df)?"管灌":/全流/.test(df)?"攪打餐":/細碎|剁碎/.test(df)?"剁碎餐":/軟質|半流/.test(df)?"軟質餐":/普通/.test(df)?"普通餐":"");
+ set("s6.form",/NG|管灌|鼻胃|胃造/i.test(df)?"管灌":/全流|攪打/.test(df)?"攪打餐":/細碎|剁碎/.test(df)?"剁碎餐":/軟質|半流/.test(df)?"軟質餐":/普通/.test(df)?"普通餐":"");
  if(/管灌/.test(b["服藥方式"]||"")||/NG|鼻胃管|胃造/i.test(tube))set("s6.form","管灌");
  set("s14.medNote",g("服藥方式")?"服藥方式："+g("服藥方式"):"");
  set("s10.pref",[["吸菸","吸菸"],["檳榔","嚼檳榔"],["飲酒","飲酒"]].map(([k,l])=>g(k)?l+"："+g(k):"").filter(Boolean).join("；"));
@@ -1017,7 +1044,49 @@ function prefill(data,b){
  // 十五、團隊
  set("s15.nurse",g("主護"));set("s15.social",g("負責社工"));set("s15.family",who);set("s15.relation",rel);
  for(const k of["director","nurse","social","aide","diet","family"])if(data["s15."+k])set("s15."+k+"Date",today());
+ return n+p2fill(data)}
+// 第二部：從第一部（服務計畫）各段帶入，只填空白欄位
+function p2fill(d){
+ let n=0;const set=(k,v)=>{const c=d[k];if(v==null||v===""||(Array.isArray(v)&&!v.length))return;if(c!=null&&c!==""&&!(Array.isArray(c)&&!c.length))return;d[k]=v;n++};
+ const has=(k,o)=>(d[k]||[]).includes(o),txt=k=>String(d[k]||""),risks=txt("s3.risks");
+ set("p2.risk",[/跌倒/.test(risks)||has("s5.mobAid","輪椅")||has("s5.mobAid","助行器")?"跌倒":"",/高|中/.test(txt("s8.risk"))?"壓傷":"",/走失|遊走/.test(risks)||has("s12.body","遊走")?"走失":"",d["s3.allergy"]==="有"?"過敏":""].filter(Boolean));
+ set("p2.alNote",txt("s3.allergyNote"));
+ const tr=d["s5.transfer"]||[];set("p2.move",tr.includes("獨立")?"獨立":tr.includes("全面協助")?"雙人":tr.length?"單人":"");set("p2.side",d["s5.side"]);
+ const dis=txt("s1.diseases");set("p2.chronic",[/高血壓|血壓/.test(dis)?"血壓":"",/糖尿病|血糖/.test(dis)||has("s6.diet","控糖／糖尿病飲食")?"血糖":""].filter(Boolean));
+ set("p2.diet",{"普通餐":"普","軟質餐":"細碎","剁碎餐":"細碎","攪打餐":"攪打","管灌":"管灌"}[d["s6.form"]]||"");
+ set("p2.dietNote",(d["s6.diet"]||[]).filter(x=>x!=="無").join("、"));
+ set("p2.aid",[...(d["s6.tools"]||[])].join("、"));set("p2.target",d["s6.intake"]);set("p2.kcal",d["s6.kcal"]);set("p2.water",d["s6.water"]);
+ if(d["s6.thick"]==="增稠劑"||d["s6.chew"]==="不佳"||(d["s6.drinkTool"]||[]).includes("吸管"))set("p2.choke",["防嗆咳"]);
+ set("p2.cog",d["s4.dementia"]?(d["s4.dementia"]==="無"?"無失智":d["s4.dementia"]+"失智")+(d["s4.spmsq"]?`（SPMSQ 錯 ${d["s4.spmsq"]} 題）`:""):"");
+ set("p2.lang",(d["s4.lang"]||[]).join("、"));
+ set("p2.senseAid",[d["s4.vision"]&&d["s4.vision"]!=="良好"?"視力"+d["s4.vision"]:"",d["s4.hearing"]&&d["s4.hearing"]!=="良好"?"聽力"+d["s4.hearing"]:"",d["s4.aid"]&&d["s4.aid"]!=="無"?d["s4.aid"]:""].filter(Boolean).join("、")||(d["s4.vision"]||d["s4.hearing"]?"視聽良好":""));
+ const beh=[...(d["s12.emotion"]||[]),...(d["s12.body"]||[]).filter(x=>x!=="無")],stg=d["s12.strategy"]||[];
+ set("p2.calm",beh.length||stg.length?`${beh.join("、")||"情緒行為異常"}時：${stg.join("、")||"人員陪伴安撫"}`:"");
+ set("p2t.wake",d["s10.wake"]);set("p2t.wakeMove",[tr.join("、"),(d["s5.mobAid"]||[]).filter(x=>x!=="無").join("、")].filter(Boolean).join("／"));
+ set("p2t.morning",[d["s7.diaper"]&&d["s7.diaper"]!=="無"?"尿布"+d["s7.diaper"]:"",d["s9.teeth"]?"刷牙"+d["s9.teeth"]:"",d["s9.denture"]&&d["s9.denture"]!=="無假牙"?"假牙"+d["s9.denture"]:"",d["s9.dress"]?"更衣"+d["s9.dress"]:""].filter(Boolean).join("；"));
+ set("p2t.meal",[d["s6.form"],...(d["s6.tools"]||[])].filter(Boolean).join("、"));set("p2t.mealGoal",d["s6.intake"]);
+ set("p2t.waterTool",[(d["s6.drinkTool"]||[]).join("、"),d["s6.water"]?`全日 ${d["s6.water"]} C.C.`:""].filter(Boolean).join("，"));
+ set("p2t.bath",[d["s9.bathWay"],d["s9.bathFreq"]].filter(Boolean).join("／"));
+ set("p2t.skin",(d["s8.products"]||[]).map(x=>x==="潤膚乳"&&d["s8.lotionFreq"]?`${x}（${d["s8.lotionFreq"]}）`:x==="皮膚乳膏"&&d["s8.creamFreq"]?`${x}（${d["s8.creamFreq"]}）`:x).join("、"));
+ set("p2t.spirit",[d["s11.faith"],d["s11.visit"]?"家屬探訪 "+d["s11.visit"]:""].filter(Boolean).join("；"));
+ const nap=txt("s10.nap").match(/(\d{1,2}:\d{2}).*?(\d{1,2}:\d{2})/);if(nap){set("p2t.napFrom",nap[1].padStart(5,"0"));set("p2t.napTo",nap[2].padStart(5,"0"))}
+ set("p2t.bed",[...(d["s8.aids"]||[]),d["s10.pillow"]==="需要枕頭"?"枕頭":"",d["s10.rail"]&&d["s10.rail"]!=="無"?"床欄（"+d["s10.rail"]+"）":""].filter(Boolean).join("、"));
+ set("p2t.turn",d["s8.reliefMin"]);set("p2t.rehab",(d["s11.acts"]||[]).join("、"));set("p2t.sleep",d["s10.sleep"]);
+ set("p2t.nightCare",[d["s7.diaper"]&&d["s7.diaper"]!=="無"?"夜間尿布更換":"",(d["s8.products"]||[]).includes("皮膚乳膏")?"塗抹防護乳膏":"",d["s10.rail"]&&d["s10.rail"]!=="無"?"拉起床欄":""].filter(Boolean).join("、"));
+ set("p2t.patrol",(String(d["s10.round"]||"").match(/\d+/)||[])[0]);
+ set("p2t.nightRule",(d["s10.night"]||[]).filter(x=>x!=="安穩").length?`${(d["s10.night"]||[]).filter(x=>x!=="安穩").join("、")}：輕聲陪伴安撫，確認如廁、口渴、疼痛需求`:"");
  return n}
+// 第三部 PDCA：近 3 個月（到計畫日期或今天）的表A／表B
+function pdcaCalc(x){
+ const rk=resKey(x.resident||{}),end=x.header?.planDate||today(),start=plusDays(end,-91);
+ const wks=(S.owner?S.wkAll:Object.values(S.wkMine)).filter(w=>resKey(w.resident||{})===rk&&w.weekStart>=start&&w.weekStart<=end);
+ const bhs=(S.owner?S.bhAll:Object.values(S.bhMine)).filter(b=>resKey(b.resident||{})===rk&&b.date>=start&&b.date<=end);
+ const rate=i=>{let ok=0,bad=0;wks.forEach(w=>((w.rows||[])[i]?.marks||[]).forEach(m=>{if(m==="✓")ok++;else if(m==="✕")bad++}));return ok+bad?Math.round(ok/(ok+bad)*100):""};
+ const mid=plusDays(start,28),last=plusDays(end,-28);
+ const perWk=(a,b)=>{const n=bhs.filter(r=>r.date>=a&&r.date<=b).length;return Math.round(n/4*10)/10};
+ let ev=0;wks.forEach(w=>[2,6].forEach(i=>ev+=((w.rows||[])[i]?.marks||[]).filter(m=>m==="✕").length));
+ return {weeks:wks.length,bh:bhs.length,"p3.eat":rate(0),"p3.water":rate(1),"p3.bhFrom":bhs.length?perWk(start,mid):"","p3.bhTo":bhs.length?perWk(last,end):"","p3.events":wks.length?ev:"","p3.wFrom":x.data?.["s1.weight"]||""};
+}
 
 
 document.addEventListener("click",e=>{
@@ -1033,6 +1102,9 @@ document.addEventListener("click",e=>{
  else if(t.dataset.delmine){delMine(t.dataset.delmine).then(()=>{if(S.view==="detail"&&!S.mine[S.detail?.form?.id]){S.view="mine";render()}})}
  else if(t.dataset.stf){S.stf=S.stf===t.dataset.stf?"":t.dataset.stf;render()}
  else if(t.id==="refill"){const c=collect();S.edit={...S.edit,...c};const n=prefill(S.edit.data,window.SITE?.resident?.basic);const y=window.scrollY;S.prefilled=n||0;viewEdit();window.scrollTo(0,y);if(n)autoSave();else{const m=$("#saveMsg");if(m)m.textContent="沒有可以補的空白欄位。"}}
+ else if(t.id==="p2fill"||t.id==="pdca"){const c=collect();S.edit={...S.edit,...c};let n=0,msg="";
+  if(t.id==="p2fill")n=p2fill(S.edit.data);else{const r=pdcaCalc(S.edit);for(const [k,v] of Object.entries(r))if(k.startsWith("p3.")&&v!==""&&(k!=="p3.wFrom"||!S.edit.data[k])){S.edit.data[k]=v;n++}msg=`依近 3 個月 ${r.weeks} 張表A、${r.bh} 筆表B 計算。`}
+  const y=window.scrollY;viewEdit();window.scrollTo(0,y);const m=$(t.id==="pdca"?"#pdcaMsg":"#saveMsg");if(m)m.textContent=n?msg||`已帶入 ${n} 個欄位。`:msg||"沒有可以補的空白欄位。";if(n)autoSave()}
  else if(t.id==="delAny")delAny(S.detail.uid,S.detail.form.id);
  else if(t.id==="xlsx")exportXlsx();
  else if(t.id==="wordAll"){t.disabled=true;t.textContent="產生中…";saveAllWord()}
@@ -1051,7 +1123,7 @@ document.addEventListener("change",e=>{
 //       behavior/<填表人 uid> = {entries:{<id>:{id,resident:{name,bedNo},date,time,behaviors[],behaviorOther,duration,triggers[],triggerOther,interventions[],interventionOther,response,reported,reportedTo,recorder,createdAt,updatedAt}}}
 const WEEKDAYS=["週一","週二","週三","週四","週五","週六","週日"];
 // 推測：原表 7 項依個案計畫撰寫；此為通用預設，填表時可直接修改項目文字，下週會沿用上週的項目
-const WK_DEFAULT=["三餐進食達 3/4 量且無嗆咳","全日飲水總量達目標","定時減壓／翻身與皮膚完整","沐浴、潤膚與皮膚防護完成","排便正常（填寫次數／性狀）","血壓／血糖監測與按時給藥正常、無頭暈","夜間每 2 小時巡查完成、無跌倒／翻欄風險"];
+const WK_DEFAULT=["三餐進食達目標量且無嗆咳","全日飲水總量達標","依頻率完成椅上減壓／翻身且皮膚完整","身體清潔／沐浴、皮膚保濕與防護完成","排便正常（填寫次數與性狀）","血壓／血糖監測與按時給藥正常","夜間定時巡查完成、無跌倒／意外事件"];
 const BH={beh:["哭泣","躁動","其他"],trig:["生理不適","想家","吵雜","日落","其他"],act:["陪伴","外出散步","音樂宗教","活動"],resp:["緩解","部分","持續"]};
 Object.assign(S,{wkMine:{},bhMine:{},wkLoaded:false,bhLoaded:false,wkAll:[],bhAll:[],dAllLoaded:false,wk:null,bh:null,dq:"",dFrom:"",dTo:"",dMsg:""});
 
@@ -1107,7 +1179,7 @@ function wkLabelsFor(resident){
  if(prev?.rows?.length)return prev.rows.map(r=>r.label);
  // 網站版：飲水目標從住民基本資料帶入
  const w=String(window.SITE?.resident?.basic?.["一日建議飲水量"]||"").trim();
- return w?WK_DEFAULT.map(l=>l==="全日飲水總量達目標"?`全日飲水總量達目標（${w} C.C.）`:l):WK_DEFAULT;
+ return w?WK_DEFAULT.map(l=>l==="全日飲水總量達標"?`全日飲水總量達標（${w} C.C.）`:l):WK_DEFAULT;
 }
 function openWk(id){
  const f=S.wkMine[id];

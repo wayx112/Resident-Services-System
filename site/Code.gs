@@ -656,9 +656,11 @@ var STAT_PICK = [
   ['s4.dementia', '四、失智程度（SPMSQ）'], ['s4.conscious', '四、意識狀態'], ['s5.mobAid', '五、使用輔具'],
   ['s5.transfer', '五、移位輔助'], ['s6.form', '六、飲食型態'], ['s6.intake', '六、進食量'], ['s7.diaper', '七、尿布使用'],
   ['s8.risk', '八、壓瘡風險'], ['s10.rail', '十、床欄／保護'], ['s12.abnormal', '十二、異常行為'],
-  ['s13.special', '十三、特殊事項'], ['s14.cats', '十四、啟用之特殊護理計畫類別']];
+  ['s13.special', '十三、特殊事項'], ['s14.cats', '十四、啟用之特殊護理計畫類別'],
+  ['p2.risk', '第二部、高風險紅線'], ['p2.diet', '第二部、餐食型態'], ['p2.move', '第二部、移位方式'], ['p3.next', 'PDCA、下季方向']];
 var STAT_NUM = [['s1.barthel', '巴氏量表（分）'], ['s4.spmsq', 'SPMSQ 錯題數（題）'], ['s8.braden', 'Braden Scale（分）'],
-  ['s12.bsrs', 'BSRS-5（分）'], ['s12.gds', 'GDS-15（分）'], ['s6.water', '一日平均飲水量（C.C.）']];
+  ['s12.bsrs', 'BSRS-5（分）'], ['s12.gds', 'GDS-15（分）'], ['s6.water', '一日平均飲水量（C.C.）'],
+  ['p3.eat', 'PDCA 進食達標率（%）'], ['p3.water', 'PDCA 飲水達標率（%）'], ['p3.events', 'PDCA 跌倒／壓傷事件（件）']];
 
 function onOpen() {
   SpreadsheetApp.getUi().createMenu('住民服務').addItem('更新統計', 'refreshStats').addToUi();
