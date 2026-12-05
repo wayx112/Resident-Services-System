@@ -63,7 +63,7 @@ textarea{resize:vertical;line-height:1.55;min-height:88px}
 .staffpick{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-top:6px;max-height:300px;overflow:auto;border:1px solid var(--line);border-radius:var(--r1);background:var(--surface);padding:8px}.staffpick.one{grid-template-columns:minmax(0,1fr)}.staffpick[hidden]{display:none}
 .staffpick button{appearance:none;display:flex;flex-direction:column;align-items:flex-start;gap:0;text-align:left;font:inherit;color:var(--ink);background:var(--soft);border:1px solid var(--line);border-radius:var(--r1);padding:8px 10px;min-height:var(--tap);cursor:pointer}
 .staffpick button:hover{border-color:var(--accent)}.staffpick button span{font-size:15px;color:var(--mute)}.staffpick .note{grid-column:1/-1}
-.tocgrp{display:block;font-size:13px;font-weight:700;color:var(--accent);margin:12px 0 2px;padding:0 12px}.grp1{border-left:4px solid var(--accent);padding-left:10px}table.tt td{vertical-align:top}table.tt .fields{display:block}table.tt .f{margin:0 0 10px;min-width:200px}.atop-h{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin:0 0 12px}.atop-f{align-items:end}.meters{display:grid;grid-template-columns:repeat(auto-fit,minmax(15em,1fr));gap:2px 24px;margin:0 0 16px;padding:8px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}.meter{display:grid;grid-template-columns:7.5em 1fr auto;align-items:center;gap:10px;font:inherit;font-size:15px;color:var(--ink);background:none;border:0;padding:6px 8px;border-radius:var(--r1);text-align:left;min-height:36px}button.meter{cursor:pointer}button.meter:hover{background:var(--soft)}.meter[aria-pressed=true]{background:var(--soft);box-shadow:inset 0 0 0 2px var(--accent)}.mb{height:6px;border-radius:3px;background:var(--soft);overflow:hidden}.mb:empty{background:none}.mb i{display:block;height:100%;background:var(--accent2)}.mv{font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}.meter.warn .mv{color:var(--coral)}tr.grp th{background:var(--soft);text-align:left;font-size:15px;padding:6px 12px}.stbox{margin:0 0 24px}.stchips{display:flex;gap:8px;flex-wrap:wrap;padding:12px 16px 0}.stchips .chip[aria-pressed=true]{background:var(--accent);color:var(--onaccent);border-color:var(--accent);font-weight:700}
+.tocgrp{display:block;font-size:13px;font-weight:700;color:var(--accent);margin:12px 0 2px;padding:0 12px}.grp1{border-left:4px solid var(--accent);padding-left:10px}table.tt td{vertical-align:top}table.tt .fields{display:block}table.tt .f{margin:0 0 10px;min-width:200px}.atop-h{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin:0 0 12px}.atop-f{align-items:end}.meters{display:grid;grid-template-columns:repeat(auto-fit,minmax(15em,1fr));gap:2px 24px;margin:0 0 16px;padding:8px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}.meter{display:grid;grid-template-columns:7.5em 1fr auto;align-items:center;gap:10px;font:inherit;font-size:15px;color:var(--ink);background:none;border:0;padding:6px 8px;border-radius:var(--r1);text-align:left;min-height:36px}button.meter{cursor:pointer}button.meter:hover{background:var(--soft)}.meter[aria-pressed=true]{background:var(--soft);box-shadow:inset 0 0 0 2px var(--accent)}.mb{height:6px;border-radius:3px;background:var(--soft);overflow:hidden}.mb:empty{background:none}.mb i{display:block;height:100%;background:var(--accent2)}.mv{font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}.meter.warn .mv{color:var(--coral)}.wk td small.why{display:block;font-size:12px;color:var(--coral);line-height:1.2;max-width:6em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}tr.grp th{background:var(--soft);text-align:left;font-size:15px;padding:6px 12px}.stbox{margin:0 0 24px}.stchips{display:flex;gap:8px;flex-wrap:wrap;padding:12px 16px 0}.stchips .chip[aria-pressed=true]{background:var(--accent);color:var(--onaccent);border-color:var(--accent);font-weight:700}
 .stchips .chip[aria-pressed=true]::before,#rsSt .chip[aria-pressed=true]::before{border-color:currentColor;background:currentColor}
 .stlist{display:flex;flex-wrap:wrap;gap:8px 16px;padding:12px 16px 16px}.stname{white-space:nowrap}
 .st-none::before,.st-draft::before,.st-sub::before{content:"";display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:2px}
@@ -135,7 +135,7 @@ tbody tr.due td:first-child{box-shadow:inset 4px 0 0 var(--coral)}
 .nw{white-space:nowrap;font-variant-numeric:tabular-nums}
 
 /* 表單版面：左邊目錄跟著捲動標示目前段落 */
-.formgrid{display:grid;grid-template-columns:210px minmax(0,1fr);gap:24px;align-items:start}
+.formgrid{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;align-items:start}.toc.toc{position:sticky;top:8px;z-index:6;max-height:none;overflow:visible;display:block}.tocd>summary{list-style:none;cursor:pointer;display:inline-flex;box-shadow:0 2px 8px rgba(0,0,0,.08)}.tocd>summary::-webkit-details-marker{display:none}.tocd>summary::after{content:"▾";margin-left:6px}.tocd[open]>summary::after{content:"▴"}.tocl{position:absolute;top:calc(100% + 6px);left:0;width:min(320px,92vw);max-height:65vh;overflow:auto;display:flex;flex-direction:column;gap:2px;padding:8px;background:var(--surface);border:1px solid var(--line);border-radius:var(--r2);box-shadow:0 8px 24px rgba(0,0,0,.15)}h2.fold-h{cursor:pointer}h2.fold-h::after{content:"▾";float:right;color:var(--mute);font-size:16px}.sheet.fold>h2.fold-h::after{content:"已填完・點開修改 ▸";font-size:14px;font-weight:400}.sheet.fold>:not(h2){display:none}.sheet.fold>h2{border-bottom:0}
 .toc{position:sticky;top:12px;font-size:16px;display:flex;flex-direction:column;gap:2px;max-height:calc(100vh - 24px);overflow:auto;scroll-behavior:smooth}
 .toc button{appearance:none;font:inherit;text-align:left;background:transparent;border:0;cursor:pointer;color:var(--mute);padding:6px 10px;border-radius:var(--r1);border-left:3px solid transparent}
 .toc button:hover{color:var(--ink);background:var(--soft)}
@@ -176,7 +176,7 @@ h2.sec{font-size:24px;margin:32px 0 12px;color:var(--accent)}
 .totop[hidden]{display:none}
 @media(max-width:600px){.prefs summary span{display:none}}
 @media print{.prefs,.totop,#rsBar{display:none}}
-@media(max-width:860px){.formgrid{grid-template-columns:minmax(0,1fr)}.toc{display:none}}
+@media(max-width:860px){.formgrid{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:600px){
  .brand{gap:12px}.logo{height:40px}.brand .titles{padding-left:12px}
  .figs{grid-template-columns:repeat(2,minmax(0,1fr))}.fig{padding:12px 8px 12px 0}.fig+.fig{padding-left:8px}.fig:nth-child(3){border-left:0;padding-left:0}.fig:nth-child(n+3){border-top:1px solid var(--line)}
@@ -1287,7 +1287,7 @@ Braden 評估日|Braden date|Ngày đánh giá Braden
 編輯|Edit|Sửa
 達標打 ✓；異常打 ✕ 並註記於異常說明與交班本|✓ if met; ✕ if not, and note it for handover|Đạt đánh ✓; bất thường đánh ✕ và ghi vào sổ giao ca
 紀錄週期（選擇該週任一天）|Week (pick any day in it)|Tuần (chọn một ngày bất kỳ)
-點一下格子：空白 → ✓ → ✕ → 空白|Tap a box: blank → ✓ → ✕ → blank|Chạm ô: trống → ✓ → ✕ → trống
+點一下格子：空白 → ✓ → ✕（會請你寫當天原因）→ 空白|Tap a box: blank → ✓ → ✕ (asks for that day's reason) → blank|Chạm ô: trống → ✓ → ✕ (ghi lý do ngày đó) → trống
 項目文字可直接修改，下次會沿用|You can edit item names; they are kept for next time|Có thể sửa tên mục; lần sau giữ nguyên
 核心檢核項目|Core items|Mục kiểm tra
 週一|Mon|T2
@@ -1467,6 +1467,26 @@ Excel 第一列放欄位名稱：姓名（必填）、床號、住民編號、�
 第三部　表B 情緒行為追蹤|Part 3  Form B Behavior|Phần 3  Mẫu B Hành vi
 第三部　PDCA 季評值彙整|Part 3  PDCA Quarterly Review|Phần 3  Đánh giá quý PDCA
 本週未填|Not done this week|Chưa điền tuần này
+例：午餐只吃 1/3|e.g. ate only 1/3 of lunch|VD: bữa trưa chỉ ăn 1/3
+確定|OK|OK
+請寫原因。|Please write a reason.|Vui lòng ghi lý do.
+目錄|Contents|Mục lục
+（點開可跳到各項）| (tap to jump to a section)| (chạm để chuyển mục)
+長者意願與目標|Wishes & goals|Mong muốn & mục tiêu
+共同確認簽名|Sign-off|Ký xác nhận
+照護風險|Care risks|Rủi ro chăm sóc
+意識與溝通|Consciousness & communication|Ý thức & giao tiếp
+移動與位移|Mobility & transfers|Di chuyển
+營養與水分|Nutrition & fluids|Dinh dưỡng & nước
+排泄|Elimination|Bài tiết
+皮膚照護|Skin care|Chăm sóc da
+個人衛生|Hygiene|Vệ sinh
+作息與睡眠|Routine & sleep|Sinh hoạt & ngủ
+特殊護理|Special nursing|Điều dưỡng đặc biệt
+基本資訊|Basic information|Thông tin cơ bản
+心靈與活動|Spiritual & activities|Tinh thần & hoạt động
+情緒與行為|Mood & behavior|Cảm xúc & hành vi
+附加備註|Additional notes|Ghi chú thêm
 打 ✕ 請寫原因|Write the reason for ✕|Ghi lý do khi đánh ✕
 例如 sfb2026（4 個字以上）|e.g. sfb2026 (4+ characters)|VD: sfb2026 (từ 4 ký tự)`;
 const I18N_RE=[
@@ -1488,6 +1508,8 @@ const I18N_RE=[
  [/^＋ 新增 (.*) 的服務計畫$/,["＋ New care plan for $1","＋ Kế hoạch mới cho $1"]],
  [/^全部 (\d+)$/,["All $1","Tất cả $1"]],[/^需要處理 (\d+)$/,["Needs attention $1","Cần xử lý $1"]],[/^(\d+) 個 ✕$/,["$1 ✕","$1 ✕"]],[/^(\d+) 筆$/,["$1","$1"]],[/^逾期 (\d+) 天$/,["$1 days overdue","Quá hạn $1 ngày"]],[/^(\d+) 天後評值$/,["Review in $1 days","Đánh giá sau $1 ngày"]],
  [/^＋ 新增 (.*) 的(本週表A|表B 紀錄|第二部|第三部|服務計畫)$/,["＋ Add for $1","＋ Thêm cho $1"]],[/^本週 (\d+) 個 ✕$/,["$1 ✕ this week","$1 ✕ tuần này"]],[/^期間 (\d+) 張$/,["$1 in period","$1 trong kỳ"]],[/^(\d+) (筆|件|位|張)$/,["$1","$1"]],[/^(\d+) 筆（(\d+) 位持續）$/,["$1 ($2 continuing)","$1 ($2 tiếp diễn)"]],
+ [/^(.*)　(週.) (.*) 打 ✕ 的原因$/,["$1 · $3: reason for ✕","$1 · $3: lý do ✕"]],[/^「(.*)」有一天打了 ✕ 但沒寫原因，請點那一格的 ✕ 補上。$/,["\"$1\" has a ✕ without a reason. Tap that ✕ to add it.","\"$1\" có ✕ chưa ghi lý do. Chạm vào ô ✕ đó để bổ sung."]],
+ [/^(\d+)\. (.+)$/,null],
  [/^床號 (.*)$/,["Bed $1","Giường $1"]],
  [/^取消，回到 (.*)$/,["Cancel, back to $1","Hủy, quay lại $1"]],
  [/^週 (\d{4}-\d\d-\d\d)$/,["Week of $1","Tuần $1"]],
@@ -1496,7 +1518,7 @@ const I18N_RE=[
 const I18N={map:null,lang:"zh",
  init(){if(this.map)return;this.map=new Map();I18N_T.split("\n").forEach(l=>{const p=l.split("|");if(p.length===3)this.map.set(p[0],[p[1],p[2]])})},
  tr(s){const i=this.lang==="en"?0:1,t=s.trim();if(!t||!/[㐀-鿿]/.test(t))return null;const m=this.map.get(t);if(m&&m[i])return s.replace(t,m[i]);
-  for(const [re,o] of I18N_RE){const r=t.match(re);if(!r)continue;if(!o){const w=this.map.get(r[1]);return w?s.replace(t,w[i]+" "+r[2]):null}return s.replace(t,t.replace(re,o[i]))}return null},
+  for(const [re,o] of I18N_RE){const r=t.match(re);if(!r)continue;if(!o){const w=this.map.get(r[1]),w2=this.map.get(r[2]);return w?s.replace(t,w[i]+" "+r[2]):w2?s.replace(t,r[1]+". "+w2[i]):null}return s.replace(t,t.replace(re,o[i]))}return null},
  node(n){if(n.nodeType===3){this.text(n);return}if(n.nodeType!==1)return;const w=document.createTreeWalker(n,5);let x=n;do{if(x.nodeType===3)this.text(x);else for(const a of["placeholder","aria-label","title"])if(x.hasAttribute(a))this.attr(x,a)}while(x=w.nextNode())},
  text(n){const p=n.parentElement;if(!p||p.closest("script,style,textarea,[data-phrase],[data-noi18n]"))return;if(n.__zh!=null&&n.nodeValue!==n.__t)n.__zh=null;const src=n.__zh??n.nodeValue;
   if(this.lang==="zh"){if(n.__zh!=null){n.__zh=null;n.nodeValue=src}return}const t=this.tr(src);if(t!=null&&t!==n.nodeValue){n.__zh=src;n.__t=t;n.nodeValue=t}},
@@ -1603,8 +1625,11 @@ function openPart(part){const f=Object.values(S.mine).sort((a,b)=>(b.header?.pla
  if(f&&!S.canWrite){S.detail={form:f,uid:S.uid,from:"mine"};S.view="detail";render();return}
  S.editPart=part;openForm(f?.id)}
 // 第一部分成三大區塊（護理、社工、家屬）；Word 仍照範本一～十五的順序
-const P1_GROUPS=[["護理",["s3","s4","s5","s6","s7","s8","s9","s10","s14"]],["社工",["s1","s11","s12","s13"]],["家屬",["s2","s15"]]];
-const p1Order=secs=>P1_GROUPS.flatMap(([g,ids])=>ids.map(id=>secs.find(s=>s.id===id)).filter(Boolean).map((s,i)=>({s,g:i?"":g})));
+const P1_GROUPS=[["家屬",["s2","s15"]],["護理",["s3","s4","s5","s6","s7","s8","s9","s10","s14"]],["社工",["s1","s11","s12","s13"]]];
+// 線上表單用的簡短標題（Word 仍用範本原本的標題與順序）
+const SHORT={s2:"長者意願與目標",s15:"共同確認簽名",s3:"照護風險",s4:"意識與溝通",s5:"移動與位移",s6:"營養與水分",s7:"排泄",s8:"皮膚照護",s9:"個人衛生",s10:"作息與睡眠",s14:"特殊護理",s1:"基本資訊",s11:"心靈與活動",s12:"情緒與行為",s13:"附加備註"};
+const secName=(s,n)=>SHORT[s.id]?`${n}. ${SHORT[s.id]}`:s.title;
+const p1Order=secs=>P1_GROUPS.flatMap(([g,ids])=>ids.map(id=>secs.find(s=>s.id===id)).filter(Boolean).map((s,i)=>({s,g:i?"":g}))).map((o,i)=>({...o,n:i+1}));
 // 第二部各時段：照範本的時間表（時段與班別｜核心照護項目｜具體執行標準｜觀察重點與 Red Flag｜主責職類）
 const P2_SLOTS=[["05:00–07:00","大夜銜接白班","起床、晨間清潔與更衣",["wake","wakeMove","morning"],"起床觀察有無頭暈、步態不穩或姿態性低血壓。\n檢視臀部、骶尾骨與足部皮膚完整性。","照服員"],
  ["07:00–08:30","白班","早餐、給藥與生理監測",["meal","mealGoal","waterTool"],"測量血壓／血糖／體溫並按醫囑給藥。\n觀察進食與飲水有無咳嗽、濕濡音或吞嚥困難。","護理師、照服員"],
@@ -1620,16 +1645,17 @@ function p2Table(s,x){const F=k=>s.fields.find(f=>f.k===k);
 function viewEdit(){
  const x=S.edit,app=$("#app"),part=S.editPart||"p1",p1=part==="p1",secs=partSecs(part);probN=0;
  const latest=p1?"":`<div class="bar" style="margin:0 0 16px"><div class="grow"><b>${esc(PART_TITLE[part])}</b><br><span class="note">住民：${esc(resLabel(x.resident||{}))}　｜　對應服務計畫：${esc(x.header?.planDate||"（新計畫）")}　資料存在這份服務計畫裡，Word 匯出時三部合在同一份。</span></div></div>`;
- app.innerHTML=`<form id="planForm" novalidate><div class="formgrid"><nav class="toc" id="toc">
-  ${p1?'<button type="button" data-go="sec-res">住民與計畫資料</button>':""}${(p1?p1Order(secs):secs.map(s=>({s}))).map(({s,g})=>`${g?`<span class="tocgrp">${g}</span>`:""}<button type="button" data-go="sec-${s.id}" data-toc="${s.id}">${esc(s.title)}</button>`).join("")}</nav><div>
+ app.innerHTML=`<form id="planForm" novalidate><div class="formgrid"><nav class="toc" id="toc"><details class="tocd"><summary class="chip">目錄<span class="note">（點開可跳到各項）</span></summary><div class="tocl">
+  ${p1?'<button type="button" data-go="sec-res">住民與計畫資料</button>':""}${(p1?p1Order(secs):secs.map(s=>({s}))).map(({s,g,n})=>`${g?`<span class="tocgrp">${g}</span>`:""}<button type="button" data-go="sec-${s.id}" data-toc="${s.id}">${esc(n?secName(s,n):s.title)}</button>`).join("")}</div></details></nav><div>
   ${latest}${p1&&S.prefilled?`<div class="alert" style="margin:0 0 16px">已從住民基本資料預填 ${S.prefilled} 個欄位，請逐項確認，有變動直接修改。</div>`:p1&&window.SITE?.resident?.basic&&S.canWrite?`<div class="bar" style="margin:0 0 16px"><span class="note grow">這份表單建立時還沒有住民基本資料。</span><button type="button" class="btn ghost" id="refill">帶入住民基本資料（只補空白欄位）</button></div>`:""}${p1?`<section class="sheet" id="sec-res"><h2>住民與計畫資料</h2><div class="fields">${RES.map(f=>input(f,"r."+f.k,x.resident?.[f.k])).join("")}${HEAD.map(f=>input(f,"h."+f.k,x.header?.[f.k])).join("")}</div></section>`:""}
-  ${(p1?p1Order(secs):secs.map(s=>({s}))).map(({s,g})=>`${g?`<h2 class="sec grp1">${g}</h2>`:""}<section class="sheet" id="sec-${s.id}"><h2>${esc(s.title)}${s.sub?`<small>${esc(s.sub)}</small>`:""}</h2>${s.id==="p2"&&S.canWrite?'<p><button type="button" class="btn ghost" id="p2fill">從服務計畫帶入（只補空白）</button></p>':""}${s.id==="p3"&&S.canWrite?'<p><button type="button" class="btn ghost" id="pdca">從表A／表B 計算</button> <span class="note" id="pdcaMsg"></span></p>':""}${s.id==="s15"?signRows(s,x):s.id==="p2t"?p2Table(s,x):`<div class="fields">${s.fields.map(f=>input(f,s.id+"."+f.k,x.data?.[s.id+"."+f.k])).join("")}</div>`}</section>`).join("")}
+  ${(p1?p1Order(secs):secs.map(s=>({s}))).map(({s,g,n})=>`${g?`<h2 class="sec grp1">${g}</h2>`:""}<section class="sheet" id="sec-${s.id}"><h2 class="fold-h">${esc(n?secName(s,n):s.title)}${s.sub?`<small>${esc(s.sub)}</small>`:""}</h2>${s.id==="p2"&&S.canWrite?'<p><button type="button" class="btn ghost" id="p2fill">從服務計畫帶入（只補空白）</button></p>':""}${s.id==="p3"&&S.canWrite?'<p><button type="button" class="btn ghost" id="pdca">從表A／表B 計算</button> <span class="note" id="pdcaMsg"></span></p>':""}${s.id==="s15"?signRows(s,x):s.id==="p2t"?p2Table(s,x):`<div class="fields">${s.fields.map(f=>input(f,s.id+"."+f.k,x.data?.[s.id+"."+f.k])).join("")}</div>`}</section>`).join("")}
   <div class="actions"><span class="msg" id="saveMsg">${!p1?"填寫內容會自動儲存。":x.status==="submitted"?"這份已送出。修改會自動儲存，按「送出」確認更新。":"填寫內容會自動儲存成草稿，填完按「送出」。"}</span>
    <button type="button" class="btn ghost" id="cancel">返回</button>
    ${p1&&S.mine[x.id]&&canDelPlan(S.mine[x.id])?'<button type="button" class="btn danger" id="del">刪除</button>':""}
    <button type="submit" class="btn" id="submit">${p1?"送出":"儲存"}</button></div>
  </div></div></form>`;
  markToc();spyToc();
+ if(!S.prefilled)document.querySelectorAll("#planForm .sheet[id^=sec-s],#planForm .sheet[id^=sec-p]").forEach(el=>{const sc=SECTIONS.find(z=>"sec-"+z.id===el.id),[a,b]=progress(x,sc);if(b&&a>=b)el.classList.add("fold")});
 }
 // 自動儲存：停止輸入 2.5 秒後存一次草稿；離開表單、切到背景時立刻存
 let autoT=null;
@@ -1650,7 +1676,7 @@ function spyToc(){
   const on=secs.filter(x=>vis.get(x.id)!=null);const pick=on.length?on.reduce((b,x)=>Math.abs(vis.get(x.id)-80)<Math.abs(vis.get(b.id)-80)?x:b):null;if(pick)mark(pick.id)},{rootMargin:"-10% 0px -55% 0px",threshold:[0,.01]});
  secs.forEach(x=>tocObs.observe(x));
 }
-document.addEventListener("click",e=>{const a=e.target.closest("#toc [data-go]");if(!a)return;e.preventDefault();const t=document.getElementById(a.dataset.go);if(t)t.scrollIntoView({behavior:"smooth",block:"start"})});
+document.addEventListener("click",e=>{const h=e.target.closest("#planForm .sheet > h2.fold-h");if(h){h.parentElement.classList.toggle("fold");return}const a=e.target.closest("#toc [data-go]");if(!a)return;e.preventDefault();a.closest("details")?.removeAttribute("open");const t=document.getElementById(a.dataset.go);if(t){t.classList.remove("fold");t.scrollIntoView({behavior:"smooth",block:"start"})}});
 function markToc(){const x=$("#planForm")?{data:collect().data}:S.edit;if(!x)return;document.querySelectorAll("[data-toc]").forEach(a=>{const s=SECTIONS.find(s=>s.id===a.dataset.toc),[n,t]=progress(x,s);a.classList.toggle("done",t>0&&n>=t);if(n&&n<t)a.dataset.prog=n+"/"+t;else delete a.dataset.prog;a.title=t?`已填 ${n}／${t} 項`:""})}
 function viewDetail(){
  const x=S.detail.form,app=$("#app");
@@ -2013,11 +2039,11 @@ function viewWkEdit(){
  <section class="sheet"><h2>【表 A】每週日常照護核心指標快速檢核<small>達標打 ✓；異常打 ✕ 並註記於異常說明與交班本</small></h2>
  <div class="fields">${resInputs(x.resident,"wk")}
   <div class="f"><label for="wkWeek">紀錄週期（選擇該週任一天）</label><input id="wkWeek" type="date" value="${esc(x.weekStart)}"><span class="hint">${esc(x.weekStart)} ～ ${esc(plusDays(x.weekStart,6))}</span></div></div></section>
- <p class="legend"><span>點一下格子：空白 → ✓ → ✕ → 空白</span><span>項目文字可直接修改，下次會沿用</span></p>
+ <p class="legend"><span>點一下格子：空白 → ✓ → ✕（會請你寫當天原因）→ 空白</span><span>項目文字可直接修改，下次會沿用</span></p>
  <div class="scroll"><table class="wk"><thead><tr><th>核心檢核項目</th>${days}<th>異常說明與交班處置</th></tr></thead><tbody>
  ${x.rows.map((r,i)=>`<tr><td><input data-wl="${i}" value="${esc(r.label)}" aria-label="檢核項目 ${i+1}"${dis}></td>
-  ${r.marks.map((m,d)=>`<td><button type="button" class="mk" data-wm="${i},${d}" data-v="${esc(m)}" aria-label="${esc(r.label)} ${WEEKDAYS[d]}"${dis}>${esc(m)||"・"}</button></td>`).join("")}
-  <td><input data-wn="${i}" value="${esc(r.note)}" aria-label="${esc(r.label)} 異常說明"${r.marks.includes("✕")?' placeholder="打 ✕ 請寫原因" required':""}${dis}></td></tr>`).join("")}
+  ${r.marks.map((m,d)=>`<td><button type="button" class="mk" data-wm="${i},${d}" data-v="${esc(m)}" aria-label="${esc(r.label)} ${WEEKDAYS[d]}"${m==="✕"&&(r.why||[])[d]?` title="${esc(r.why[d])}"`:""}${dis}>${esc(m)||"・"}</button>${m==="✕"&&(r.why||[])[d]?`<small class="why">${esc(r.why[d])}</small>`:""}</td>`).join("")}
+  <td><input data-wn="${i}" value="${esc(r.note)}" aria-label="${esc(r.label)} 交班處置"${dis}></td></tr>`).join("")}
  </tbody></table></div>
  ${ro?"":`<p><button type="button" class="btn ghost" data-wk-addrow>＋ 新增項目</button> <button type="button" class="btn ghost" data-wk-delrow${x.rows.length?"":" disabled"}>刪除最後一項</button></p>`}
  <div class="actions"><span class="msg" id="wkMsg">${esc(S.wkMsg||"")}</span>
@@ -2025,6 +2051,13 @@ function viewWkEdit(){
   ${x._new||ro?"":'<button type="button" class="btn danger" data-wk-del>刪除</button>'}
   ${ro?"":'<button type="submit" class="btn">儲存</button>'}</div></form>`;
 }
+// 表A：每天打 ✕ 各自的原因存在 row.why[0..6]；匯出時合成「12/3：原因」接在交班說明前
+const wkWhy=(r,ws)=>[...(r.marks||[]).map((m,d)=>m==="✕"&&(r.why||[])[d]?`${md(plusDays(ws,d))}：${r.why[d]}`:"").filter(Boolean),r.note||""].filter(Boolean).join("；");
+function askWhy(label,day,cur){return new Promise(res=>{const el=document.createElement("div");el.className="modal";el.setAttribute("role","dialog");el.setAttribute("aria-modal","true");
+ el.innerHTML=`<form class="modal-in"><h3>${esc(label)}　${esc(day)} 打 ✕ 的原因</h3><input id="whyIn" maxlength="200" value="${esc(cur||"")}" placeholder="例：午餐只吃 1/3" required style="width:100%"><p class="msg" id="whyMsg"></p><div class="row"><button type="button" class="btn ghost" data-no>取消</button><button type="submit" class="btn">確定</button></div></form>`;
+ const done=v=>{el.remove();res(v)};el.querySelector("[data-no]").onclick=()=>done(null);
+ el.querySelector("form").onsubmit=e=>{e.preventDefault();const v=el.querySelector("#whyIn").value.trim();if(!v){el.querySelector("#whyMsg").textContent="請寫原因。";return}done(v)};
+ document.body.appendChild(el);el.querySelector("#whyIn").focus()})}
 function wkSync(){
  const x=S.wk;if(!x||!$("#wkForm"))return;
  x.resident=siteRes()||{name:$("#wkName").value.trim(),bedNo:$("#wkBed").value.trim()};
@@ -2037,11 +2070,11 @@ async function saveWk(){
  wkSync();const x=S.wk,m=$("#wkMsg");
  const bad=t=>{m.textContent=t;m.style.color="var(--coral)"};
  if(!x.resident.name){bad("請填寫住民姓名。");$("#wkName").focus();return}
- const miss=x.rows.findIndex(r=>r.marks.includes("✕")&&!r.note.trim());if(miss>=0){bad(`「${x.rows[miss].label||"檢核項目 "+(miss+1)}」打了 ✕，請在「異常說明與交班處置」寫原因。`);$(`[data-wn="${miss}"]`)?.focus();return}
+ const miss=x.rows.findIndex(r=>!r.note.trim()&&r.marks.some((m,d)=>m==="✕"&&!((r.why||[])[d]||"").trim()));if(miss>=0){bad(`「${x.rows[miss].label||"檢核項目 "+(miss+1)}」有一天打了 ✕ 但沒寫原因，請點那一格的 ✕ 補上。`);return}
  if(wkFind(x.resident,x.weekStart,x.id)){bad("這位住民這一週已經有一張檢核表，請回列表編輯那一張。");return}
  const now=new Date().toISOString();
  const {_new,...clean}=x;
- const entry={...clean,rows:x.rows.filter(r=>r.label.trim()||r.marks.some(v=>v)||r.note.trim()).map(r=>({label:r.label.trim(),marks:r.marks,note:r.note.trim()})),createdAt:x.createdAt||now,updatedAt:now};
+ const entry={...clean,rows:x.rows.filter(r=>r.label.trim()||r.marks.some(v=>v)||r.note.trim()).map(r=>({label:r.label.trim(),marks:r.marks,why:(r.why||Array(7).fill("")).map((w,d)=>r.marks[d]==="✕"?w:""),note:r.note.trim()})),createdAt:x.createdAt||now,updatedAt:now};
  const before=S.wkMine;S.wkMine={...S.wkMine,[entry.id]:entry};
  document.querySelectorAll("#wkForm .actions .btn").forEach(b=>b.disabled=true);
  try{await putDoc("weekly",S.wkMine);S.wk=null;S.view="weekly";render()}
@@ -2149,7 +2182,7 @@ function viewDaily(kind){
    stats:[{l:"本週已填",n:thisWk,of:N},{l:"有 ✕ 的檢核表",n:xN,t:xN+" 張",warn:xN>0,k:"x"},{l:"✕ 格數",n:bad,t:`${bad}／${marks.filter(v=>v).length}`,warn:bad>0}]})}
  ${kind==="bh"?"":`<h2 class="sec">表A 每週核心指標</h2>
  ${wk.length?`<div class="scroll"><table class="stack"><thead><tr><th>住民</th><th>紀錄週期</th><th>✓</th><th>✕</th><th>異常項目與說明</th><th>填表人</th></tr></thead><tbody>
- ${wk.map(x=>{const rows=x.rows||[],ms=rows.flatMap(r=>r.marks||[]),probs=rows.filter(r=>(r.marks||[]).includes("✕")||r.note).map(r=>{const days=(r.marks||[]).map((v,i)=>v==="✕"?WEEKDAYS[i].slice(1):"").filter(Boolean).join("");return `${r.label}${days?`（✕ ${days}）`:""}${r.note?"："+r.note:""}`});
+ ${wk.map(x=>{const rows=x.rows||[],ms=rows.flatMap(r=>r.marks||[]),probs=rows.filter(r=>(r.marks||[]).includes("✕")||r.note).map(r=>{const days=(r.marks||[]).map((v,i)=>v==="✕"?WEEKDAYS[i].slice(1):"").filter(Boolean).join("");return `${r.label}${days?`（✕ ${days}）`:""}${wkWhy(r,x.weekStart)?"："+wkWhy(r,x.weekStart):""}`});
   return `<tr><td data-l="住民"><b>${esc(resLabel(x.resident))}</b></td><td data-l="紀錄週期" class="nw">${esc(x.weekStart)} ～ ${esc(md(plusDays(x.weekStart,6)))}</td><td data-l="✓" class="nw">${ms.filter(v=>v==="✓").length}</td><td data-l="✕" class="nw">${ms.filter(v=>v==="✕").length?`<span class="pill due">${ms.filter(v=>v==="✕").length}</span>`:"0"}</td><td data-l="異常項目與說明">${esc(probs.join("；"))}</td><td data-l="填表人">${esc(S.names[x.uid]||"")}</td></tr>`}).join("")}
  </tbody></table></div>`:'<p class="note">此區間沒有表A 紀錄。</p>'}`}
  ${kind==="wk"?"":`<h2 class="sec">表B 情緒行為追蹤</h2>
@@ -2161,7 +2194,7 @@ function viewDaily(kind){
 function addDailySheets(wb,wk,bh){
  const a=[["住民姓名","床號","週起日（週一）","檢核項目",...WEEKDAYS,"✕ 次數","異常說明與交班處置","填表人","最後更新"]];
  [...wk].sort((x,y)=>byRes(x,y)||(x.weekStart||"").localeCompare(y.weekStart||"")).forEach(x=>(x.rows||[]).forEach(r=>{const m=[...(r.marks||[]),"","","","","","",""].slice(0,7);
-  a.push([x.resident?.name||"",x.resident?.bedNo||"",x.weekStart||"",r.label||"",...m,m.filter(v=>v==="✕").length,r.note||"",S.names[x.uid]||"",(x.updatedAt||"").slice(0,16).replace("T"," ")])}));
+  a.push([x.resident?.name||"",x.resident?.bedNo||"",x.weekStart||"",r.label||"",...m,m.filter(v=>v==="✕").length,wkWhy(r,x.weekStart),S.names[x.uid]||"",(x.updatedAt||"").slice(0,16).replace("T"," ")])}));
  const wsA=XLSX.utils.aoa_to_sheet(a);wsA["!cols"]=[{wch:12},{wch:8},{wch:14},{wch:36},...WEEKDAYS.map(()=>({wch:6})),{wch:8},{wch:36},{wch:12},{wch:16}];
  XLSX.utils.book_append_sheet(wb,wsA,"表A 每週核心指標");
  const b=[["住民姓名","床號","日期","時段","情緒行為表現","持續時間","可能誘發因素","採行安撫措施","安撫後反應","是否回報","紀錄人員","填表人","最後更新"]];
@@ -2182,7 +2215,7 @@ document.addEventListener("click",e=>{
  const t=e.target.closest("button,tr");if(!t)return;const d=t.dataset;
  if("wkNew" in d)openWk();
  else if(d.wkOpen)openWk(d.wkOpen);
- else if(d.wm){const [i,day]=d.wm.split(",").map(Number),r=S.wk.rows[i],nx={"":"✓","✓":"✕","✕":""}[r.marks[day]||""];r.marks[day]=nx;t.dataset.v=nx;t.textContent=nx||"・";const n=document.querySelector(`[data-wn="${i}"]`);if(n){const need=r.marks.includes("✕");n.placeholder=need?"打 ✕ 請寫原因":"";n.required=need;if(nx==="✕"&&!n.value.trim())n.focus()}}
+ else if(d.wm){const [i,day]=d.wm.split(",").map(Number),r=S.wk.rows[i],nx={"":"✓","✓":"✕","✕":""}[r.marks[day]||""];wkSync();r.why=r.why||Array(7).fill("");if(nx==="✕"){askWhy(r.label||"檢核項目 "+(i+1),WEEKDAYS[day]+" "+md(plusDays(S.wk.weekStart,day)),r.why[day]).then(v=>{if(v==null)return;r.marks[day]="✕";r.why[day]=v;viewWkEdit()})}else{r.marks[day]=nx;r.why[day]="";viewWkEdit()}}
  else if("wkAddrow" in d){wkSync();S.wk.rows.push({label:"",marks:Array(7).fill(""),note:""});viewWkEdit();const l=document.querySelectorAll("[data-wl]");l[l.length-1]?.focus()}
  else if("wkDelrow" in d){wkSync();S.wk.rows.pop();viewWkEdit()}
  else if("wkBack" in d){S.wk=null;S.view="weekly";render()}
@@ -2330,7 +2363,7 @@ function wordVals(x){
  // 第三部：最近一週表A、最近 6 筆表B（計畫日期以前 3 個月內），季評值
  const rk=resKey(r),end=h.planDate||today(),start=plusDays(end,-91);
  const wk=(S.owner?S.wkAll:Object.values(S.wkMine)).filter(w=>resKey(w.resident||{})===rk&&w.weekStart>=start&&w.weekStart<=end).sort((a,b)=>(b.weekStart||"").localeCompare(a.weekStart||""))[0];
- if(wk){V["a.from"]=dSlash(wk.weekStart);V["a.to"]=dSlash(plusDays(wk.weekStart,6));(wk.rows||[]).slice(0,7).forEach((row,i)=>{(row.marks||[]).slice(0,7).forEach((m,j)=>{if(m)V[`a.${i}.${j}`]=m});if(row.note)V[`a.${i}.n`]=row.note})}
+ if(wk){V["a.from"]=dSlash(wk.weekStart);V["a.to"]=dSlash(plusDays(wk.weekStart,6));(wk.rows||[]).slice(0,7).forEach((row,i)=>{(row.marks||[]).slice(0,7).forEach((m,j)=>{if(m)V[`a.${i}.${j}`]=m});const w=wkWhy(row,wk.weekStart);if(w)V[`a.${i}.n`]=w})}
  const bhs=(S.owner?S.bhAll:Object.values(S.bhMine)).filter(b=>resKey(b.resident||{})===rk&&b.date>=start&&b.date<=end).sort((a,b)=>((a.date||"")+(a.time||"")).localeCompare((b.date||"")+(b.time||""))).slice(-6);
  const box=(o,v)=>o.map(x=>((Array.isArray(v)?v:[v]).includes(x)?"■":"□")+x).join(" ");
  bhs.forEach((b,i)=>{const p=`b.${i}.`;V[p+"dt"]=`${(b.date||"").slice(5).replace("-","/")} ${b.time||""}`.trim();V[p+"beh"]=box(BH.beh,b.behaviors||[])+(b.behaviorOther?"（"+b.behaviorOther+"）":"");
