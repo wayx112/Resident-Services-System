@@ -323,7 +323,7 @@ function saveBasic(token, obj) {
     lock.releaseLock();
   }
   touch_();
-  return openResident(r.rid);
+  return openResident(token);
 }
 
 /**

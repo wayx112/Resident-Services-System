@@ -63,7 +63,7 @@ textarea{resize:vertical;line-height:1.55;min-height:88px}
 .staffpick{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-top:6px;max-height:300px;overflow:auto;border:1px solid var(--line);border-radius:var(--r1);background:var(--surface);padding:8px}.staffpick.one{grid-template-columns:minmax(0,1fr)}.staffpick[hidden]{display:none}
 .staffpick button{appearance:none;display:flex;flex-direction:column;align-items:flex-start;gap:0;text-align:left;font:inherit;color:var(--ink);background:var(--soft);border:1px solid var(--line);border-radius:var(--r1);padding:8px 10px;min-height:var(--tap);cursor:pointer}
 .staffpick button:hover{border-color:var(--accent)}.staffpick button span{font-size:15px;color:var(--mute)}.staffpick .note{grid-column:1/-1}
-tr.grp th{background:var(--soft);text-align:left;font-size:15px;padding:6px 12px}.stbox{margin:0 0 24px}.stchips{display:flex;gap:8px;flex-wrap:wrap;padding:12px 16px 0}.stchips .chip[aria-pressed=true]{background:var(--accent);color:var(--onaccent);border-color:var(--accent);font-weight:700}
+.tocgrp{display:block;font-size:13px;font-weight:700;color:var(--accent);margin:12px 0 2px;padding:0 12px}.grp1{border-left:4px solid var(--accent);padding-left:10px}table.tt td{vertical-align:top}table.tt .fields{display:block}table.tt .f{margin:0 0 10px;min-width:200px}tr.grp th{background:var(--soft);text-align:left;font-size:15px;padding:6px 12px}.stbox{margin:0 0 24px}.stchips{display:flex;gap:8px;flex-wrap:wrap;padding:12px 16px 0}.stchips .chip[aria-pressed=true]{background:var(--accent);color:var(--onaccent);border-color:var(--accent);font-weight:700}
 .stchips .chip[aria-pressed=true]::before,#rsSt .chip[aria-pressed=true]::before{border-color:currentColor;background:currentColor}
 .stlist{display:flex;flex-wrap:wrap;gap:8px 16px;padding:12px 16px 16px}.stname{white-space:nowrap}
 .st-none::before,.st-draft::before,.st-sub::before{content:"";display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:2px}
@@ -1414,6 +1414,15 @@ Braden 評估日|Braden date|Ngày đánh giá Braden
 高風險|High risks|Nguy cơ cao
 體重|Weight|Cân nặng
 Excel 第一列放欄位名稱：姓名（必填）、床號、住民編號、性別、出生日期、宗教、主要語言。也可以直接上傳凱琳系統匯出的住民資料（.xls），會自動對應欄位。上傳會整份取代名冊，已填的表單依住民編號或姓名＋床號接回。|Put column names in the first Excel row: name (required), bed, resident no., sex, date of birth, religion, main language. You can also upload the 凱琳 export (.xls) directly. Uploading replaces the whole roster; existing forms reconnect by resident no. or name + bed.|Dòng đầu Excel ghi tên cột: họ tên (bắt buộc), giường, mã cư dân, giới tính, ngày sinh, tôn giáo, ngôn ngữ chính. Có thể tải trực tiếp file xuất từ 凱琳 (.xls). Tải lên sẽ thay toàn bộ danh sách; biểu mẫu cũ nối lại theo mã cư dân hoặc tên + giường.
+護理|Nursing|Điều dưỡng
+社工|Social work|Công tác xã hội
+家屬|Family|Gia đình
+時段與班別|Time & shift|Giờ & ca
+核心照護項目|Core care|Chăm sóc chính
+具體執行標準與輔具使用|Care standards & aids|Tiêu chuẩn & dụng cụ
+觀察重點與異常回報（Red Flag）|Watch for & report (red flags)|Theo dõi & báo cáo (cờ đỏ)
+主責職類|Responsible|Người phụ trách
+打 ✕ 請寫原因|Write the reason for ✕|Ghi lý do khi đánh ✕
 例如 sfb2026（4 個字以上）|e.g. sfb2026 (4+ characters)|VD: sfb2026 (từ 4 ký tự)`;
 const I18N_RE=[
  [/^已填 (\d+)／(\d+) 項$/,["Filled $1/$2","Đã điền $1/$2"]],
@@ -1428,6 +1437,9 @@ const I18N_RE=[
  [/^個 ✕ 異常（共 (\d+) 格已檢核）$/,["✕ issues ($1 boxes checked)","✕ bất thường ($1 ô đã kiểm)"]],
  [/^（最新 (\d+) 筆，完整紀錄在試算表「修改紀錄」工作表）$/,["(latest $1; the full log is in the 修改紀錄 sheet)","($1 mới nhất; nhật ký đầy đủ ở trang 修改紀錄)"]],
  [/^檢核項目 (\d+)$/,["Item $1","Mục $1"]],
+ [/^「(.*)」打了 ✕，請在「異常說明與交班處置」寫原因。$/,["\"$1\" is marked ✕. Please write the reason under Notes & handover.","\"$1\" bị đánh ✕. Vui lòng ghi lý do ở mục Ghi chú & giao ca."]],
+ [/^＋ 新增 (.*) 的第二部$/,["＋ Add Part 2 for $1","＋ Thêm Phần 2 cho $1"]],
+ [/^＋ 新增 (.*) 的第三部$/,["＋ Add Part 3 for $1","＋ Thêm Phần 3 cho $1"]],
  [/^床號 (.*)$/,["Bed $1","Giường $1"]],
  [/^取消，回到 (.*)$/,["Cancel, back to $1","Hủy, quay lại $1"]],
  [/^週 (\d{4}-\d\d-\d\d)$/,["Week of $1","Tuần $1"]],
@@ -1548,13 +1560,28 @@ const partSecs=part=>SECTIONS.filter(s=>part==="p2"?s.id.startsWith("p2"):part==
 function openPart(part){const f=Object.values(S.mine).sort((a,b)=>(b.header?.planDate||"").localeCompare(a.header?.planDate||""))[0];
  if(f&&!S.canWrite){S.detail={form:f,uid:S.uid,from:"mine"};S.view="detail";render();return}
  S.editPart=part;openForm(f?.id)}
+// 第一部分成三大區塊（護理、社工、家屬）；Word 仍照範本一～十五的順序
+const P1_GROUPS=[["護理",["s3","s4","s5","s6","s7","s8","s9","s10","s14"]],["社工",["s1","s11","s12","s13"]],["家屬",["s2","s15"]]];
+const p1Order=secs=>P1_GROUPS.flatMap(([g,ids])=>ids.map(id=>secs.find(s=>s.id===id)).filter(Boolean).map((s,i)=>({s,g:i?"":g})));
+// 第二部各時段：照範本的時間表（時段與班別｜核心照護項目｜具體執行標準｜觀察重點與 Red Flag｜主責職類）
+const P2_SLOTS=[["05:00–07:00","大夜銜接白班","起床、晨間清潔與更衣",["wake","wakeMove","morning"],"起床觀察有無頭暈、步態不穩或姿態性低血壓。\n檢視臀部、骶尾骨與足部皮膚完整性。","照服員"],
+ ["07:00–08:30","白班","早餐、給藥與生理監測",["meal","mealGoal","waterTool"],"測量血壓／血糖／體溫並按醫囑給藥。\n觀察進食與飲水有無咳嗽、濕濡音或吞嚥困難。","護理師、照服員"],
+ ["08:30–11:00","白班","沐浴、皮膚保養、排便與心靈關懷",["bath","skin","spirit"],"觀察活動耐受度、情緒變化或躁動前兆。\n紀錄排便次數與性狀（超過 3 日未解便回報護理師）。","照服員、社工／復健"],
+ ["11:00–14:00","白班","午餐與午休",["napFrom","napTo","bed"],"觀察午休入睡與呼吸狀態。\n若夜間失眠，留意午休時間是否過長。","照服員"],
+ ["14:00–17:00","白班銜接小夜","復能與團體活動",["turn","rehab"],"補水進度追蹤（朝全日目標量推進）。\n留意傍晚日落效應或情緒波動前兆。","照服員、社工師"],
+ ["17:00–18:30","小夜","晚餐與睡前準備",["sleep","nightCare"],"單日進食不足 1/2（連 2 餐）或飲水不足目標 2/3 時列交班追蹤。","照服員、護理師"],
+ ["18:30–05:00","小夜、大夜","夜間巡查、翻身與睡眠照護",["patrol","nightRule"],"紀錄夜間醒來、如廁、躁動或翻越床欄企圖。\n遇發燒、跌倒、疼痛或持續情緒異常立即通報護理師。","照服員、護理師"]];
+function p2Table(s,x){const F=k=>s.fields.find(f=>f.k===k);
+ return `<div class="scroll"><table class="stack tt"><thead><tr><th>時段與班別</th><th>核心照護項目</th><th>具體執行標準與輔具使用</th><th>觀察重點與異常回報（Red Flag）</th><th>主責職類</th></tr></thead><tbody>
+ ${P2_SLOTS.map(([t,sh,item,ks,obs,role])=>`<tr><td data-l="時段與班別" class="nw"><b>${t}</b><br><span class="note">${sh}</span></td><td data-l="核心照護項目">${item}</td><td data-l="具體執行標準與輔具使用"><div class="fields">${ks.map(k=>{const f=F(k);return input({...f,l:f.l.replace(/^\d\d:\d\d–\d\d:\d\d /,"")},s.id+"."+k,x.data?.[s.id+"."+k])}).join("")}</div></td><td data-l="觀察重點與異常回報">${obs.split("\n").map(l=>"• "+l).join("<br>")}</td><td data-l="主責職類">${role}</td></tr>`).join("")}
+ </tbody></table></div>`}
 function viewEdit(){
  const x=S.edit,app=$("#app"),part=S.editPart||"p1",p1=part==="p1",secs=partSecs(part);probN=0;
  const latest=p1?"":`<div class="bar" style="margin:0 0 16px"><div class="grow"><b>${esc(PART_TITLE[part])}</b><br><span class="note">住民：${esc(resLabel(x.resident||{}))}　｜　對應服務計畫：${esc(x.header?.planDate||"（新計畫）")}　資料存在這份服務計畫裡，Word 匯出時三部合在同一份。</span></div></div>`;
  app.innerHTML=`<form id="planForm" novalidate><div class="formgrid"><nav class="toc" id="toc">
-  ${p1?'<button type="button" data-go="sec-res">住民與計畫資料</button>':""}${secs.map(s=>`<button type="button" data-go="sec-${s.id}" data-toc="${s.id}">${esc(s.title)}</button>`).join("")}</nav><div>
+  ${p1?'<button type="button" data-go="sec-res">住民與計畫資料</button>':""}${(p1?p1Order(secs):secs.map(s=>({s}))).map(({s,g})=>`${g?`<span class="tocgrp">${g}</span>`:""}<button type="button" data-go="sec-${s.id}" data-toc="${s.id}">${esc(s.title)}</button>`).join("")}</nav><div>
   ${latest}${p1&&S.prefilled?`<div class="alert" style="margin:0 0 16px">已從住民基本資料預填 ${S.prefilled} 個欄位，請逐項確認，有變動直接修改。</div>`:p1&&window.SITE?.resident?.basic&&S.canWrite?`<div class="bar" style="margin:0 0 16px"><span class="note grow">這份表單建立時還沒有住民基本資料。</span><button type="button" class="btn ghost" id="refill">帶入住民基本資料（只補空白欄位）</button></div>`:""}${p1?`<section class="sheet" id="sec-res"><h2>住民與計畫資料</h2><div class="fields">${RES.map(f=>input(f,"r."+f.k,x.resident?.[f.k])).join("")}${HEAD.map(f=>input(f,"h."+f.k,x.header?.[f.k])).join("")}</div></section>`:""}
-  ${secs.map(s=>`<section class="sheet" id="sec-${s.id}"><h2>${esc(s.title)}${s.sub?`<small>${esc(s.sub)}</small>`:""}</h2>${s.id==="p2"&&S.canWrite?'<p><button type="button" class="btn ghost" id="p2fill">從服務計畫帶入（只補空白）</button></p>':""}${s.id==="p3"&&S.canWrite?'<p><button type="button" class="btn ghost" id="pdca">從表A／表B 計算</button> <span class="note" id="pdcaMsg"></span></p>':""}${s.id==="s15"?signRows(s,x):`<div class="fields">${s.fields.map(f=>input(f,s.id+"."+f.k,x.data?.[s.id+"."+f.k])).join("")}</div>`}</section>`).join("")}
+  ${(p1?p1Order(secs):secs.map(s=>({s}))).map(({s,g})=>`${g?`<h2 class="sec grp1">${g}</h2>`:""}<section class="sheet" id="sec-${s.id}"><h2>${esc(s.title)}${s.sub?`<small>${esc(s.sub)}</small>`:""}</h2>${s.id==="p2"&&S.canWrite?'<p><button type="button" class="btn ghost" id="p2fill">從服務計畫帶入（只補空白）</button></p>':""}${s.id==="p3"&&S.canWrite?'<p><button type="button" class="btn ghost" id="pdca">從表A／表B 計算</button> <span class="note" id="pdcaMsg"></span></p>':""}${s.id==="s15"?signRows(s,x):s.id==="p2t"?p2Table(s,x):`<div class="fields">${s.fields.map(f=>input(f,s.id+"."+f.k,x.data?.[s.id+"."+f.k])).join("")}</div>`}</section>`).join("")}
   <div class="actions"><span class="msg" id="saveMsg">${!p1?"填寫內容會自動儲存。":x.status==="submitted"?"這份已送出。修改會自動儲存，按「送出」確認更新。":"填寫內容會自動儲存成草稿，填完按「送出」。"}</span>
    <button type="button" class="btn ghost" id="cancel">返回</button>
    ${p1&&S.mine[x.id]&&canDelPlan(S.mine[x.id])?'<button type="button" class="btn danger" id="del">刪除</button>':""}
@@ -1864,7 +1891,7 @@ function viewPartAll(part){
  const pill=r=>r.st==="done"?`<span class="pill ok">${lab.done}</span>`:r.st==="part"?`<span class="pill">填寫中 ${r.n}/${r.t}</span>`:`<span class="pill due">${r.x?"還沒填":"沒有服務計畫"}</span>`;
  let room=null;const body=shown.map(r=>{const rm=roomOf(r.bedNo),h=rm!==room?`<tr class="grp"><th colspan="${cols.length+5}">${esc(rm)}</th></tr>`:"";room=rm;
   return h+`<tr${r.x?` data-open="${esc(r.x.uid)}|${esc(r.x.id)}" data-from="${part==="p2"?"part2":"part3"}"`:""}><td data-l="床號" class="nw">${esc(r.bedNo||"—")}</td><td data-l="住民姓名"><b>${esc(r.name)}</b></td><td data-l="狀態">${pill(r)}</td>${cols.map(([l,fn])=>`<td data-l="${l}">${esc(fn(r))||'<span class="note">—</span>'}</td>`).join("")}<td data-l="最後更新" class="nw">${esc((r.x?.updatedAt||"").slice(0,16).replace("T"," "))}</td><td>${window.SITE&&r.rid?`<button class="btn ghost" type="button" data-addp="${esc(r.rid)}" data-part="${part}">${r.st==="none"?"填寫":"加入新資料"}</button>`:""}</td></tr>`}).join("");
- app.innerHTML=`<div class="bar"><div class="grow"><p style="margin:0"><b>${esc(PART_TITLE[part])}</b><br><span class="note">每位住民最新一份服務計畫的${part==="p2"?"第二部":"第三部"}，點一列可檢視完整內容，按「加入新資料」可直接補充或更新。</span></p></div></div>
+ app.innerHTML=`<div class="bar"><div class="grow"><p style="margin:0"><b>${esc(PART_TITLE[part])}</b><br><span class="note">每位住民最新一份服務計畫的${part==="p2"?"第二部":"第三部"}，點一列可檢視完整內容，按「加入新資料」可直接補充或更新。</span></p></div>${(r=>r?`<button class="btn" type="button" data-addp="${esc(r.rid)}" data-part="${part}">＋ 新增 ${esc(r.name)} 的${part==="p2"?"第二部":"第三部"}</button>`:"")(window.SITE?.resident)}</div>
  <div class="bar"><div class="grow"><input id="pq" type="search" placeholder="搜尋姓名或床號" value="${esc(S.pq||"")}" aria-label="搜尋"></div><button class="btn" id="pxlsx" data-part="${part}"${shown.length?"":" disabled"}>匯出 Excel（${shown.length} 位）</button></div>
  ${S.msg?`<p class="note" id="msg">${esc(S.msg)}</p>`:""}
  <div class="stchips" style="padding:0 0 12px" role="group" aria-label="篩選填寫狀態">${Object.entries(lab).map(([k,l])=>`<button type="button" class="chip st-${k}" data-pf="${k}" data-part="${part}" aria-pressed="${f===k}">${l} ${rows.filter(r=>r.st===k).length}</button>`).join("")}</div>
@@ -1923,7 +1950,7 @@ function viewWkEdit(){
  <div class="scroll"><table class="wk"><thead><tr><th>核心檢核項目</th>${days}<th>異常說明與交班處置</th></tr></thead><tbody>
  ${x.rows.map((r,i)=>`<tr><td><input data-wl="${i}" value="${esc(r.label)}" aria-label="檢核項目 ${i+1}"${dis}></td>
   ${r.marks.map((m,d)=>`<td><button type="button" class="mk" data-wm="${i},${d}" data-v="${esc(m)}" aria-label="${esc(r.label)} ${WEEKDAYS[d]}"${dis}>${esc(m)||"・"}</button></td>`).join("")}
-  <td><input data-wn="${i}" value="${esc(r.note)}" aria-label="${esc(r.label)} 異常說明"${dis}></td></tr>`).join("")}
+  <td><input data-wn="${i}" value="${esc(r.note)}" aria-label="${esc(r.label)} 異常說明"${r.marks.includes("✕")?' placeholder="打 ✕ 請寫原因" required':""}${dis}></td></tr>`).join("")}
  </tbody></table></div>
  ${ro?"":`<p><button type="button" class="btn ghost" data-wk-addrow>＋ 新增項目</button> <button type="button" class="btn ghost" data-wk-delrow${x.rows.length?"":" disabled"}>刪除最後一項</button></p>`}
  <div class="actions"><span class="msg" id="wkMsg">${esc(S.wkMsg||"")}</span>
@@ -1943,6 +1970,7 @@ async function saveWk(){
  wkSync();const x=S.wk,m=$("#wkMsg");
  const bad=t=>{m.textContent=t;m.style.color="var(--coral)"};
  if(!x.resident.name){bad("請填寫住民姓名。");$("#wkName").focus();return}
+ const miss=x.rows.findIndex(r=>r.marks.includes("✕")&&!r.note.trim());if(miss>=0){bad(`「${x.rows[miss].label||"檢核項目 "+(miss+1)}」打了 ✕，請在「異常說明與交班處置」寫原因。`);$(`[data-wn="${miss}"]`)?.focus();return}
  if(wkFind(x.resident,x.weekStart,x.id)){bad("這位住民這一週已經有一張檢核表，請回列表編輯那一張。");return}
  const now=new Date().toISOString();
  const {_new,...clean}=x;
@@ -2082,7 +2110,7 @@ document.addEventListener("click",e=>{
  const t=e.target.closest("button,tr");if(!t)return;const d=t.dataset;
  if("wkNew" in d)openWk();
  else if(d.wkOpen)openWk(d.wkOpen);
- else if(d.wm){const [i,day]=d.wm.split(",").map(Number),r=S.wk.rows[i],nx={"":"✓","✓":"✕","✕":""}[r.marks[day]||""];r.marks[day]=nx;t.dataset.v=nx;t.textContent=nx||"・"}
+ else if(d.wm){const [i,day]=d.wm.split(",").map(Number),r=S.wk.rows[i],nx={"":"✓","✓":"✕","✕":""}[r.marks[day]||""];r.marks[day]=nx;t.dataset.v=nx;t.textContent=nx||"・";const n=document.querySelector(`[data-wn="${i}"]`);if(n){const need=r.marks.includes("✕");n.placeholder=need?"打 ✕ 請寫原因":"";n.required=need;if(nx==="✕"&&!n.value.trim())n.focus()}}
  else if("wkAddrow" in d){wkSync();S.wk.rows.push({label:"",marks:Array(7).fill(""),note:""});viewWkEdit();const l=document.querySelectorAll("[data-wl]");l[l.length-1]?.focus()}
  else if("wkDelrow" in d){wkSync();S.wk.rows.pop();viewWkEdit()}
  else if("wkBack" in d){S.wk=null;S.view="weekly";render()}
