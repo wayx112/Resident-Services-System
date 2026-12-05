@@ -467,21 +467,24 @@ function blockMic(btn,why){micBlocked=true;try{localStorage.setItem("micBlocked"
  document.querySelectorAll("[data-mic] span").forEach(x=>x.textContent="語音輸入說明");micHint(btn,why+DICT)}
 function startMic(name,btn){
  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
- if(recog){recog.stop();return}
+ if(recog){const r=recog;try{r.stop()}catch(e){}setTimeout(()=>{if(recog===r)r.onend?.()},1200);return}
  if(micBlocked){micHint(btn,"這個頁面不能直接使用麥克風。"+DICT);document.querySelector(`textarea[data-k="${CSS.escape(name)}"],input[data-k="${CSS.escape(name)}"]`)?.focus();return}
  if(!SR){blockMic(btn,"這個瀏覽器不支援網頁語音輸入。");return}
  try{recog=new SR()}catch(e){blockMic(btn,"無法啟動語音輸入。");return}
  const t0=Date.now();let got=false,err="";
- recog.lang="zh-TW";recog.interimResults=false;recog.continuous=false;
+ let interim="";recog.lang="zh-TW";recog.interimResults=true;recog.continuous=false;
  btn.classList.add("on");btn.querySelector("span").textContent="聆聽中…再點一下停止";micHint(btn,"請開始說話。");
- recog.onresult=e=>{const t=[...e.results].map(r=>r[0].transcript).join("");if(t){got=true;addText(name,t)}};
+ recog.onresult=e=>{let fin="";interim="";for(let k=e.resultIndex;k<e.results.length;k++){const r=e.results[k];if(r.isFinal)fin+=r[0].transcript;else interim+=r[0].transcript}if(fin){got=true;interim="";addText(name,fin)}else if(interim)micHint(btn,"聽到：「"+interim+"」")};
  recog.onerror=e=>{err=err||e.error||"error"};
  let heard=false;recog.onaudiostart=()=>{heard=true};
  const rc=recog;setTimeout(()=>{if(recog===rc&&!heard&&!got){err="not-allowed";try{rc.abort()}catch(e){}}},3000);
- recog.onend=()=>{recog=null;btn.classList.remove("on");btn.querySelector("span").textContent="語音輸入";
+ // 平板有時一直「聆聽中」卻沒有結果也不結束：12 秒沒有文字就停止，停不下來就直接復原按鈕
+ setTimeout(()=>{if(recog===rc&&!got&&!interim){err=err||"stuck";try{rc.abort()}catch(e){}setTimeout(()=>{if(recog===rc)rc.onend()},1000)}},12000);
+ recog.onend=()=>{if(recog!==rc)return;recog=null;if(!got&&interim){got=true;addText(name,interim)}btn.classList.remove("on");btn.querySelector("span").textContent="語音輸入";
   if(got){micHint(btn,"已加入文字，可以再點一次繼續說。");return}
   if(err==="no-speech"){micHint(btn,"沒有聽到聲音，請再點一次並開始說話。");return}
   if(err==="not-allowed"||err==="service-not-allowed"||err==="audio-capture"||err==="network"||!err&&Date.now()-t0<1500||!heard&&err!=="aborted"){blockMic(btn,"這個頁面不能直接使用麥克風。");return}
+  if(err==="stuck"){micHint(btn,"這台平板的網頁語音輸入沒有回應。"+DICT);return}
   if(err==="aborted"){micHint(btn,"");return}
   micHint(btn,"語音輸入沒有成功。"+DICT)};
  try{recog.start()}catch(e){recog=null;btn.classList.remove("on");btn.querySelector("span").textContent="語音輸入";blockMic(btn,"無法啟動語音輸入。")}
