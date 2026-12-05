@@ -61,7 +61,7 @@ textarea{resize:vertical;line-height:1.55;min-height:88px}
 .staffpick{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-top:6px;max-height:300px;overflow:auto;border:1px solid var(--line);border-radius:var(--r1);background:var(--surface);padding:8px}.staffpick.one{grid-template-columns:minmax(0,1fr)}.staffpick[hidden]{display:none}
 .staffpick button{appearance:none;display:flex;flex-direction:column;align-items:flex-start;gap:0;text-align:left;font:inherit;color:var(--ink);background:var(--soft);border:1px solid var(--line);border-radius:var(--r1);padding:8px 10px;min-height:var(--tap);cursor:pointer}
 .staffpick button:hover{border-color:var(--accent)}.staffpick button span{font-size:15px;color:var(--mute)}.staffpick .note{grid-column:1/-1}
-.tocgrp{display:block;font-size:13px;font-weight:700;color:var(--accent);margin:12px 0 2px;padding:0 12px}.grp1{border-left:4px solid var(--accent);padding-left:10px}table.tt td{vertical-align:top}table.tt .fields{display:block}table.tt .f{margin:0 0 10px;min-width:200px}tr.grp th{background:var(--soft);text-align:left;font-size:15px;padding:6px 12px}.stbox{margin:0 0 24px}.stchips{display:flex;gap:8px;flex-wrap:wrap;padding:12px 16px 0}.stchips .chip[aria-pressed=true]{background:var(--accent);color:var(--onaccent);border-color:var(--accent);font-weight:700}
+.tocgrp{display:block;font-size:13px;font-weight:700;color:var(--accent);margin:12px 0 2px;padding:0 12px}.grp1{border-left:4px solid var(--accent);padding-left:10px}table.tt td{vertical-align:top}table.tt .fields{display:block}table.tt .f{margin:0 0 10px;min-width:200px}.atop-h{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin:0 0 12px}.atop-f{align-items:end}.meters{display:grid;grid-template-columns:repeat(auto-fit,minmax(15em,1fr));gap:2px 24px;margin:0 0 16px;padding:8px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}.meter{display:grid;grid-template-columns:7.5em 1fr auto;align-items:center;gap:10px;font:inherit;font-size:15px;color:var(--ink);background:none;border:0;padding:6px 8px;border-radius:var(--r1);text-align:left;min-height:36px}button.meter{cursor:pointer}button.meter:hover{background:var(--soft)}.meter[aria-pressed=true]{background:var(--soft);box-shadow:inset 0 0 0 2px var(--accent)}.mb{height:6px;border-radius:3px;background:var(--soft);overflow:hidden}.mb:empty{background:none}.mb i{display:block;height:100%;background:var(--accent2)}.mv{font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}.meter.warn .mv{color:var(--coral)}tr.grp th{background:var(--soft);text-align:left;font-size:15px;padding:6px 12px}.stbox{margin:0 0 24px}.stchips{display:flex;gap:8px;flex-wrap:wrap;padding:12px 16px 0}.stchips .chip[aria-pressed=true]{background:var(--accent);color:var(--onaccent);border-color:var(--accent);font-weight:700}
 .stchips .chip[aria-pressed=true]::before,#rsSt .chip[aria-pressed=true]::before{border-color:currentColor;background:currentColor}
 .stlist{display:flex;flex-wrap:wrap;gap:8px 16px;padding:12px 16px 16px}.stname{white-space:nowrap}
 .st-none::before,.st-draft::before,.st-sub::before{content:"";display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:2px}
@@ -1157,6 +1157,34 @@ Excel 第一列放欄位名稱：姓名（必填）、床號、住民編號、�
 本週已填|Done this week|Đã điền tuần này
 沒有計畫|No plan|Chưa có kế hoạch
 位住民|residents|cư dân
+已送出|Submitted|Đã gửi
+30 天內需評值|Review due in 30 days|Cần đánh giá trong 30 ngày
+還沒有計畫的住民|Residents without a plan|Cư dân chưa có kế hoạch
+沒有服務計畫|No care plan|Chưa có kế hoạch
+季評值已填|Quarterly review done|Đã đánh giá quý
+需醫師評估|Needs doctor review|Cần bác sĩ đánh giá
+期間紀錄|Records in period|Bản ghi trong kỳ
+安撫後仍持續|Continued after calming|Vẫn tiếp diễn
+有紀錄的住民|Residents with records|Cư dân có bản ghi
+本週已填|Done this week|Đã điền tuần này
+有 ✕ 的檢核表|Sheets with ✕|Tờ có ✕
+✕ 格數|✕ boxes|Ô ✕
+第一部 已送出|Part 1 submitted|Phần 1 đã gửi
+第二部 已填完|Part 2 complete|Phần 2 xong
+表A 本週已填|Form A this week|Mẫu A tuần này
+表B 期間紀錄|Form B in period|Mẫu B trong kỳ
+季評值 已填|Quarterly done|Đánh giá quý xong
+點統計列可只看需要處理的。|Tap a stat to show only what needs attention.|Chạm vào một thống kê để chỉ xem mục cần xử lý.
+目前只顯示需要處理的，再點一次統計列可看全部。|Showing only what needs attention. Tap the stat again to show all.|Đang chỉ hiện mục cần xử lý. Chạm lại để xem tất cả.
+全部住民各部的進度。點一列可看完整服務計畫；要填寫或看明細，到上方對應的分頁。|Progress of every part for all residents. Tap a row for the full care plan; use the tabs above for details.|Tiến độ từng phần của mọi cư dân. Chạm một dòng để xem kế hoạch; dùng các thẻ phía trên để xem chi tiết.
+期間內有更新的服務計畫，點一列可檢視完整內容。|Care plans updated in this period. Tap a row to view.|Kế hoạch cập nhật trong kỳ. Chạm một dòng để xem.
+期間內全部住民的表A 檢核表。|Form A sheets for all residents in this period.|Mẫu A của mọi cư dân trong kỳ.
+期間內全部住民的表B 紀錄。|Form B records for all residents in this period.|Bản ghi Mẫu B của mọi cư dân trong kỳ.
+第一部　個別化服務計畫|Part 1  Individualized Care Plan|Phần 1  Kế hoạch cá nhân hóa
+第三部　表A 每週核心指標|Part 3  Form A Weekly checks|Phần 3  Mẫu A hằng tuần
+第三部　表B 情緒行為追蹤|Part 3  Form B Behavior|Phần 3  Mẫu B Hành vi
+第三部　PDCA 季評值彙整|Part 3  PDCA Quarterly Review|Phần 3  Đánh giá quý PDCA
+本週未填|Not done this week|Chưa điền tuần này
 打 ✕ 請寫原因|Write the reason for ✕|Ghi lý do khi đánh ✕
 例如 sfb2026（4 個字以上）|e.g. sfb2026 (4+ characters)|VD: sfb2026 (từ 4 ký tự)`;
 const I18N_RE=[
@@ -1177,6 +1205,7 @@ const I18N_RE=[
  [/^＋ 新增 (.*) 的第三部$/,["＋ Add Part 3 for $1","＋ Thêm Phần 3 cho $1"]],
  [/^＋ 新增 (.*) 的服務計畫$/,["＋ New care plan for $1","＋ Kế hoạch mới cho $1"]],
  [/^全部 (\d+)$/,["All $1","Tất cả $1"]],[/^需要處理 (\d+)$/,["Needs attention $1","Cần xử lý $1"]],[/^(\d+) 個 ✕$/,["$1 ✕","$1 ✕"]],[/^(\d+) 筆$/,["$1","$1"]],[/^逾期 (\d+) 天$/,["$1 days overdue","Quá hạn $1 ngày"]],[/^(\d+) 天後評值$/,["Review in $1 days","Đánh giá sau $1 ngày"]],
+ [/^＋ 新增 (.*) 的(本週表A|表B 紀錄|第二部|第三部|服務計畫)$/,["＋ Add for $1","＋ Thêm cho $1"]],[/^本週 (\d+) 個 ✕$/,["$1 ✕ this week","$1 ✕ tuần này"]],[/^期間 (\d+) 張$/,["$1 in period","$1 trong kỳ"]],[/^(\d+) (筆|件|位|張)$/,["$1","$1"]],[/^(\d+) 筆（(\d+) 位持續）$/,["$1 ($2 continuing)","$1 ($2 tiếp diễn)"]],
  [/^床號 (.*)$/,["Bed $1","Giường $1"]],
  [/^取消，回到 (.*)$/,["Cancel, back to $1","Hủy, quay lại $1"]],
  [/^週 (\d{4}-\d\d-\d\d)$/,["Week of $1","Tuần $1"]],
@@ -1245,8 +1274,8 @@ function tabs(){
 function render(){if(S.view!=="edit")flushAuto();NAV.sync();tabs();if(!S.ready&&S.view!=="edit"){$("#app").innerHTML='<p class="note">載入中…</p>';return}({admin:()=>S.owner?viewHome():viewMine(),mine:()=>S.owner?viewAdmin():viewMine(),edit:viewEdit,detail:viewDetail,weekly:()=>S.owner?viewDaily("wk"):viewWeekly(),wkEdit:viewWkEdit,behavior:()=>S.owner?viewDaily("bh"):viewBehavior(),bhEdit:viewBhEdit,daily:viewDaily,part2:()=>viewPartAll("p2"),part3:()=>viewPartAll("p3"),roster:()=>window.SITE?.renderRoster?.($("#app"))}[S.view]||viewMine)();if(S.view!==S.lastView||S.view==="detail"){S.lastView=S.view;try{window.scrollTo(0,0)}catch(e){}}}
 
 function rowsAll(){
- const q=S.q.trim();
- return S.all.filter(x=>!q||[x.resident?.name,x.resident?.bedNo,x.resident?.residentNo,S.names[x.uid]].some(v=>(v||"").includes(q)))
+ const f={draft:x=>x.status!=="submitted",due:x=>{const d=daysTo(x.header?.nextReview);return d!=null&&d<=30}}[S.sf]||(()=>1);
+ return S.all.filter(x=>inR(x.updatedAt||x.header?.planDate)&&f(x)&&hitQ(x.resident?.name,x.resident?.bedNo,x.resident?.residentNo,S.names[x.uid]))
   .sort((a,b)=>(a.resident?.bedNo||"").localeCompare(b.resident?.bedNo||"","zh-Hant",{numeric:true})||(b.header?.planDate||"").localeCompare(a.header?.planDate||""));
 }
 function dueCell(x){const d=daysTo(x.header?.nextReview);if(d==null)return'<span class="pill">未填</span>';if(d<0)return`<span class="pill due">逾期 ${-d} 天</span>`;if(d<=30)return`<span class="pill due">${d} 天後</span>`;return`<span class="pill ok">${esc(x.header.nextReview)}</span>`}
@@ -1262,22 +1291,16 @@ function viewAdmin(){
  const stList=(roster||[]).map(r=>({...r,st:stOf(r)})),stN=k=>stList.filter(r=>r.st===k).length,stLab={none:"還沒填",draft:"草稿中",sub:"已送出"};
  const stBlock=roster&&roster.length?`<section class="sheet stbox"><h2>住民填寫狀態<small>依名冊，每位住民的服務計畫</small></h2><div class="stchips" role="group" aria-label="篩選填寫狀態">${["none","draft","sub"].map(k=>`<button type="button" class="chip st-${k}" data-stf="${k}" aria-pressed="${S.stf===k}">${stLab[k]} ${stN(k)}</button>`).join("")}</div>
   ${S.stf?`<div class="stlist">${stList.filter(r=>r.st===S.stf).map(r=>`<span class="stname">${esc(r.bedNo?r.bedNo+" ":"")}<b>${esc(r.name)}</b></span>`).join("")||'<span class="note">沒有。</span>'}</div>`:'<p class="note" style="margin:8px 16px 0">點上面的分類可以看名單。</p>'}</section>`:"";
- app.innerHTML=`<div class="figs">
-  <div class="fig"><b>${nRes}</b><span>位住民${roster&&noPlan?`（${noPlan} 位還沒有計畫）`:""}</span></div>
-  <div class="fig"><b>${all.length}</b><span>份服務計畫</span></div>
-  <div class="fig"><b>${drafts}</b><span>份草稿未送出</span></div>
-  <div class="fig${due?" warn":""}"><b>${due}</b><span>份 30 天內需評值或已逾期</span></div></div>
- <div class="bar"><div class="grow"><input id="q" type="search" placeholder="搜尋姓名、床號、編號或填表人" value="${esc(S.q)}" aria-label="搜尋"></div>
-  ${(r=>r?`<button class="btn ghost" type="button" data-addp="${esc(r.rid)}" data-part="p1">＋ 新增 ${esc(r.name)} 的服務計畫</button>`:"")(window.SITE?.resident)}<button class="btn ghost" id="wordAll"${rows.length?"":" disabled"}>全部 Word（ZIP）</button><button class="btn" id="xlsx"${rows.length?"":" disabled"}>匯出 Excel（${rows.length} 份）</button></div>
- ${S.msg?`<p class="note" id="msg">${esc(S.msg)}</p>`:""}
- ${stBlock}
+ const inP=all.filter(x=>inR(x.updatedAt||x.header?.planDate)),subN=inP.filter(x=>x.status==="submitted").length,dueN=inP.filter(x=>{const d=daysTo(x.header?.nextReview);return d!=null&&d<=30}).length;
+ app.innerHTML=`${adminTop({title:"第一部　個別化服務計畫",sub:"期間內有更新的服務計畫，點一列可檢視完整內容。",add:["p1","服務計畫"],
+  exp:`<button class="btn ghost" id="wordAll"${rows.length?"":" disabled"}>全部 Word（ZIP）</button><button class="btn" id="xlsx"${rows.length?"":" disabled"}>匯出 Excel</button>`,
+  stats:[{l:"已送出",n:subN,of:inP.length,k:"draft"},{l:"30 天內需評值",n:dueN,warn:dueN>0,k:"due"},{l:"還沒有計畫的住民",n:noPlan,warn:noPlan>0}]})}
  ${all.length?`<div class="scroll"><table class="stack"><thead><tr><th>床號</th><th>住民姓名</th><th>年齡</th><th>計畫類別</th><th>擬訂日期</th><th>下次評值</th><th>狀態</th><th>填表人</th><th>最後更新</th></tr></thead><tbody>
  ${rows.map(x=>`<tr${(d=>d!=null&&d<=30?' class="due"':"")(daysTo(x.header?.nextReview))} data-open="${esc(x.uid)}|${esc(x.id)}" data-from="mine"><td data-l="床號" class="nw">${esc(x.resident?.bedNo||"—")}</td><td data-l="住民姓名"><b>${esc(x.resident?.name||"（未填姓名）")}</b></td><td data-l="年齡" class="nw">${esc(age(x.resident?.birth))}</td><td data-l="計畫類別">${esc(x.header?.planType||"")}</td><td data-l="擬訂日期" class="nw">${esc(x.header?.planDate||"")}</td><td data-l="下次評值">${dueCell(x)}</td><td data-l="狀態">${x.status==="submitted"?'<span class="pill ok">已送出</span>':'<span class="pill">草稿</span>'}</td><td data-l="填表人">${esc(S.names[x.uid]||"")}</td><td data-l="最後更新" class="nw">${esc((x.updatedAt||"").slice(0,16).replace("T"," "))}</td></tr>`).join("")}
  </tbody></table></div>${rows.length?"":'<p class="note">沒有符合搜尋的資料。</p>'}`
  :`<div class="empty"><b>還沒有人填寫服務計畫</b>分享這個頁面給填表的人，他們送出後會即時出現在這裡。你也可以到「第一部 服務計畫」自己先填一份。</div>`}
  ${window.SITE?.log?.length?`<details class="sheet logbox"><summary><b>最近修改紀錄</b> <span class="note">（最新 ${window.SITE.log.length} 筆，完整紀錄在試算表「修改紀錄」工作表）</span></summary><div class="scroll"><table class="stack"><thead><tr><th>時間</th><th>修改人</th><th>住民</th><th>表單</th><th>動作</th><th>內容</th></tr></thead><tbody>${window.SITE.log.map(r=>`<tr><td data-l="時間" class="nw">${esc(r[0])}</td><td data-l="修改人">${esc(r[1])}</td><td data-l="住民">${esc(r[3]?r[3]+" ":"")}${esc(r[2])}</td><td data-l="表單">${esc(r[4])}</td><td data-l="動作">${esc(r[5])}</td><td data-l="內容">${esc(r[6])}</td></tr>`).join("")}</tbody></table></div></details>`:""}
  <p class="note">只有你（此頁擁有者）看得到這個總覽。其他人只看得到自己填的表單。</p>`;
- const q=$("#q");q.oninput=()=>{S.q=q.value;const pos=q.selectionStart;viewAdmin();const n=$("#q");n.focus();n.setSelectionRange(pos,pos)};
 }
 function viewMine(){
  const app=$("#app"),list=Object.values(S.mine).sort((a,b)=>(b.updatedAt||"").localeCompare(a.updatedAt||""));
@@ -1532,7 +1555,7 @@ function pdcaCalc(x){const kb=kBasic(window.SITE?.resident?.basic);
 document.addEventListener("click",e=>{
  const t=e.target.closest("button,tr[data-open]");if(!t)return;
  if((t.dataset.tab==="part2"||t.dataset.tab==="part3")&&!S.owner){S.msg="";openPart(t.dataset.tab==="part2"?"p2":"p3")}
- else if(t.dataset.tab){S.view=t.dataset.tab;S.msg="";render()}
+ else if(t.dataset.tab){S.view=t.dataset.tab;S.msg="";S.dMsg="";S.sf="";render()}
  else if(t.id==="new"){S.editPart="p1";openForm()}
  else if(t.dataset.edit)S.canWrite?(S.editPart="p1",openForm(t.dataset.edit)):(S.detail={form:S.mine[t.dataset.edit],uid:S.uid,from:"mine"},S.view="detail",render());
  else if(t.dataset.view){S.detail={form:S.mine[t.dataset.view],uid:S.uid,from:"mine"};S.view="detail";render()}
@@ -1543,8 +1566,8 @@ document.addEventListener("click",e=>{
  else if(t.dataset.delmine){delMine(t.dataset.delmine).then(()=>{if(S.view==="detail"&&!S.mine[S.detail?.form?.id]){S.view="mine";render()}})}
  else if(t.dataset.pf){const k="pf"+t.dataset.part;S[k]=S[k]===t.dataset.pf?"":t.dataset.pf;render()}
  else if(t.id==="pxlsx")exportPart(t.dataset.part);
- else if(t.dataset.addp){const p=t.dataset.part,go=()=>{S.msg="";if(p==="p1"){S.editPart="p1";openForm()}else openPart(p)};t.disabled=true;window.SITE.resident?.rid===t.dataset.addp?go():window.SITE.choose(t.dataset.addp,go)}
- else if(t.dataset.homef!=null){S.homeF=t.dataset.homef;render()}
+ else if(t.dataset.addp){const p=t.dataset.part,go=()=>{S.msg="";if(p==="p1"){S.editPart="p1";openForm()}else if(p==="wk")openWk();else if(p==="bh")openBh();else openPart(p)};t.disabled=true;window.SITE.resident?.rid===t.dataset.addp?go():window.SITE.choose(t.dataset.addp,go)}
+ else if(t.dataset.sf){S.sf=S.sf===t.dataset.sf?"":t.dataset.sf;render()}
  else if(t.dataset.stf){S.stf=S.stf===t.dataset.stf?"":t.dataset.stf;render()}
  else if(t.id==="refill"){const c=collect();S.edit={...S.edit,...c};const n=prefill(S.edit.data,window.SITE?.resident?.basic);const y=window.scrollY;S.prefilled=n||0;viewEdit();window.scrollTo(0,y);if(n)autoSave();else{const m=$("#saveMsg");if(m)m.textContent="沒有可以補的空白欄位。"}}
  else if(t.id==="p2fill"||t.id==="pdca"){const c=collect();S.edit={...S.edit,...c};let n=0,msg="";
@@ -1608,7 +1631,7 @@ const roAlert=()=>S.canWrite?"":`<div class="alert"><b>你目前只有檢視權�
 // ----- 表A -----
 // 管理端：第二部／第三部總覽（每位住民最新一份服務計畫，依房間分組）
 function partRows(part){
- const latest={};S.all.forEach(x=>{const k=resKey(x.resident);if(!latest[k]||(x.header?.planDate||"")>(latest[k].header?.planDate||""))latest[k]=x});
+ const latest={};S.all.forEach(x=>{if(!inR(x.updatedAt||x.header?.planDate))return;const k=resKey(x.resident);if(!latest[k]||(x.header?.planDate||"")>(latest[k].header?.planDate||""))latest[k]=x});
  const roster=window.SITE?.roster||[],seen=new Set(),out=[];
  roster.forEach(r=>{const k=resKey(r);seen.add(k);out.push({name:r.name,bedNo:r.bedNo||"",rid:r.rid||latest[k]?.uid,x:latest[k]})});
  Object.entries(latest).forEach(([k,x])=>{if(!seen.has(k))out.push({name:x.resident?.name||"（未填姓名）",bedNo:x.resident?.bedNo||"",rid:x.uid,x})});
@@ -1617,30 +1640,28 @@ function partRows(part){
  return {rows:out.sort((a,b)=>a.bedNo.localeCompare(b.bedNo,"zh-Hant",{numeric:true})),fs};
 }
 const roomOf=b=>(b||"").replace(/-[^-]*$/,"")||"未填床號";
+function partShown(part,rows){const f={todo:r=>r.st!=="done",doc:r=>r.x?.data?.["p3.next"]==="醫師評估",ev:r=>+r.x?.data?.["p3.events"]>0}[S.sf]||(()=>1);return rows.filter(r=>f(r)&&hitQ(r.name,r.bedNo))}
 function viewPartAll(part){
  const app=$("#app");
  if(!S.allLoaded){app.innerHTML='<p class="note">正在讀取全部住民資料…</p>';return}
- const {rows}=partRows(part),q=(S.pq||"").trim(),f=S["pf"+part]||"";
- const lab=part==="p2"?{none:"還沒填",part:"填寫中",done:"已填完"}:{none:"還沒填",done:"已填"};
- const shown=rows.filter(r=>(!f||r.st===f)&&(!q||[r.name,r.bedNo].some(v=>v.includes(q))));
+ const {rows}=partRows(part),shown=partShown(part,rows),N=rows.length,done=rows.filter(r=>r.st==="done").length,noX=rows.filter(r=>!r.x).length;
  const d=r=>r.x?.data||{},v=(r,k)=>{const x=d(r)[k];return Array.isArray(x)?x.join("、"):x??""};
  const cols=part==="p2"?[["高風險",r=>v(r,"p2.risk")],["移位",r=>v(r,"p2.move")],["餐食",r=>v(r,"p2.diet")],["飲水目標",r=>v(r,"p2.water")?v(r,"p2.water")+" C.C.":""],["慢性病監測",r=>v(r,"p2.chronic")]]
   :[["進食達標",r=>v(r,"p3.eat")!==""?v(r,"p3.eat")+"%":""],["飲水達標",r=>v(r,"p3.water")!==""?v(r,"p3.water")+"%":""],["體重",r=>v(r,"p3.wFrom")||v(r,"p3.wTo")?`${v(r,"p3.wFrom")||"—"} → ${v(r,"p3.wTo")||"—"}`:""],["異常行為／週",r=>v(r,"p3.bhFrom")!==""||v(r,"p3.bhTo")!==""?`${v(r,"p3.bhFrom")||"—"} → ${v(r,"p3.bhTo")||"—"}`:""],["跌倒／壓傷",r=>v(r,"p3.events")!==""?v(r,"p3.events")+" 件":""],["下季方向",r=>v(r,"p3.next")]];
- const pill=r=>r.st==="done"?`<span class="pill ok">${lab.done}</span>`:r.st==="part"?`<span class="pill">填寫中 ${r.n}/${r.t}</span>`:`<span class="pill due">${r.x?"還沒填":"沒有服務計畫"}</span>`;
+ const pill=r=>r.st==="done"?`<span class="pill ok">${part==="p2"?"已填完":"已填"}</span>`:r.st==="part"?`<span class="pill">填寫中 ${r.n}/${r.t}</span>`:`<span class="pill due">${r.x?"還沒填":"沒有服務計畫"}</span>`;
  let room=null;const body=shown.map(r=>{const rm=roomOf(r.bedNo),h=rm!==room?`<tr class="grp"><th colspan="${cols.length+5}">${esc(rm)}</th></tr>`:"";room=rm;
   return h+`<tr${r.x?` data-open="${esc(r.x.uid)}|${esc(r.x.id)}" data-from="${part==="p2"?"part2":"part3"}"`:""}><td data-l="床號" class="nw">${esc(r.bedNo||"—")}</td><td data-l="住民姓名"><b>${esc(r.name)}</b></td><td data-l="狀態">${pill(r)}</td>${cols.map(([l,fn])=>`<td data-l="${l}">${esc(fn(r))||'<span class="note">—</span>'}</td>`).join("")}<td data-l="最後更新" class="nw">${esc((r.x?.updatedAt||"").slice(0,16).replace("T"," "))}</td><td>${window.SITE&&r.rid?`<button class="btn ghost" type="button" data-addp="${esc(r.rid)}" data-part="${part}">${r.st==="none"?"填寫":"加入新資料"}</button>`:""}</td></tr>`}).join("");
- app.innerHTML=`<div class="bar"><div class="grow"><p style="margin:0"><b>${esc(PART_TITLE[part])}</b><br><span class="note">每位住民最新一份服務計畫的${part==="p2"?"第二部":"第三部"}，點一列可檢視完整內容，按「加入新資料」可直接補充或更新。</span></p></div>${(r=>r?`<button class="btn" type="button" data-addp="${esc(r.rid)}" data-part="${part}">＋ 新增 ${esc(r.name)} 的${part==="p2"?"第二部":"第三部"}</button>`:"")(window.SITE?.resident)}</div>
- <div class="bar"><div class="grow"><input id="pq" type="search" placeholder="搜尋姓名或床號" value="${esc(S.pq||"")}" aria-label="搜尋"></div><button class="btn" id="pxlsx" data-part="${part}"${shown.length?"":" disabled"}>匯出 Excel（${shown.length} 位）</button></div>
- ${S.msg?`<p class="note" id="msg">${esc(S.msg)}</p>`:""}
- <div class="stchips" style="padding:0 0 12px" role="group" aria-label="篩選填寫狀態">${Object.entries(lab).map(([k,l])=>`<button type="button" class="chip st-${k}" data-pf="${k}" data-part="${part}" aria-pressed="${f===k}">${l} ${rows.filter(r=>r.st===k).length}</button>`).join("")}</div>
+ const sum=k=>rows.reduce((a,r)=>a+(+r.x?.data?.[k]||0),0),doc=rows.filter(r=>r.x?.data?.["p3.next"]==="醫師評估").length;
+ app.innerHTML=`${adminTop({title:esc(PART_TITLE[part]),sub:`每位住民期間內最新一份服務計畫的${part==="p2"?"第二部":"第三部"}，點一列可檢視完整內容。`,add:[part,part==="p2"?"第二部":"第三部"],
+  exp:`<button class="btn" id="pxlsx" data-part="${part}"${shown.length?"":" disabled"}>匯出 Excel</button>`,
+  stats:part==="p2"?[{l:"已填完",n:done,of:N,k:"todo"},{l:"沒有服務計畫",n:noX,warn:noX>0}]
+   :[{l:"季評值已填",n:done,of:N,k:"todo"},{l:"需醫師評估",n:doc,warn:doc>0,k:"doc"},{l:"跌倒／壓傷事件",n:sum("p3.events"),t:sum("p3.events")+" 件",warn:sum("p3.events")>0,k:"ev"}]})}
  ${rows.length?`<div class="scroll"><table class="stack"><thead><tr><th>床號</th><th>住民姓名</th><th>狀態</th>${cols.map(([l])=>`<th>${l}</th>`).join("")}<th>最後更新</th><th></th></tr></thead><tbody>${body}</tbody></table></div>${shown.length?"":'<p class="note">沒有符合的住民。</p>'}`
  :'<div class="empty"><b>還沒有住民資料</b>匯入名冊或有人填寫服務計畫後會出現在這裡。</div>'}`;
- const i=$("#pq");i.oninput=()=>{S.pq=i.value;const p=i.selectionStart;viewPartAll(part);const n=$("#pq");n.focus();n.setSelectionRange(p,p)};
 }
 function exportPart(part){
  if(!window.XLSX){S.msg="Excel 元件尚未載入，請稍後再試。";render();return}
- const {rows,fs}=partRows(part),q=(S.pq||"").trim(),f=S["pf"+part]||"";
- const shown=rows.filter(r=>(!f||r.st===f)&&(!q||[r.name,r.bedNo].some(v=>v.includes(q))));
+ const {rows,fs}=partRows(part),shown=partShown(part,rows);
  const head=["床號","住民姓名","擬訂／修訂日期","最後更新",...fs.map(([k,x])=>x.l+(x.u?`（${x.u}）`:""))];
  const aoa=[head,...shown.map(r=>[r.bedNo,r.name,r.x?.header?.planDate||"",(r.x?.updatedAt||"").slice(0,16).replace("T"," "),...fs.map(([k,x])=>{const v=r.x?.data?.[k];return x.t==="number"&&v!==""&&v!=null&&!isNaN(+v)?+v:show({...x,u:""},v)??""})])];
  const wb=XLSX.utils.book_new(),ws=XLSX.utils.aoa_to_sheet(aoa);ws["!cols"]=head.map((h,i)=>({wch:i<4?12:Math.min(40,Math.max(10,h.length*2))}));
@@ -1649,37 +1670,31 @@ function exportPart(part){
  if(!S.dl){S.msg="這個檢視無法下載檔案，請在瀏覽器或 Claude App 中開啟。";render();return}
  S.dl.save({filename:name,data:buf}).then(()=>{S.msg=`已匯出 ${name}`;render()},e=>{S.msg=e?.code==="cancelled"||e?.code==="declined"?"已取消下載。":"下載失敗（"+(e?.code||"error")+"）";render()});
 }
-// 管理首頁：一頁看每位住民各部進度（點一列看完整計畫）
+// 管理首頁：精簡統計（每部一列：進度條＋關鍵數字，紅色只標需要處理的）＋每位住民一列
 function viewHome(){
  const app=$("#app");
  if(!S.allLoaded){app.innerHTML='<p class="note">正在讀取全部住民資料…</p>';return}
- const t0=today(),wk0=mondayOf(t0),d7=plusDays(t0,-6),p2=partRows("p2").rows,p3=partRows("p3").rows,p3m=new Map(p3.map(r=>[r.name+"|"+r.bedNo,r]));
- const rows=p2.map(r=>{const k=r.name+"|"+r.bedNo,rk=resKey({name:r.name,bedNo:r.bedNo}),x=r.x,d=x?daysTo(x.header?.nextReview):null;
-  const wa=S.wkAll.find(w=>resKey(w.resident)===rk&&w.weekStart===wk0),bx=S.bhAll.filter(b=>resKey(b.resident)===rk&&b.date>=d7&&b.date<=t0);
-  const need=[];if(!x)need.push("沒有服務計畫");else{if(x.status!=="submitted")need.push("第一部未送出");if(d!=null&&d<=30)need.push(d<0?"評值逾期":"即將評值");if(r.st!=="done")need.push("第二部未填完")}if(!wa)need.push("本週表A 未填");
-  return {...r,d,wa,bx,p3:p3m.get(k),need}});
- const f=S.homeF||"",q=(S.hq||"").trim(),shown=rows.filter(r=>(!f||r.need.length)&&(!q||[r.name,r.bedNo].some(v=>v.includes(q))));
- const n=fn=>rows.filter(fn).length,pill=(c,t)=>`<span class="pill${c?" "+c:""}">${t}</span>`;
+ const wk0=mondayOf(today()),p2=partRows("p2").rows,p3m=new Map(partRows("p3").rows.map(r=>[r.name+"|"+r.bedNo,r]));
+ const all=p2.map(r=>{const rk=resKey({name:r.name,bedNo:r.bedNo}),x=r.x,d=x?daysTo(x.header?.nextReview):null;
+  const wa=S.wkAll.find(w=>resKey(w.resident)===rk&&w.weekStart===wk0),wx=S.wkAll.filter(w=>resKey(w.resident)===rk&&inR(w.weekStart)),bx=S.bhAll.filter(b=>resKey(b.resident)===rk&&inR(b.date));
+  return {...r,d,wa,wx,bx,p3:p3m.get(r.name+"|"+r.bedNo)}});
+ const N=all.length,c=fn=>all.filter(fn).length,F={p1:r=>r.x?.status!=="submitted",p2:r=>r.st!=="done",wk:r=>!r.wa,bh:r=>r.bx.some(b=>b.response==="持續"),p3:r=>r.p3?.st!=="done",due:r=>r.d!=null&&r.d<=30};
+ const bhN=all.reduce((a,r)=>a+r.bx.length,0),dueN=c(F.due),perN=c(F.bh);
+ const rows=all.filter(r=>(!F[S.sf]||F[S.sf](r))&&hitQ(r.name,r.bedNo));
+ const pill=(k,t)=>`<span class="pill${k?" "+k:""}">${t}</span>`;
  const c1=r=>!r.x?pill("due","沒有計畫"):(r.x.status==="submitted"?pill("ok","已送出"):pill("","草稿"))+(r.d!=null&&r.d<=30?" "+pill("due",r.d<0?`逾期 ${-r.d} 天`:`${r.d} 天後評值`):"");
  const c2=r=>!r.x||r.st==="none"?pill("due","還沒填"):r.st==="done"?pill("ok","已填完"):pill("",`填寫中 ${r.n}/${r.t}`);
- const cA=r=>{if(!r.wa)return pill("due","本週未填");const x=(r.wa.rows||[]).flatMap(y=>y.marks||[]).filter(v=>v==="✕").length;return x?pill("due",`${x} 個 ✕`):pill("ok","本週已填")};
+ const cA=r=>{const x=r.wa?(r.wa.rows||[]).flatMap(y=>y.marks||[]).filter(v=>v==="✕").length:0;return (r.wa?x?pill("due",`本週 ${x} 個 ✕`):pill("ok","本週已填"):pill("due","本週未填"))+(r.wx.length?` <span class="note">期間 ${r.wx.length} 張</span>`:"")};
  const cB=r=>r.bx.length?pill(r.bx.some(b=>b.response==="持續")?"due":"",`${r.bx.length} 筆`):'<span class="note">—</span>';
  const c3=r=>r.p3?.st==="done"?pill("ok",esc(r.p3.x?.data?.["p3.next"]||"已填")):pill("","還沒填");
- let room=null;const body=shown.map(r=>{const rm=roomOf(r.bedNo),h=rm!==room?`<tr class="grp"><th colspan="7">${esc(rm)}</th></tr>`:"";room=rm;
-  return h+`<tr${r.x?` data-open="${esc(r.x.uid)}|${esc(r.x.id)}"`:""}><td data-l="床號" class="nw">${esc(r.bedNo||"—")}</td><td data-l="住民"><b>${esc(r.name)}</b></td><td data-l="第一部 服務計畫">${c1(r)}</td><td data-l="第二部 24小時">${c2(r)}</td><td data-l="表A 本週">${cA(r)}</td><td data-l="表B 近 7 天">${cB(r)}</td><td data-l="季評值">${c3(r)}</td></tr>`}).join("");
- app.innerHTML=`<div class="figs">
-  <div class="fig"><b>${rows.length}</b><span>位住民</span></div>
-  <div class="fig${n(r=>r.need.length)?" warn":""}"><b>${n(r=>r.need.length)}</b><span>位有事要處理</span></div>
-  <div class="fig${n(r=>r.d!=null&&r.d<=30)?" warn":""}"><b>${n(r=>r.d!=null&&r.d<=30)}</b><span>位 30 天內需評值或已逾期</span></div>
-  <div class="fig${n(r=>!r.wa)?" warn":""}"><b>${n(r=>!r.wa)}</b><span>位本週表A 未填</span></div>
-  <div class="fig"><b>${rows.reduce((a,r)=>a+r.bx.length,0)}</b><span>筆近 7 天表B 紀錄</span></div></div>
- <div class="bar"><div class="grow"><input id="hq" type="search" placeholder="搜尋姓名或床號" value="${esc(S.hq||"")}" aria-label="搜尋"></div>
-  <div class="stchips" style="padding:0" role="group" aria-label="篩選"><button type="button" class="chip" data-homef="" aria-pressed="${!f}">全部 ${rows.length}</button><button type="button" class="chip" data-homef="need" aria-pressed="${!!f}">需要處理 ${n(r=>r.need.length)}</button></div></div>
- ${S.msg?`<p class="note" id="msg">${esc(S.msg)}</p>`:""}
- <p class="note">每位住民一列，看各部目前的狀態。點一列可以看完整的服務計畫；要填寫或匯出，到上方對應的分頁。</p>
- ${rows.length?`<div class="scroll"><table class="stack"><thead><tr><th>床號</th><th>住民</th><th>第一部 服務計畫</th><th>第二部 24小時</th><th>表A 本週</th><th>表B 近 7 天</th><th>季評值</th></tr></thead><tbody>${body}</tbody></table></div>${shown.length?"":'<p class="note">沒有符合的住民。</p>'}`:'<div class="empty"><b>還沒有住民資料</b>到「住民名冊」上傳名冊後會出現在這裡。</div>'}
+ let room=null;const body=rows.map(r=>{const rm=roomOf(r.bedNo),h=rm!==room?`<tr class="grp"><th colspan="7">${esc(rm)}</th></tr>`:"";room=rm;
+  return h+`<tr${r.x?` data-open="${esc(r.x.uid)}|${esc(r.x.id)}"`:""}><td data-l="床號" class="nw">${esc(r.bedNo||"—")}</td><td data-l="住民"><b>${esc(r.name)}</b></td><td data-l="第一部 服務計畫">${c1(r)}</td><td data-l="第二部 24小時">${c2(r)}</td><td data-l="表A">${cA(r)}</td><td data-l="表B（期間）">${cB(r)}</td><td data-l="季評值">${c3(r)}</td></tr>`}).join("");
+ app.innerHTML=`${adminTop({title:"管理首頁",sub:"全部住民各部的進度。點一列可看完整服務計畫；要填寫或看明細，到上方對應的分頁。",
+  exp:`<button class="btn" id="xlsx"${S.all.length?"":" disabled"}>匯出 Excel</button>`,
+  stats:[{l:"第一部 已送出",n:N-c(F.p1),of:N,k:"p1"},{l:"第二部 已填完",n:N-c(F.p2),of:N,k:"p2"},{l:"表A 本週已填",n:N-c(F.wk),of:N,k:"wk"},
+   {l:"表B 期間紀錄",n:bhN,t:`${bhN} 筆${perN?`（${perN} 位持續）`:""}`,warn:perN>0,k:"bh"},{l:"季評值 已填",n:N-c(F.p3),of:N,k:"p3"},{l:"30 天內需評值",n:dueN,t:dueN+" 位",warn:dueN>0,k:"due"}]})}
+ ${N?`<div class="scroll"><table class="stack"><thead><tr><th>床號</th><th>住民</th><th>第一部 服務計畫</th><th>第二部 24小時</th><th>表A</th><th>表B（期間）</th><th>季評值</th></tr></thead><tbody>${body}</tbody></table></div>${rows.length?"":'<p class="note">沒有符合的住民。</p>'}`:'<div class="empty"><b>還沒有住民資料</b>到「住民名冊」上傳名冊後會出現在這裡。</div>'}
  ${window.SITE?.log?.length?`<details class="sheet logbox"><summary><b>最近修改紀錄</b> <span class="note">（最新 ${window.SITE.log.length} 筆，完整紀錄在試算表「修改紀錄」工作表）</span></summary><div class="scroll"><table class="stack"><thead><tr><th>時間</th><th>修改人</th><th>住民</th><th>表單</th><th>動作</th><th>內容</th></tr></thead><tbody>${window.SITE.log.map(r=>`<tr><td data-l="時間" class="nw">${esc(r[0])}</td><td data-l="修改人">${esc(r[1])}</td><td data-l="住民">${esc(r[3]?r[3]+" ":"")}${esc(r[2])}</td><td data-l="表單">${esc(r[4])}</td><td data-l="動作">${esc(r[5])}</td><td data-l="內容">${esc(r[6])}</td></tr>`).join("")}</tbody></table></div></details>`:""}`;
- const i=$("#hq");i.oninput=()=>{S.hq=i.value;const p=i.selectionStart;viewHome();const m=$("#hq");m.focus();m.setSelectionRange(p,p)};
 }
 function viewWeekly(){
  if(needLogin())return;
@@ -1819,9 +1834,20 @@ async function delEntry(kind){
 }
 
 // ----- 管理員：每日紀錄總覽與匯出 -----
-function dRange(){const to=S.dTo||today(),from=S.dFrom||plusDays(mondayOf(today()),-21);return [from,to]}
+function dRange(){const to=S.dTo||today(),from=S.dFrom||plusDays(today(),-91);return [from,to]}
+// 管理端共用頁首：標題＋新增、起迄＋搜尋＋匯出、精簡統計列（點一列只看需要處理的）
+const inR=v=>{const [f,t]=dRange(),d=String(v||"").slice(0,10);return d>=f&&d<=t};
+const hitQ=(...v)=>{const q=(S.dq||"").trim();return !q||v.some(x=>String(x||"").includes(q))};
+function adminTop(o){const [from,to]=dRange(),r=window.SITE?.resident;
+ return `<div class="atop-h"><div><b>${o.title}</b><br><span class="note">${o.sub}</span></div>${r&&o.add?`<button class="btn" type="button" data-addp="${esc(r.rid)}" data-part="${o.add[0]}">＋ 新增 ${esc(r.name)} 的${o.add[1]}</button>`:""}</div>
+ <div class="bar atop-f"><div class="f"><label for="dFrom">起</label><input id="dFrom" type="date" value="${esc(from)}"></div><div class="f"><label for="dTo">迄</label><input id="dTo" type="date" value="${esc(to)}"></div><div class="f grow"><label for="dq">搜尋</label><input id="dq" type="search" placeholder="姓名、床號或填表人" value="${esc(S.dq)}"></div>${o.exp}</div>
+ <div class="meters">${o.stats.map(m=>{const pct=m.of?Math.round(m.n/m.of*100):null,b=m.k!=null,tag=b?"button":"div";
+  return `<${tag} class="meter${m.warn?" warn":""}"${b?` type="button" data-sf="${m.k}" aria-pressed="${S.sf===m.k}"`:""}><span class="ml">${m.l}</span><span class="mb">${pct!=null?`<i style="width:${pct}%"></i>`:""}</span><span class="mv">${m.t??(m.of!=null?`${m.n}／${m.of}`:m.n)}</span></${tag}>`}).join("")}</div>
+ ${o.stats.some(m=>m.k!=null)?`<p class="note" style="margin:-8px 0 12px">${S.sf?"目前只顯示需要處理的，再點一次統計列可看全部。":"點統計列可只看需要處理的。"}</p>`:""}
+ ${S.msg||S.dMsg?`<p class="note" id="msg">${esc(S.msg||S.dMsg)}</p>`:""}`}
+
 function dRows(){
- const [from,to]=dRange(),q=S.dq.trim(),hit=x=>!q||[x.resident?.name,x.resident?.bedNo,S.names[x.uid]].some(v=>(v||"").includes(q));
+ const [from,to]=dRange(),hit=x=>hitQ(x.resident?.name,x.resident?.bedNo,S.names[x.uid]);
  const wk=S.wkAll.filter(x=>x.weekStart>=mondayOf(from)&&x.weekStart<=to&&hit(x)).sort((a,b)=>byRes(a,b)||(b.weekStart||"").localeCompare(a.weekStart||""));
  const bh=S.bhAll.filter(x=>x.date>=from&&x.date<=to&&hit(x)).sort((a,b)=>(b.date+b.time).localeCompare(a.date+a.time));
  return {wk,bh};
@@ -1829,22 +1855,16 @@ function dRows(){
 function viewDaily(kind){
  const app=$("#app");
  if(!S.dAllLoaded){app.innerHTML='<p class="note">正在讀取全部住民的表A／表B…</p>';return}
- const [from,to]=dRange(),{wk,bh}=dRows();
+ const [from,to]=dRange();let {wk,bh}=dRows();const hasX=x=>(x.rows||[]).some(r=>(r.marks||[]).includes("✕"));
  const marks=wk.flatMap(x=>(x.rows||[]).flatMap(r=>r.marks||[])),bad=marks.filter(v=>v==="✕").length;
  const res=new Set([...wk,...bh].map(x=>resKey(x.resident)));
  const persist=bh.filter(x=>x.response==="持續").length;
- app.innerHTML=`<div class="bar">
-  <div class="f"><label for="dFrom">起</label><input id="dFrom" type="date" value="${esc(from)}"></div>
-  <div class="f"><label for="dTo">迄</label><input id="dTo" type="date" value="${esc(to)}"></div>
-  <div class="f grow"><label for="dq">搜尋</label><input id="dq" type="search" placeholder="姓名、床號或填表人" value="${esc(S.dq)}"></div>
-  <button class="btn" data-d-xlsx style="align-self:end"${wk.length||bh.length?"":" disabled"}>匯出 Excel</button></div>
- ${S.dMsg?`<p class="note">${esc(S.dMsg)}</p>`:""}
- <div class="figs">
-  <div class="fig"><b>${res.size}</b><span>位住民有紀錄</span></div>
-  <div class="fig"><b>${wk.length}</b><span>張表A 檢核表</span></div>
-  <div class="fig${bad?" warn":""}"><b>${bad}</b><span>個 ✕ 異常（共 ${marks.filter(v=>v).length} 格已檢核）</span></div>
-  <div class="fig"><b>${bh.length}</b><span>筆表B 情緒行為紀錄</span></div>
-  <div class="fig${persist?" warn":""}"><b>${persist}</b><span>筆安撫後仍持續</span></div></div>
+ const N=(window.SITE?.roster||[]).length||res.size,wk0=mondayOf(today()),thisWk=new Set(S.wkAll.filter(x=>x.weekStart===wk0).map(x=>resKey(x.resident))).size,xN=wk.filter(hasX).length;
+ if(S.sf==="x")wk=wk.filter(hasX);if(S.sf==="persist")bh=bh.filter(x=>x.response==="持續");
+ app.innerHTML=`${kind==="bh"?adminTop({title:"第三部　表B 情緒行為追蹤",sub:"期間內全部住民的表B 紀錄。",add:["bh","表B 紀錄"],exp:`<button class="btn" data-d-xlsx${wk.length||bh.length?"":" disabled"}>匯出 Excel</button>`,
+   stats:[{l:"期間紀錄",n:bh.length,t:bh.length+" 筆"},{l:"安撫後仍持續",n:persist,t:persist+" 筆",warn:persist>0,k:"persist"},{l:"有紀錄的住民",n:new Set(bh.map(x=>resKey(x.resident))).size,of:N}]})
+  :adminTop({title:"第三部　表A 每週核心指標",sub:"期間內全部住民的表A 檢核表。",add:["wk","本週表A"],exp:`<button class="btn" data-d-xlsx${wk.length||bh.length?"":" disabled"}>匯出 Excel</button>`,
+   stats:[{l:"本週已填",n:thisWk,of:N},{l:"有 ✕ 的檢核表",n:xN,t:xN+" 張",warn:xN>0,k:"x"},{l:"✕ 格數",n:bad,t:`${bad}／${marks.filter(v=>v).length}`,warn:bad>0}]})}
  ${kind==="bh"?"":`<h2 class="sec">表A 每週核心指標</h2>
  ${wk.length?`<div class="scroll"><table class="stack"><thead><tr><th>住民</th><th>紀錄週期</th><th>✓</th><th>✕</th><th>異常項目與說明</th><th>填表人</th></tr></thead><tbody>
  ${wk.map(x=>{const rows=x.rows||[],ms=rows.flatMap(r=>r.marks||[]),probs=rows.filter(r=>(r.marks||[]).includes("✕")||r.note).map(r=>{const days=(r.marks||[]).map((v,i)=>v==="✕"?WEEKDAYS[i].slice(1):"").filter(Boolean).join("");return `${r.label}${days?`（✕ ${days}）`:""}${r.note?"："+r.note:""}`});
