@@ -63,7 +63,7 @@ textarea{resize:vertical;line-height:1.55;min-height:88px}
 .staffpick{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-top:6px;max-height:300px;overflow:auto;border:1px solid var(--line);border-radius:var(--r1);background:var(--surface);padding:8px}.staffpick.one{grid-template-columns:minmax(0,1fr)}.staffpick[hidden]{display:none}
 .staffpick button{appearance:none;display:flex;flex-direction:column;align-items:flex-start;gap:0;text-align:left;font:inherit;color:var(--ink);background:var(--soft);border:1px solid var(--line);border-radius:var(--r1);padding:8px 10px;min-height:var(--tap);cursor:pointer}
 .staffpick button:hover{border-color:var(--accent)}.staffpick button span{font-size:15px;color:var(--mute)}.staffpick .note{grid-column:1/-1}
-.tocgrp{display:block;font-size:13px;font-weight:700;color:var(--accent);margin:12px 0 2px;padding:0 12px}.grp1{border-left:4px solid var(--accent);padding-left:10px}table.tt td{vertical-align:top}table.tt .fields{display:block}table.tt .f{margin:0 0 10px;min-width:200px}.atop-h{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin:0 0 12px}.atop-f{align-items:end}.meters{display:grid;grid-template-columns:repeat(auto-fit,minmax(15em,1fr));gap:2px 24px;margin:0 0 16px;padding:8px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}.meter{display:grid;grid-template-columns:7.5em 1fr auto;align-items:center;gap:10px;font:inherit;font-size:15px;color:var(--ink);background:none;border:0;padding:6px 8px;border-radius:var(--r1);text-align:left;min-height:36px}button.meter{cursor:pointer}button.meter:hover{background:var(--soft)}.meter[aria-pressed=true]{background:var(--soft);box-shadow:inset 0 0 0 2px var(--accent)}.mb{height:6px;border-radius:3px;background:var(--soft);overflow:hidden}.mb:empty{background:none}.mb i{display:block;height:100%;background:var(--accent2)}.mv{font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}.meter.warn .mv{color:var(--coral)}.wk td small.why{display:block;font-size:12px;color:var(--coral);line-height:1.2;max-width:6em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}tr.grp th{background:var(--soft);text-align:left;font-size:15px;padding:6px 12px}.stbox{margin:0 0 24px}.stchips{display:flex;gap:8px;flex-wrap:wrap;padding:12px 16px 0}.stchips .chip[aria-pressed=true]{background:var(--accent);color:var(--onaccent);border-color:var(--accent);font-weight:700}
+.tocgrp{display:block;font-size:13px;font-weight:700;color:var(--accent);margin:12px 0 2px;padding:0 12px}.grp1{border-left:4px solid var(--accent);padding-left:10px}table.tt td{vertical-align:top}table.tt .fields{display:block}table.tt .f{margin:0 0 10px;min-width:200px}.atop-h{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin:0 0 12px}.atop-f{align-items:end}.meters{display:grid;grid-template-columns:repeat(auto-fit,minmax(15em,1fr));gap:2px 24px;margin:0 0 16px;padding:8px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}.meter{display:grid;grid-template-columns:7.5em 1fr auto;align-items:center;gap:10px;font:inherit;font-size:15px;color:var(--ink);background:none;border:0;padding:6px 8px;border-radius:var(--r1);text-align:left;min-height:36px}button.meter{cursor:pointer}button.meter:hover{background:var(--soft)}.meter[aria-pressed=true]{background:var(--soft);box-shadow:inset 0 0 0 2px var(--accent)}.mb{height:6px;border-radius:3px;background:var(--soft);overflow:hidden}.mb:empty{background:none}.mb i{display:block;height:100%;background:var(--accent2)}.mv{font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}.meter.warn .mv{color:var(--coral)}.wk td small.why{display:block;font-size:12px;color:var(--coral);line-height:1.2;max-width:6em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.step{display:flex;align-items:center;gap:6px}.step>.chip{min-width:44px;justify-content:center;font-size:20px;font-weight:700}.step .unit,.step>input{flex:1}.qp{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.qp .chip{font-size:15px;padding:4px 10px}.wk .qp .chip{font-size:13px;padding:2px 8px}tr.grp th{background:var(--soft);text-align:left;font-size:15px;padding:6px 12px}.stbox{margin:0 0 24px}.stchips{display:flex;gap:8px;flex-wrap:wrap;padding:12px 16px 0}.stchips .chip[aria-pressed=true]{background:var(--accent);color:var(--onaccent);border-color:var(--accent);font-weight:700}
 .stchips .chip[aria-pressed=true]::before,#rsSt .chip[aria-pressed=true]::before{border-color:currentColor;background:currentColor}
 .stlist{display:flex;flex-wrap:wrap;gap:8px 16px;padding:12px 16px 16px}.stname{white-space:nowrap}
 .st-none::before,.st-draft::before,.st-sub::before{content:"";display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:2px}
@@ -135,7 +135,7 @@ tbody tr.due td:first-child{box-shadow:inset 4px 0 0 var(--coral)}
 .nw{white-space:nowrap;font-variant-numeric:tabular-nums}
 
 /* 表單版面：左邊目錄跟著捲動標示目前段落 */
-.formgrid{display:grid;grid-template-columns:minmax(0,1fr);gap:12px;align-items:start}.toc.toc{position:sticky;top:8px;z-index:6;max-height:none;overflow:visible;display:block}.tocd>summary{list-style:none;cursor:pointer;display:inline-flex;box-shadow:0 2px 8px rgba(0,0,0,.08)}.tocd>summary::-webkit-details-marker{display:none}.tocd>summary::after{content:"▾";margin-left:6px}.tocd[open]>summary::after{content:"▴"}.tocl{position:absolute;top:calc(100% + 6px);left:0;width:min(320px,92vw);max-height:65vh;overflow:auto;display:flex;flex-direction:column;gap:2px;padding:8px;background:var(--surface);border:1px solid var(--line);border-radius:var(--r2);box-shadow:0 8px 24px rgba(0,0,0,.15)}h2.fold-h{cursor:pointer}h2.fold-h::after{content:"▾";float:right;color:var(--mute);font-size:16px}.sheet.fold>h2.fold-h::after{content:"已填完・點開修改 ▸";font-size:14px;font-weight:400}.sheet.fold>:not(h2){display:none}.sheet.fold>h2{border-bottom:0}
+.formgrid{display:grid;grid-template-columns:210px minmax(0,1fr);gap:24px;align-items:start}.tocg>summary{list-style:none;cursor:pointer;font-size:15px;padding:8px 12px;margin:6px 0 0;border-radius:var(--r1)}.tocg>summary:hover{background:var(--soft)}.tocg>summary::-webkit-details-marker{display:none}.tocg>summary::before{content:"▸ "}.tocg[open]>summary::before{content:"▾ "}.tocd>summary{list-style:none;cursor:pointer;display:inline-flex;box-shadow:0 2px 8px rgba(0,0,0,.08)}.tocd>summary::-webkit-details-marker{display:none}.tocd>summary::after{content:"▾";margin-left:6px}.tocd[open]>summary::after{content:"▴"}.tocl{position:absolute;top:calc(100% + 6px);left:0;width:min(320px,92vw);max-height:65vh;overflow:auto;display:flex;flex-direction:column;gap:2px;padding:8px;background:var(--surface);border:1px solid var(--line);border-radius:var(--r2);box-shadow:0 8px 24px rgba(0,0,0,.15)}h2.fold-h{cursor:pointer}h2.fold-h::after{content:"▾";float:right;color:var(--mute);font-size:16px}.sheet.fold>h2.fold-h::after{content:"已填完・點開修改 ▸";font-size:14px;font-weight:400}.sheet.fold>:not(h2){display:none}.sheet.fold>h2{border-bottom:0}
 .toc{position:sticky;top:12px;font-size:16px;display:flex;flex-direction:column;gap:2px;max-height:calc(100vh - 24px);overflow:auto;scroll-behavior:smooth}
 .toc button{appearance:none;font:inherit;text-align:left;background:transparent;border:0;cursor:pointer;color:var(--mute);padding:6px 10px;border-radius:var(--r1);border-left:3px solid transparent}
 .toc button:hover{color:var(--ink);background:var(--soft)}
@@ -176,7 +176,7 @@ h2.sec{font-size:24px;margin:32px 0 12px;color:var(--accent)}
 .totop[hidden]{display:none}
 @media(max-width:600px){.prefs summary span{display:none}}
 @media print{.prefs,.totop,#rsBar{display:none}}
-@media(max-width:860px){.formgrid{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:860px){.formgrid{grid-template-columns:minmax(0,1fr)}.toc{display:none}}
 @media(max-width:600px){
  .brand{gap:12px}.logo{height:40px}.brand .titles{padding-left:12px}
  .figs{grid-template-columns:repeat(2,minmax(0,1fr))}.fig{padding:12px 8px 12px 0}.fig+.fig{padding-left:8px}.fig:nth-child(3){border-left:0;padding-left:0}.fig:nth-child(n+3){border-top:1px solid var(--line)}
@@ -773,6 +773,11 @@ document.addEventListener("click",e=>{
  const m=e.target.closest("[data-mic]");if(m)startMic(m.dataset.mic,m);
 });
 // ---------- 欄位輸入元件 ----------
+// 數字欄：左右 −／＋ 按鈕；qp 快選按鈕（點了直接填入或接在後面）
+const stepWrap=(h,on)=>on?`<div class="step"><button type="button" class="chip" data-step="-1" aria-label="減少">−</button>${h}<button type="button" class="chip" data-step="1" aria-label="增加">＋</button></div>`:h;
+const qpRow=(id,list,set)=>`<div class="qp">${list.map(t=>`<button type="button" class="chip" data-qp="${id}" data-t="${esc(t)}"${set?" data-set":""}>${set?"":"＋ "}${esc(t)}</button>`).join("")}</div>`;
+document.addEventListener("click",e=>{const b=e.target.closest("[data-step]");if(b){const i=b.parentNode.querySelector("input");if(!i||i.disabled)return;const v=+i.value||0,st=+(i.dataset.inc||1);i.value=Math.max(0,Math.round((v+st*+b.dataset.step)*10)/10);i.dispatchEvent(new Event("input",{bubbles:true}));i.dispatchEvent(new Event("change",{bubbles:true}));return}
+ const q=e.target.closest("[data-qp]");if(q){const i=document.getElementById(q.dataset.qp);if(!i||i.disabled)return;const t=q.dataset.t;i.value="set" in q.dataset?t:i.value.trim()?(i.value.includes(t)?i.value:i.value.trim()+"、"+t):t;i.dispatchEvent(new Event("input",{bubbles:true}));i.dispatchEvent(new Event("change",{bubbles:true}))}});
 function input(f,name,val,wide){
  const id="i_"+name.replace(/[^\w-]/g,"_");
  const w=wide||f.t==="textarea"||f.t==="problems"||(f.t==="checks"&&f.o.length>4)||(f.t==="text"&&PH[phKey(name)])?" wide":"";
@@ -781,13 +786,13 @@ function input(f,name,val,wide){
  else if(f.t==="radio")ctl=`<div class="opts" role="radiogroup">${f.o.map(o=>`<label><input type="radio" name="${name}" data-k="${name}" value="${esc(o)}"${val===o?" checked":""}>${esc(o)}</label>`).join("")}</div>`;
  else if(f.t==="checks")ctl=`<div class="opts">${f.o.map(o=>`<label><input type="checkbox" data-k="${name}" value="${esc(o)}"${(val||[]).includes(o)?" checked":""}>${esc(o)}</label>`).join("")}</div>`;
  else if(f.t==="problems")ctl=`<div id="probs">${(val&&val.length?val:[{}]).map(probRow).join("")}</div><div><button type="button" class="btn ghost" id="addProb">＋ 新增護理問題</button></div>`;
- else{const ty=f.t==="number"?"number":f.t;const inp=`<input id="${id}" type="${ty}" data-k="${name}" value="${esc(val)}"${f.t==="number"?' step="any" inputmode="decimal"':""}${f.req?" required":""}>`;ctl=(f.u?`<div class="unit">${inp}<span>${esc(f.u)}</span></div>`:inp)+(f.t==="text"&&PH[phKey(name)]?assist(name):"")}
+ else{const ty=f.t==="number"?"number":f.t;const inp=`<input id="${id}" type="${ty}" data-k="${name}" value="${esc(val)}"${f.t==="number"?' step="any" inputmode="decimal"':""}${f.req?" required":""}>`;ctl=stepWrap(f.u?`<div class="unit">${inp}<span>${esc(f.u)}</span></div>`:inp,f.t==="number")+(f.t==="text"&&PH[phKey(name)]?assist(name):"")}
  const lab=f.t==="radio"||f.t==="checks"||f.t==="problems"?`<span class="lab">${esc(f.l)}</span>`:`<label for="${id}">${esc(f.l)}${f.req?" *":""}${f.h?` <span class="hint">${esc(f.h)}</span>`:""}</label>`;
  return `<div class="f${w}">${lab}${ctl}</div>`;
 }
 // 十五、團隊確認：一個角色一行「姓名｜日期」，填姓名時日期自動帶今天
 // 人員下拉：來自試算表「員工」，依角色過濾；找不到符合角色的就列出全部，也可以直接打字
-const STAFF_ROLE={director:/主任|主管|院長|負責人|執行長|總監|督導/,nurse:/護理|護士/,social:/社工/,aide:/照服|照顧服務|照護員/,diet:/營養|復健|治療|物理|職能/};
+const STAFF_ROLE={director:/主任|主管|院長|負責人|執行長|總監|督導/,nurse:/護理|護士/,social:/社工/,aide:/照服|照顧服務|照護員/,diet:/營養|復健|治療|物理|職能/,report:/護理|醫師|醫生|主任|督導/,any:/./};
 const staffFor=k=>{const all=window.SITE?.staff||[];if(!STAFF_ROLE[k])return[];const l=all.filter(p=>STAFF_ROLE[k].test(p.role));return l.length?l:all};
 // 人員選單：點欄位時在正下方列出名單（多人時兩欄），可邊打字邊篩選，點名字填入
 function staffPanel(inp){const k=inp.dataset.staff,q=inp.value.trim(),l=staffFor(k).filter(p=>!q||p.name.includes(q)||p.role.includes(q));
@@ -1487,6 +1492,8 @@ Excel 第一列放欄位名稱：姓名（必填）、床號、住民編號、�
 心靈與活動|Spiritual & activities|Tinh thần & hoạt động
 情緒與行為|Mood & behavior|Cảm xúc & hành vi
 附加備註|Additional notes|Ghi chú thêm
+減少|Decrease|Giảm
+增加|Increase|Tăng
 打 ✕ 請寫原因|Write the reason for ✕|Ghi lý do khi đánh ✕
 例如 sfb2026（4 個字以上）|e.g. sfb2026 (4+ characters)|VD: sfb2026 (từ 4 ký tự)`;
 const I18N_RE=[
@@ -1629,7 +1636,7 @@ const P1_GROUPS=[["家屬",["s2","s15"]],["護理",["s3","s4","s5","s6","s7","s8
 // 線上表單用的簡短標題（Word 仍用範本原本的標題與順序）
 const SHORT={s2:"長者意願與目標",s15:"共同確認簽名",s3:"照護風險",s4:"意識與溝通",s5:"移動與位移",s6:"營養與水分",s7:"排泄",s8:"皮膚照護",s9:"個人衛生",s10:"作息與睡眠",s14:"特殊護理",s1:"基本資訊",s11:"心靈與活動",s12:"情緒與行為",s13:"附加備註"};
 const secName=(s,n)=>SHORT[s.id]?`${n}. ${SHORT[s.id]}`:s.title;
-const p1Order=secs=>P1_GROUPS.flatMap(([g,ids])=>ids.map(id=>secs.find(s=>s.id===id)).filter(Boolean).map((s,i)=>({s,g:i?"":g}))).map((o,i)=>({...o,n:i+1}));
+const p1Order=secs=>P1_GROUPS.flatMap(([g,ids])=>ids.map(id=>secs.find(s=>s.id===id)).filter(Boolean).map((s,i)=>({s,g:i?"":g,grp:g}))).map((o,i)=>({...o,n:i+1}));
 // 第二部各時段：照範本的時間表（時段與班別｜核心照護項目｜具體執行標準｜觀察重點與 Red Flag｜主責職類）
 const P2_SLOTS=[["05:00–07:00","大夜銜接白班","起床、晨間清潔與更衣",["wake","wakeMove","morning"],"起床觀察有無頭暈、步態不穩或姿態性低血壓。\n檢視臀部、骶尾骨與足部皮膚完整性。","照服員"],
  ["07:00–08:30","白班","早餐、給藥與生理監測",["meal","mealGoal","waterTool"],"測量血壓／血糖／體溫並按醫囑給藥。\n觀察進食與飲水有無咳嗽、濕濡音或吞嚥困難。","護理師、照服員"],
@@ -1645,8 +1652,7 @@ function p2Table(s,x){const F=k=>s.fields.find(f=>f.k===k);
 function viewEdit(){
  const x=S.edit,app=$("#app"),part=S.editPart||"p1",p1=part==="p1",secs=partSecs(part);probN=0;
  const latest=p1?"":`<div class="bar" style="margin:0 0 16px"><div class="grow"><b>${esc(PART_TITLE[part])}</b><br><span class="note">住民：${esc(resLabel(x.resident||{}))}　｜　對應服務計畫：${esc(x.header?.planDate||"（新計畫）")}　資料存在這份服務計畫裡，Word 匯出時三部合在同一份。</span></div></div>`;
- app.innerHTML=`<form id="planForm" novalidate><div class="formgrid"><nav class="toc" id="toc"><details class="tocd"><summary class="chip">目錄<span class="note">（點開可跳到各項）</span></summary><div class="tocl">
-  ${p1?'<button type="button" data-go="sec-res">住民與計畫資料</button>':""}${(p1?p1Order(secs):secs.map(s=>({s}))).map(({s,g,n})=>`${g?`<span class="tocgrp">${g}</span>`:""}<button type="button" data-go="sec-${s.id}" data-toc="${s.id}">${esc(n?secName(s,n):s.title)}</button>`).join("")}</div></details></nav><div>
+ app.innerHTML=`<form id="planForm" novalidate><div class="formgrid"><nav class="toc" id="toc">${p1?'<button type="button" data-go="sec-res">住民與計畫資料</button>':""}${(btn=>p1?P1_GROUPS.map(([g])=>`<details class="tocg"><summary class="tocgrp">${g}</summary>${p1Order(secs).filter(o=>o.grp===g).map(btn).join("")}</details>`).join(""):secs.map(s=>btn({s})).join(""))(({s,n})=>`<button type="button" data-go="sec-${s.id}" data-toc="${s.id}">${esc(n?secName(s,n):s.title)}</button>`)}</nav><div>
   ${latest}${p1&&S.prefilled?`<div class="alert" style="margin:0 0 16px">已從住民基本資料預填 ${S.prefilled} 個欄位，請逐項確認，有變動直接修改。</div>`:p1&&window.SITE?.resident?.basic&&S.canWrite?`<div class="bar" style="margin:0 0 16px"><span class="note grow">這份表單建立時還沒有住民基本資料。</span><button type="button" class="btn ghost" id="refill">帶入住民基本資料（只補空白欄位）</button></div>`:""}${p1?`<section class="sheet" id="sec-res"><h2>住民與計畫資料</h2><div class="fields">${RES.map(f=>input(f,"r."+f.k,x.resident?.[f.k])).join("")}${HEAD.map(f=>input(f,"h."+f.k,x.header?.[f.k])).join("")}</div></section>`:""}
   ${(p1?p1Order(secs):secs.map(s=>({s}))).map(({s,g,n})=>`${g?`<h2 class="sec grp1">${g}</h2>`:""}<section class="sheet" id="sec-${s.id}"><h2 class="fold-h">${esc(n?secName(s,n):s.title)}${s.sub?`<small>${esc(s.sub)}</small>`:""}</h2>${s.id==="p2"&&S.canWrite?'<p><button type="button" class="btn ghost" id="p2fill">從服務計畫帶入（只補空白）</button></p>':""}${s.id==="p3"&&S.canWrite?'<p><button type="button" class="btn ghost" id="pdca">從表A／表B 計算</button> <span class="note" id="pdcaMsg"></span></p>':""}${s.id==="s15"?signRows(s,x):s.id==="p2t"?p2Table(s,x):`<div class="fields">${s.fields.map(f=>input(f,s.id+"."+f.k,x.data?.[s.id+"."+f.k])).join("")}</div>`}</section>`).join("")}
   <div class="actions"><span class="msg" id="saveMsg">${!p1?"填寫內容會自動儲存。":x.status==="submitted"?"這份已送出。修改會自動儲存，按「送出」確認更新。":"填寫內容會自動儲存成草稿，填完按「送出」。"}</span>
@@ -1676,7 +1682,7 @@ function spyToc(){
   const on=secs.filter(x=>vis.get(x.id)!=null);const pick=on.length?on.reduce((b,x)=>Math.abs(vis.get(x.id)-80)<Math.abs(vis.get(b.id)-80)?x:b):null;if(pick)mark(pick.id)},{rootMargin:"-10% 0px -55% 0px",threshold:[0,.01]});
  secs.forEach(x=>tocObs.observe(x));
 }
-document.addEventListener("click",e=>{const h=e.target.closest("#planForm .sheet > h2.fold-h");if(h){h.parentElement.classList.toggle("fold");return}const a=e.target.closest("#toc [data-go]");if(!a)return;e.preventDefault();a.closest("details")?.removeAttribute("open");const t=document.getElementById(a.dataset.go);if(t){t.classList.remove("fold");t.scrollIntoView({behavior:"smooth",block:"start"})}});
+document.addEventListener("click",e=>{const h=e.target.closest("#planForm .sheet > h2.fold-h");if(h){h.parentElement.classList.toggle("fold");return}const a=e.target.closest("#toc [data-go]");if(!a)return;e.preventDefault();const t=document.getElementById(a.dataset.go);if(t){t.classList.remove("fold");t.scrollIntoView({behavior:"smooth",block:"start"})}});
 function markToc(){const x=$("#planForm")?{data:collect().data}:S.edit;if(!x)return;document.querySelectorAll("[data-toc]").forEach(a=>{const s=SECTIONS.find(s=>s.id===a.dataset.toc),[n,t]=progress(x,s);a.classList.toggle("done",t>0&&n>=t);if(n&&n<t)a.dataset.prog=n+"/"+t;else delete a.dataset.prog;a.title=t?`已填 ${n}／${t} 項`:""})}
 function viewDetail(){
  const x=S.detail.form,app=$("#app");
@@ -2043,7 +2049,7 @@ function viewWkEdit(){
  <div class="scroll"><table class="wk"><thead><tr><th>核心檢核項目</th>${days}<th>異常說明與交班處置</th></tr></thead><tbody>
  ${x.rows.map((r,i)=>`<tr><td><input data-wl="${i}" value="${esc(r.label)}" aria-label="檢核項目 ${i+1}"${dis}></td>
   ${r.marks.map((m,d)=>`<td><button type="button" class="mk" data-wm="${i},${d}" data-v="${esc(m)}" aria-label="${esc(r.label)} ${WEEKDAYS[d]}"${m==="✕"&&(r.why||[])[d]?` title="${esc(r.why[d])}"`:""}${dis}>${esc(m)||"・"}</button>${m==="✕"&&(r.why||[])[d]?`<small class="why">${esc(r.why[d])}</small>`:""}</td>`).join("")}
-  <td><input data-wn="${i}" value="${esc(r.note)}" aria-label="${esc(r.label)} 交班處置"${dis}></td></tr>`).join("")}
+  <td><input id="wn${i}" data-wn="${i}" value="${esc(r.note)}" aria-label="${esc(r.label)} 交班處置"${dis}>${ro?"":qpRow("wn"+i,["已交班","已通知護理師","持續觀察","已通知家屬"])}</td></tr>`).join("")}
  </tbody></table></div>
  ${ro?"":`<p><button type="button" class="btn ghost" data-wk-addrow>＋ 新增項目</button> <button type="button" class="btn ghost" data-wk-delrow${x.rows.length?"":" disabled"}>刪除最後一項</button></p>`}
  <div class="actions"><span class="msg" id="wkMsg">${esc(S.wkMsg||"")}</span>
@@ -2054,7 +2060,7 @@ function viewWkEdit(){
 // 表A：每天打 ✕ 各自的原因存在 row.why[0..6]；匯出時合成「12/3：原因」接在交班說明前
 const wkWhy=(r,ws)=>[...(r.marks||[]).map((m,d)=>m==="✕"&&(r.why||[])[d]?`${md(plusDays(ws,d))}：${r.why[d]}`:"").filter(Boolean),r.note||""].filter(Boolean).join("；");
 function askWhy(label,day,cur){return new Promise(res=>{const el=document.createElement("div");el.className="modal";el.setAttribute("role","dialog");el.setAttribute("aria-modal","true");
- el.innerHTML=`<form class="modal-in"><h3>${esc(label)}　${esc(day)} 打 ✕ 的原因</h3><input id="whyIn" maxlength="200" value="${esc(cur||"")}" placeholder="例：午餐只吃 1/3" required style="width:100%"><p class="msg" id="whyMsg"></p><div class="row"><button type="button" class="btn ghost" data-no>取消</button><button type="submit" class="btn">確定</button></div></form>`;
+ el.innerHTML=`<form class="modal-in"><h3>${esc(label)}　${esc(day)} 打 ✕ 的原因</h3><input id="whyIn" maxlength="200" value="${esc(cur||"")}" placeholder="例：午餐只吃 1/3" required style="width:100%">${qpRow("whyIn",["進食不足 1/2","飲水未達標","未解便","皮膚發紅","情緒躁動","拒絕"],1)}<p class="msg" id="whyMsg"></p><div class="row"><button type="button" class="btn ghost" data-no>取消</button><button type="submit" class="btn">確定</button></div></form>`;
  const done=v=>{el.remove();res(v)};el.querySelector("[data-no]").onclick=()=>done(null);
  el.querySelector("form").onsubmit=e=>{e.preventDefault();const v=el.querySelector("#whyIn").value.trim();if(!v){el.querySelector("#whyMsg").textContent="請寫原因。";return}done(v)};
  document.body.appendChild(el);el.querySelector("#whyIn").focus()})}
@@ -2103,19 +2109,19 @@ function viewBhEdit(){
  const x=S.bh;
  const checks=(k,o,v)=>`<div class="opts">${o.map(o=>`<label><input type="checkbox" name="${k}" value="${esc(o)}"${(v||[]).includes(o)?" checked":""}>${esc(o)}</label>`).join("")}</div>`;
  const radios=(k,o,v)=>`<div class="opts" role="radiogroup">${o.map(o=>`<label><input type="radio" name="${k}" value="${esc(o)}"${v===o?" checked":""}>${esc(o)}</label>`).join("")}</div>`;
- const txt=(k,l,v,h)=>`<div class="f"><label for="bh_${k}">${esc(l)}</label><input id="bh_${k}" name="${k}" value="${esc(v)}"${h?` placeholder="${esc(h)}"`:""}></div>`;
+ const txt=(k,l,v,h,st,qp)=>`<div class="f${qp?" wide":""}"><label for="bh_${k}">${esc(l)}</label><input id="bh_${k}" name="${k}" value="${esc(v)}"${st&&(window.SITE?.staff||[]).length?` data-staff="${st}" autocomplete="off" placeholder="點選或輸入姓名"`:h?` placeholder="${esc(h)}"`:""}>${qp?qpRow("bh_"+k,qp):""}</div>`;
  $("#app").innerHTML=`${roAlert()}<form id="bhForm" novalidate><fieldset style="border:0;padding:0;margin:0"${S.canWrite?"":" disabled"}>
  <section class="sheet"><h2>【表 B】情緒支持及行為照護追蹤小卡<small>凡出現不斷哭泣或躁動不安即記錄</small></h2>
  <div class="fields">${resInputs(x.resident,"bh")}
   <div class="f"><label for="bh_date">日期 *</label><input id="bh_date" type="date" name="date" value="${esc(x.date)}" required></div>
   <div class="f"><label for="bh_time">時段</label><input id="bh_time" type="time" name="time" value="${esc(x.time)}"></div>
-  <div class="f wide"><span class="lab">1. 情緒行為表現</span>${checks("behaviors",BH.beh,x.behaviors)}</div>${txt("behaviorOther","其他表現說明",x.behaviorOther)}
-  ${txt("duration","2. 持續時間",x.duration,"例：約 10 分")}
-  <div class="f wide"><span class="lab">3. 可能誘發因素</span>${checks("triggers",BH.trig,x.triggers)}</div>${txt("triggerOther","誘發因素補充說明",x.triggerOther,"例：表示想回家")}
-  <div class="f wide"><span class="lab">4. 採行安撫措施</span>${checks("interventions",BH.act,x.interventions)}</div>${txt("interventionOther","安撫措施補充說明",x.interventionOther,"例：台語陪伴安撫＋輪椅推至中庭散步")}
+  <div class="f wide"><span class="lab">1. 情緒行為表現</span>${checks("behaviors",BH.beh,x.behaviors)}</div>${txt("behaviorOther","其他表現說明",x.behaviorOther,"","",["自言自語","重複問話","拒食","拉扯衣物","敲打物品"])}
+  <div class="f"><label for="bh_duration">2. 持續時間</label>${stepWrap(`<div class="unit"><input id="bh_duration" name="duration" type="number" inputmode="numeric" min="0" data-inc="5" value="${esc(preNum(x.duration))}"><span>分鐘</span></div>`,1)}${qpRow("bh_duration",["5","10","15","30","60"],1)}</div>
+  <div class="f wide"><span class="lab">3. 可能誘發因素</span>${checks("triggers",BH.trig,x.triggers)}</div>${txt("triggerOther","誘發因素補充說明",x.triggerOther,"例：表示想回家","",["表示想回家","找家人","疼痛不適","睡不好","環境吵雜","如廁需求"])}
+  <div class="f wide"><span class="lab">4. 採行安撫措施</span>${checks("interventions",BH.act,x.interventions)}</div>${txt("interventionOther","安撫措施補充說明",x.interventionOther,"例：台語陪伴安撫＋輪椅推至中庭散步","",["熟悉語言陪伴安撫","輪椅推至中庭散步","播放熟悉音樂","視訊家屬","給予點心飲水","協助如廁"])}
   <div class="f wide"><span class="lab">5. 安撫後反應</span>${radios("response",BH.resp,x.response)}</div>
-  <div class="f"><span class="lab">6. 是否回報護理師／醫師</span>${radios("reported",["否","是"],x.reported)}</div>${txt("reportedTo","回報對象",x.reportedTo,"例：護理師")}
-  ${txt("recorder","7. 紀錄人員",x.recorder)}
+  <div class="f"><span class="lab">6. 是否回報護理師／醫師</span>${radios("reported",["否","是"],x.reported)}</div>${txt("reportedTo","回報對象",x.reportedTo,"例：護理師","report")}
+  ${txt("recorder","7. 紀錄人員",x.recorder,"","any")}
  </div></section></fieldset>
  <div class="actions"><span class="msg" id="bhMsg">${esc(S.bhMsg||"")}</span>
   <button type="button" class="btn ghost" data-bh-back>返回</button>
@@ -2125,7 +2131,7 @@ function viewBhEdit(){
 function bhCollect(){
  const f=new FormData($("#bhForm")),g=k=>(f.get(k)||"").toString().trim(),a=(k,o)=>f.getAll(k).map(String).filter(v=>o.includes(v));
  return {resident:siteRes()||{name:$("#bhName").value.trim(),bedNo:$("#bhBed").value.trim()},date:g("date"),time:g("time"),
-  behaviors:a("behaviors",BH.beh),behaviorOther:g("behaviorOther"),duration:g("duration"),
+  behaviors:a("behaviors",BH.beh),behaviorOther:g("behaviorOther"),duration:g("duration")?g("duration")+" 分鐘":"",
   triggers:a("triggers",BH.trig),triggerOther:g("triggerOther"),interventions:a("interventions",BH.act),interventionOther:g("interventionOther"),
   response:BH.resp.includes(g("response"))?g("response"):"",reported:g("reported")==="是"?"是":"否",reportedTo:g("reportedTo"),recorder:g("recorder")};
 }
