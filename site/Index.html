@@ -1504,6 +1504,7 @@ Excel 第一列放欄位名稱：姓名（必填）、床號、住民編號、�
 上個月|Previous month|Tháng trước
 下個月|Next month|Tháng sau
 觀察重點與異常回報|Watch for & report|Theo dõi & báo cáo
+編輯這份|Edit this|Sửa bản này
 打 ✕ 請寫原因|Write the reason for ✕|Ghi lý do khi đánh ✕
 例如 sfb2026（4 個字以上）|e.g. sfb2026 (4+ characters)|VD: sfb2026 (từ 4 ký tự)`;
 const I18N_RE=[
@@ -1745,7 +1746,7 @@ function markToc(){const x=$("#planForm")?{data:collect().data}:S.edit;if(!x)ret
 function viewDetail(){
  const x=S.detail.form,app=$("#app");
  const dl=pairs=>`<dl>${pairs.filter(([,v])=>v!=="").map(([l,v])=>`<dt>${esc(l)}</dt><dd>${esc(v)}</dd>`).join("")||"<dd class=note>（未填）</dd>"}</dl>`;
- app.innerHTML=`<div class="bar"><button class="btn ghost" id="back">← 返回</button><button class="btn" id="word">下載 Word</button><button class="btn ghost" type="button" onclick="window.print()">列印</button>${S.owner&&S.detail.from==="admin"?'<button class="btn danger" type="button" id="delAny">刪除</button>':S.detail.from==="mine"&&S.canWrite&&canDelPlan(x)?`<button class="btn danger" type="button" data-delmine="${esc(x.id)}">刪除</button>`:""}<div class="grow"><b style="font-size:22px">${esc(x.resident?.name||"")}</b> <span class="note">床號 ${esc(x.resident?.bedNo||"—")}・${esc(x.header?.planType||"")}・${x.status==="submitted"?"已送出":"草稿"}${S.names[S.detail.uid]?"・填表人 "+esc(S.names[S.detail.uid]):""}</span></div></div>
+ app.innerHTML=`<div class="bar"><button class="btn ghost" id="back">← 返回</button>${S.owner&&window.SITE&&S.detail.uid&&S.detail.uid!=="current"?`<button class="btn" type="button" id="editThis">編輯這份</button>`:""}<button class="btn ghost" id="word">下載 Word</button><button class="btn ghost" type="button" onclick="window.print()">列印</button>${S.owner&&S.detail.from==="admin"?'<button class="btn danger" type="button" id="delAny">刪除</button>':S.detail.from==="mine"&&S.canWrite&&canDelPlan(x)?`<button class="btn danger" type="button" data-delmine="${esc(x.id)}">刪除</button>`:""}<div class="grow"><b style="font-size:22px">${esc(x.resident?.name||"")}</b> <span class="note">床號 ${esc(x.resident?.bedNo||"—")}・${esc(x.header?.planType||"")}・${x.status==="submitted"?"已送出":"草稿"}${S.names[S.detail.uid]?"・填表人 "+esc(S.names[S.detail.uid]):""}</span></div></div>
  ${S.msg?`<p class="note">${esc(S.msg)}</p>`:""}<div class="detail"><section class="sheet"><h2>住民與計畫資料</h2>${dl([...RES.map(f=>[f.l,show(f,x.resident?.[f.k])]),["年齡",String(age(x.resident?.birth))],...HEAD.map(f=>[f.l,show(f,x.header?.[f.k])])])}</section>
  ${SECTIONS.map(s=>`${s.id==="s1"||s.id==="p2"||s.id==="p3"?`<h2 class="sec" id="part-${s.id==="s1"?"p1":s.id}">${PART_TITLE[s.id==="s1"?"p1":s.id]}</h2>`:""}<section class="sheet"><h2>${esc(s.title)}</h2>${dl(s.fields.map(f=>[f.l,show(f,x.data?.[s.id+"."+f.k])]))}</section>`).join("")}</div>`;
 }
@@ -1945,6 +1946,7 @@ document.addEventListener("click",e=>{
  else if(t.id==="p2fill"||t.id==="pdca"){const c=collect();S.edit={...S.edit,...c};let n=0,msg="";
   if(t.id==="p2fill")n=p2fill(S.edit.data);else{const r=pdcaCalc(S.edit);for(const [k,v] of Object.entries(r))if(k.startsWith("p3.")&&v!==""&&(!["p3.wFrom","p3.wTo"].includes(k)||!S.edit.data[k])){S.edit.data[k]=v;n++}msg=`依近 3 個月 ${r.weeks} 張表A、${r.bh} 筆表B 計算。`}
   const y=window.scrollY;viewEdit();window.scrollTo(0,y);const m=$(t.id==="pdca"?"#pdcaMsg":"#saveMsg");if(m)m.textContent=n?msg||`已帶入 ${n} 個欄位。`:msg||"沒有可以補的空白欄位。";if(n)autoSave()}
+ else if(t.id==="editThis"){const f=S.detail.form,uid=S.detail.uid,from=S.detail.from,go=()=>{S.mine={...S.mine,[f.id]:f};S.editPart=from==="part2"?"p2":from==="part3"?"p3":"p1";S.msg="";openForm(f.id)};t.disabled=true;window.SITE.resident?.rid===uid?go():window.SITE.choose(uid,go)}
  else if(t.id==="delAny")delAny(S.detail.uid,S.detail.form.id);
  else if(t.id==="xlsx")exportXlsx();
  else if(t.id==="wordAll"){t.disabled=true;t.textContent="產生中…";saveAllWord()}
