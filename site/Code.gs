@@ -283,12 +283,14 @@ function saveBasic(token, obj) {
   lock.waitLock(20000);
   try {
     // 名冊欄位
-    var ros = rosterSheet_(), list = readRoster_(), idx = -1;
-    for (var i = 0; i < list.length; i++) if (list[i].rid === r.rid) idx = i;
+    // 直接在名冊第一欄找這位住民的實際列號（名冊中間有空白列時，過濾後的索引會對不上）
+    var ros = rosterSheet_(), rl = ros.getLastRow(), rrow = -1;
+    var rids = rl < 2 ? [] : ros.getRange(2, 1, rl - 1, 1).getValues();
+    for (var i = 0; i < rids.length; i++) if (String(rids[i][0]).trim() === r.rid) { rrow = i + 2; break; }
     ['gender', 'birth', 'religion', 'language'].forEach(function (k) {
-      if (obj[k] == null || idx < 0) return;
+      if (obj[k] == null || rrow < 0) return;
       var v = String(obj[k]).trim().slice(0, 100);
-      if (v) ros.getRange(idx + 2, RCOLS.indexOf(k) + 1, 1, 1).setNumberFormat('@').setValues([[v]]);
+      if (v) ros.getRange(rrow, RCOLS.indexOf(k) + 1, 1, 1).setNumberFormat('@').setValues([[v]]);
     });
     // 住民基本資料
     var ss = SpreadsheetApp.getActiveSpreadsheet();
@@ -440,29 +442,41 @@ function getDoc(path, token) {
   var parts = checkPath_(path);
   checkOwn_(parts, token);
   var row = docRows_().filter(function (r) { return r[0] === path; })[0];
-  return readable_(parts[0], row ? row.slice(4).join('') || null : null);
+  return withV_(readable_(parts[0], row ? row.slice(4).join('') || null : null), row);
+}
+/** 資料的版本＝最後存檔時間；網頁存檔時帶回來，若別人在這之後存過，就回 conflict 讓網頁合併後再存。 */
+function ver_(row) { var x = row ? row[3] : ''; return x instanceof Date ? x.toISOString() : String(x || ''); }
+function withV_(json, row) {
+  if (!json) return json;
+  var o = JSON.parse(json);
+  if (o && typeof o === 'object') o._v = ver_(row);
+  return JSON.stringify(o);
 }
 
-/** 寫入（整份取代）一份資料。 */
-function setDoc(path, token, json, who) {
+/** 寫入（整份取代）一份資料。base＝網頁上次讀到的版本（沒帶就不檢查）。回傳新版本。 */
+function setDoc(path, token, json, who, base) {
   var parts = checkPath_(path);
   checkOwn_(parts, token);
   var perm = perm_();
   if (!perm || perm.kinds.indexOf(parts[0]) < 0) throw new Error('forbidden');
   if (typeof json !== 'string' || json.length > 2000000) throw new Error('bad_body');
-  JSON.parse(json); // 確認是合法 JSON
+  var parsed = JSON.parse(json); // 確認是合法 JSON
+  if (parsed && typeof parsed === 'object' && '_v' in parsed) { delete parsed._v; json = JSON.stringify(parsed); }
+  var now = new Date().toISOString();
   var lock = LockService.getScriptLock();
   lock.waitLock(20000);
   try {
     var sh = docs_();
     var row = findRow_(sh, path);
-    var oldJson = row < 0 ? null : sh.getRange(row, 1, 1, sh.getLastColumn()).getValues()[0].slice(4).join('');
+    var oldRow = row < 0 ? null : sh.getRange(row, 1, 1, sh.getLastColumn()).getValues()[0];
+    if (base != null && String(base) !== ver_(oldRow)) throw new Error('conflict');
+    var oldJson = oldRow ? oldRow.slice(4).join('') : null;
     if (parts[0] === 'plans') json = mergePlans_(oldJson, json, perm);
     var chunks = [];
     for (var c = 0; c < json.length; c += CHUNK) chunks.push(json.slice(c, c + CHUNK));
     if (row < 0) row = sh.getLastRow() + 1;
     var old = sh.getLastColumn();
-    var values = [path, parts[0], parts[1], new Date().toISOString()].concat(chunks);
+    var values = [path, parts[0], parts[1], now].concat(chunks);
     while (values.length < old) values.push('');
     sh.getRange(row, 1, 1, values.length).setNumberFormat('@').setValues([values]);
   } finally {
@@ -471,7 +485,7 @@ function setDoc(path, token, json, who) {
   logChange_(parts[0], parts[1], oldJson, json, String(who || '').trim().slice(0, 40));
   touch_();
   try { rebuildStats_(); } catch (e) { console.warn('統計更新失敗：' + e); }
-  return true;
+  return now;
 }
 
 // ---------- 變更時間：管理頁每 15 秒問一次，有變才重新載入 ----------
@@ -617,7 +631,7 @@ function openFrom_(token, vals) {
   var res = openResident(token), rid = res.rid, docs = {};
   KINDS.forEach(function (k) {
     var row = vals.filter(function (r) { return r[0] === k + '/' + rid; })[0];
-    docs[k + '/' + rid] = readable_(k, row ? (row.slice(4).join('') || null) : null);
+    docs[k + '/' + rid] = withV_(readable_(k, row ? (row.slice(4).join('') || null) : null), row);
   });
   return { resident: res, docs: docs };
 }
@@ -757,9 +771,10 @@ var ROLE_PERM = {
 // 家屬相關的住民基本資料欄位：只有社工與管理員看得到
 var FAMILY_RE = /家屬|家庭|照顧者|決定者|簽約人|聯絡|電話|兒子數|女兒數/;
 
+// 管理員只認這幾個完整職稱（「個案管理師」「護理副主任」不會被當成管理員）；其他人可在「系統職位」指定
 function roleOf_(title) {
-  var t = String(title || '');
-  return /管理|主任|總監|院長|執行長/.test(t) ? 'admin' : /社工/.test(t) ? 'social' : /護理/.test(t) ? 'nurse' : '';
+  var t = String(title || '').replace(/\s+/g, '');
+  return /^(系統管理員|管理員|執行長|院長|總監|主任|機構主任)$/.test(t) ? 'admin' : /社工/.test(t) ? 'social' : /護理/.test(t) ? 'nurse' : '';
 }
 function perm_() {
   if (isAdmin_()) return ROLE_PERM.admin;
@@ -808,6 +823,7 @@ function mergePlans_(oldJson, newJson, perm) {
 var STAFF = '員工';
 var ACOLS = ['帳號', '密碼', '系統職位', '密碼雜湊', '鹽', '最後登入'];
 var SET_ = '已設定';
+var PEND_ = '待改密碼';                    // 管理員設的或在試算表打的密碼：第一次登入要自己改
 /** 員工工作表＋欄位位置（1 起算）；缺的帳號欄位自動加在最右邊。 */
 function staffSheet_() {
   var sh = sheet_(STAFF, ['姓名', '職稱', '部門', '在職']);
@@ -839,7 +855,7 @@ function accounts_() {
       seen[id] = 1;
       var pw = v(r, C['密碼']);
       out.push({ sheet: STAFF, row: i + 2, lastCol: C['最後登入'], id: id, name: v(r, C.name), title: v(r, C['系統職位']) || v(r, C.title),
-                 on: ON_RE.test(v(r, C.on)), hash: v(r, C['密碼雜湊']), salt: v(r, C['鹽']), plain: pw && pw !== SET_ ? pw : '' });
+                 on: ON_RE.test(v(r, C.on)), hash: v(r, C['密碼雜湊']), salt: v(r, C['鹽']), plain: pw && pw !== SET_ && pw !== PEND_ ? pw : '', must: pw === PEND_ });
     });
     var old = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(ACCT);
     if (old && old.getLastRow() >= 2) {
@@ -861,11 +877,11 @@ function hashPlain_() {
   var pws = sh.getRange(2, C['密碼'], n - 1, 1).getValues();
   pws.forEach(function (x, i) {
     var pw = String(x[0] == null ? '' : x[0]).trim();
-    if (!pw || pw === SET_) return;
+    if (!pw || pw === SET_ || pw === PEND_) return;
     var salt = Utilities.getUuid().replace(/-/g, '');
     sh.getRange(i + 2, C['密碼雜湊'], 1, 1).setNumberFormat('@').setValues([[hash_(pw, salt)]]);
     sh.getRange(i + 2, C['鹽'], 1, 1).setNumberFormat('@').setValues([[salt]]);
-    sh.getRange(i + 2, C['密碼'], 1, 1).setNumberFormat('@').setValues([[SET_]]);
+    sh.getRange(i + 2, C['密碼'], 1, 1).setNumberFormat('@').setValues([[PEND_]]);
     done++;
   });
   if (done) { MEMO_ = {}; touch_(); }
@@ -907,7 +923,28 @@ function login(id, pw) {
   c.remove(fk);
   try { SpreadsheetApp.getActiveSpreadsheet().getSheetByName(a.sheet).getRange(a.row, a.lastCol).setValue(new Date()); } catch (e) {}
   var exp = Date.now() + SESS_HOURS * 3600e3, body = [id, exp, a.salt.slice(0, 8)].join('|');
-  return { token: body + '|' + sign_(body), name: a.name || id, title: a.title, role: role, exp: exp };
+  return { token: body + '|' + sign_(body), name: a.name || id, title: a.title, role: role, exp: exp, must: !!a.must };
+}
+/** 公開：登入後自己改密碼（第一次登入一定要改）。新密碼至少 8 個字、不能和舊的一樣。回傳新的登入憑證。 */
+function changePw(tok, oldPw, newPw) {
+  var s = session_(tok);
+  if (!s) throw new Error('need_login');
+  oldPw = String(oldPw || ''); newPw = String(newPw || '');
+  if (newPw.length < 8 || newPw === oldPw) throw new Error('bad_pw');
+  var lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    var a = acctOf_(s.id);
+    if (!a || a.sheet !== STAFF || hash_(oldPw, a.salt) !== a.hash) throw new Error('bad_login');
+    var st = staffSheet_(), sh = st.sh, C = st.col, salt = Utilities.getUuid().replace(/-/g, '');
+    var put = function (c, v) { sh.getRange(a.row, c, 1, 1).setNumberFormat('@').setValues([[v]]); };
+    put(C['密碼雜湊'], hash_(newPw, salt)); put(C['鹽'], salt); put(C['密碼'], SET_);
+  } finally {
+    lock.releaseLock();
+  }
+  MEMO_ = {};
+  touch_();
+  return login(s.id, newPw);
 }
 /** 驗證登入憑證：簽章正確、沒過期、帳號仍啟用、密碼沒被重設過。 */
 function session_(tok) {
@@ -952,7 +989,7 @@ function listAccounts() {
     if (!id && !name) return;
     if (id) seen[id] = 1;
     out.push({ row: i + 2, id: id, name: name, title: title, sys: sys, dept: v(r, C['部門']), on: ON_RE.test(v(r, C.on)),
-               role: roleOf_(sys || title), mgr: /系統管理員/.test(sys), hasPw: !!(v(r, C['密碼雜湊']) || (pw && pw !== SET_)), last: v(r, C['最後登入']).slice(0, 16) });
+               role: roleOf_(sys || title), mgr: /系統管理員/.test(sys), hasPw: !!(v(r, C['密碼雜湊']) || (pw && pw !== SET_ && pw !== PEND_)), last: v(r, C['最後登入']).slice(0, 16) });
   });
   accounts_().forEach(function (a) {
     if (a.sheet !== ACCT || seen[a.id]) return;
@@ -996,7 +1033,7 @@ function saveAccount(o) {
     put(C.on, o.on === false ? '否' : '是');
     if (pw) {
       var salt = Utilities.getUuid().replace(/-/g, '');
-      put(C['密碼雜湊'], hash_(pw, salt)); put(C['鹽'], salt); put(C['密碼'], SET_);
+      put(C['密碼雜湊'], hash_(pw, salt)); put(C['鹽'], salt); put(C['密碼'], PEND_);
     } else if (a && a.sheet === ACCT) {        // 從舊「帳號」表搬過來：沿用原本的密碼
       put(C['密碼雜湊'], a.hash); put(C['鹽'], a.salt); put(C['密碼'], SET_);
     }
