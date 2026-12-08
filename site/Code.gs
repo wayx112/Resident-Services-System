@@ -834,7 +834,7 @@ function accounts_() {
     var rows = n < 2 ? [] : sh.getRange(2, 1, n - 1, st.w).getValues();
     var v = function (r, c) { return c ? String(r[c - 1] == null ? '' : r[c - 1]).trim() : ''; };
     rows.forEach(function (r, i) {
-      var id = v(r, C['帳號']).toLowerCase();
+      var id = nid_(v(r, C['帳號']));
       if (!id || seen[id]) return;
       seen[id] = 1;
       var pw = v(r, C['密碼']);
@@ -844,7 +844,7 @@ function accounts_() {
     var old = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(ACCT);
     if (old && old.getLastRow() >= 2) {
       old.getRange(2, 1, old.getLastRow() - 1, ACCT_HEAD.length).getValues().forEach(function (r, i) {
-        var id = String(r[0]).trim().toLowerCase();
+        var id = nid_(r[0]);
         if (!id || seen[id]) return;
         seen[id] = 1;
         out.push({ sheet: ACCT, row: i + 2, lastCol: 8, id: id, name: String(r[1]).trim(), title: String(r[2]).trim(),
@@ -892,7 +892,7 @@ function sign_(body) { return Utilities.base64EncodeWebSafe(Utilities.computeHma
 
 /** 公開：帳號密碼登入。成功回傳登入憑證（12 小時有效）；同一帳號錯 10 次鎖 10 分鐘。 */
 function login(id, pw) {
-  id = String(id || '').trim().toLowerCase();
+  id = nid_(id);
   pw = String(pw || '');
   var c = CacheService.getScriptCache(), fk = 'lf_' + id, fails = Number(c.get(fk) || 0);
   if (fails >= 10) throw new Error('locked');
@@ -936,9 +936,10 @@ function api(tok, fn, args) {
   return API_[fn].apply(null, args || []);
 }
 
-// 帳號管理頁：只有試算表擁有者／共用編輯者（本來就能直接改試算表）和下面這些登入帳號能用
-var ACCT_MANAGERS = ['sanbarbing'];
-function canManage_() { return googleAdmin_() || !!(SESSION_ && ACCT_MANAGERS.indexOf(SESSION_.id) >= 0); }
+// 帳號管理頁：只有試算表擁有者／共用編輯者（本來就能直接改試算表），和「系統職位」填「系統管理員」的帳號能用
+function canManage_() { return googleAdmin_() || !!(SESSION_ && /系統管理員/.test(SESSION_.title)); }
+/** 帳號不分大小寫，打不打 @ 後面都一樣：sanbarbing＝sanbarbing@gmail.com */
+function nid_(x) { return String(x == null ? '' : x).trim().toLowerCase().split('@')[0]; }
 /** 帳號管理：員工與帳號列表（不含密碼雜湊）。 */
 function listAccounts() {
   if (!canManage_()) throw new Error('forbidden');
@@ -947,11 +948,11 @@ function listAccounts() {
   var rows = n < 2 ? [] : sh.getRange(2, 1, n - 1, st.w).getValues();
   var v = function (r, c) { return c ? String(r[c - 1] == null ? '' : r[c - 1]).trim() : ''; };
   rows.forEach(function (r, i) {
-    var id = v(r, C['帳號']).toLowerCase(), name = v(r, C.name), title = v(r, C.title), sys = v(r, C['系統職位']), pw = v(r, C['密碼']);
+    var id = nid_(v(r, C['帳號'])), name = v(r, C.name), title = v(r, C.title), sys = v(r, C['系統職位']), pw = v(r, C['密碼']);
     if (!id && !name) return;
     if (id) seen[id] = 1;
     out.push({ row: i + 2, id: id, name: name, title: title, sys: sys, dept: v(r, C['部門']), on: ON_RE.test(v(r, C.on)),
-               role: roleOf_(sys || title), hasPw: !!(v(r, C['密碼雜湊']) || (pw && pw !== SET_)), last: v(r, C['最後登入']).slice(0, 16) });
+               role: roleOf_(sys || title), mgr: /系統管理員/.test(sys), hasPw: !!(v(r, C['密碼雜湊']) || (pw && pw !== SET_)), last: v(r, C['最後登入']).slice(0, 16) });
   });
   accounts_().forEach(function (a) {
     if (a.sheet !== ACCT || seen[a.id]) return;
@@ -963,7 +964,7 @@ function listAccounts() {
 function saveAccount(o) {
   if (!canManage_()) throw new Error('forbidden');
   o = o || {};
-  var id = String(o.id || '').trim().toLowerCase(), name = String(o.name || '').trim().slice(0, 40),
+  var id = nid_(o.id), name = String(o.name || '').trim().slice(0, 40),
       title = String(o.title || '').trim().slice(0, 20), pw = String(o.pw || ''), jobTitle = '';
   if (!/^[a-z0-9_.@-]{2,40}$/.test(id)) throw new Error('bad_id');
   if (pw && pw.length < 6) throw new Error('bad_pw');
@@ -985,7 +986,7 @@ function saveAccount(o) {
     if (!roleOf_(title || jobTitle)) throw new Error('bad_title');
     if (C['帳號']) {                         // 帳號不能和別人重複
       var ids = sh.getLastRow() < 2 ? [] : sh.getRange(2, C['帳號'], sh.getLastRow() - 1, 1).getValues();
-      ids.forEach(function (x, i) { if (String(x[0]).trim().toLowerCase() === id && i + 2 !== row) throw new Error('dup_id'); });
+      ids.forEach(function (x, i) { if (nid_(x[0]) === id && i + 2 !== row) throw new Error('dup_id'); });
     }
     var put = function (c, v) { if (c) sh.getRange(row, c, 1, 1).setNumberFormat('@').setValues([[v]]); };
     put(C['帳號'], id);

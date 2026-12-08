@@ -486,12 +486,13 @@ h2.sec{font-size:24px;margin:32px 0 12px;color:var(--accent)}
   const n={all:L.length,ok:L.filter(a=>st(a)==="ok").length,none:L.filter(a=>st(a)==="none"||st(a)==="nopw").length,off:L.filter(a=>st(a)==="off").length};
   const F=[["","全部",n.all],["ok","已開通",n.ok],["none","未開通",n.none],["off","停用／離職",n.off],["admin","管理員"],["nurse","護理師"],["social","社工"]];
   const show=L.filter(a=>(!af_||(RL[af_]?a.role===af_&&a.on:af_==="none"?["none","nopw"].includes(st(a)):st(a)===af_))&&(!aq_||(a.name+a.title+a.dept+a.id).includes(aq_)));
-  const pill=a=>a.role?`<span class="ac-role r-${a.role}">${RL[a.role]}</span>`:'<span class="ac-role r-none">不能登入</span>';
+  const pill=a=>a.mgr?'<span class="ac-role r-admin">系統管理員</span>':a.role?`<span class="ac-role r-${a.role}">${RL[a.role]}</span>`:'<span class="ac-role r-none">不能登入</span>';
   const sub=a=>a.id?(a.hasPw?`帳號 <b>${esc(a.id)}</b>`:`帳號 <b>${esc(a.id)}</b>・<span style="color:var(--coral)">還沒設密碼</span>`):"尚未開通";
   app.innerHTML=`<div class="ac-head"><div><h2>帳號管理</h2><p class="note">帳號對應表就是試算表的「員工」工作表。點一位員工就能開通帳號、設定權限或重設密碼；也可以直接在試算表填「帳號」「密碼」欄。</p></div>
     <div class="ac-stats"><div><b>${n.ok}</b><span>已開通</span></div><div><b>${n.none}</b><span>未開通</span></div><div><b>${n.off}</b><span>停用</span></div></div></div>
    <details class="ac-help"><summary>各職位看得到什麼？</summary><div class="ac-rules">
-    <div><span class="ac-role r-admin">管理員</span><p>主任、總監、執行長。全部內容，加上管理首頁、Excel／Word 匯出、住民名冊與帳號管理。</p></div>
+    <div><span class="ac-role r-admin">系統管理員</span><p>管理員的全部權限，再加上這個「帳號管理」頁。</p></div>
+    <div><span class="ac-role r-admin">管理員</span><p>主任、總監、執行長。全部內容，加上管理首頁、Excel／Word 匯出、住民名冊。</p></div>
     <div><span class="ac-role r-nurse">護理師</span><p>第一部的護理區段（三～十、十四）、第二部 24 小時執行表、季評值、表A。看不到家屬資料。</p></div>
     <div><span class="ac-role r-social">社工</span><p>基本資訊、服務目標、心靈、情緒、附加備註、表B，看得到家屬資料。</p></div>
     <p class="note">十五、共同確認簽名大家都看得到。權限預設依「職稱」判斷，其他職稱（照服員、營養師…）要登入就在設定裡指定權限。</p></div></details>
@@ -510,10 +511,10 @@ h2.sec{font-size:24px;margin:32px 0 12px;color:var(--accent)}
   el.innerHTML=`<div class="in"><h2>${isNew?"新增人員":esc(a.name)}</h2><p class="note">${isNew?"新增的人會加到試算表「員工」最下面。":esc([a.title,a.dept].filter(Boolean).join("・"))}</p>
    <form id="acF" novalidate>
     ${isNew?`<label class="f"><span class="lab">姓名</span><input name="name" maxlength="40" autocomplete="off"></label>`:""}
-    <label class="f"><span class="lab">帳號 <span class="hint">英文字母或數字，登入時輸入</span></span><input name="id" value="${esc(a.id)}" autocapitalize="off" autocomplete="off" spellcheck="false" maxlength="40" placeholder="例：nurse01"></label>
+    <label class="f"><span class="lab">帳號 <span class="hint">英文字母或數字，登入時輸入；也可以填 email，@ 後面打不打都可以登入</span></span><input name="id" value="${esc(a.id)}" autocapitalize="off" autocomplete="off" spellcheck="false" maxlength="40" placeholder="例：nurse01"></label>
     <fieldset class="ac-pick"><legend class="lab">權限</legend>
      ${isNew?"":`<label><input type="radio" name="sys" value="" ${!a.sys?"checked":""} ${byTitle?"":"disabled"}><span>依職稱${byTitle?`（${byTitle}）`:"（這個職稱不能登入）"}</span></label>`}
-     ${[["管理員","admin"],["護理師","nurse"],["社工","social"]].map(([l,k])=>`<label><input type="radio" name="sys" value="${l}" ${a.sys&&a.role===k||isNew&&k==="nurse"?"checked":""}><span class="ac-role r-${k}">${l}</span></label>`).join("")}
+     ${[["系統管理員","admin"],["管理員","admin"],["護理師","nurse"],["社工","social"]].map(([l,k])=>`<label><input type="radio" name="sys" value="${l}" ${(l==="系統管理員"?a.mgr:a.sys&&!a.mgr&&a.role===k)||isNew&&k==="nurse"?"checked":""}><span class="ac-role r-${k}">${l}</span></label>`).join("")}
     </fieldset>
     <label class="f"><span class="lab">${a.hasPw?"重設密碼":"密碼"} <span class="hint">${a.hasPw?"不改請留空":"至少 6 個字"}</span></span><input name="pw" type="text" autocomplete="off" maxlength="60"></label>
     <label class="ac-on"><input type="checkbox" name="on" ${a.on?"checked":""}><span>可以登入（取消＝停用，試算表「在職」會改成「否」）</span></label>
