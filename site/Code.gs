@@ -7,8 +7,9 @@
  *     一列一位住民。上傳凱琳匯出檔或其他程式寫入都可以；填表時依住民編號（或姓名）找到那一列，預填表單。
  *
  * 權限設計：
- *  - 填表的人不用登入，先在名冊中選住民，不需要密碼。
- *    只能讀寫該住民的資料。名冊上沒有的新住民，填表端也可以自行新增（名冊標示「填表端新增」）。
+ *  - 每個人都要用「帳號」工作表裡的帳號密碼登入（密碼只存雜湊）。職位決定看得到哪些區段：
+ *    護理師＝護理區段＋第二部＋季評值＋表A；社工＝基本資訊、家屬、心靈、情緒、備註＋表B（看得到家屬資料）；
+ *    管理員（主任／總監）＝全部，含管理首頁與匯出。伺服器端過濾，網頁看不到的資料根本不會傳出去。
  *  - 管理員 = 試算表的擁有者，以及你把試算表「共用」為編輯者的 Google 帳號。
  *    管理網址的部署設定為「以存取網頁應用程式的使用者身分執行」，
  *    所以程式用開啟者自己的權限讀寫試算表：沒被共用的人打不開資料。
@@ -33,7 +34,8 @@ function doGet() {
 // 執行身分＝開啟者本人時（管理網址），active 與 effective 相同；
 // 在填表網址（以擁有者身分執行），只有擁有者本人才會相同。
 var ADMIN_MEMO_ = null;
-function isAdmin_() {
+function isAdmin_() { return googleAdmin_() || !!(SESSION_ && SESSION_.role === 'admin'); }
+function googleAdmin_() {
   if (ADMIN_MEMO_ != null) return ADMIN_MEMO_;
   var active = Session.getActiveUser().getEmail();
   var effective = Session.getEffectiveUser().getEmail();
@@ -125,7 +127,7 @@ function findResident_(rid) {
 
 /** 公開：給填表頁選名字用，只回傳代碼、姓名、床號。 */
 function getRosterPublic(pass) {
-  if (!isAdmin_() && !passOk_(pass || '')) throw new Error('need_pass');
+  if (!passOk_()) throw new Error('need_login');
   return rosterPublic_();
 }
 function rosterPublic_() {
@@ -314,8 +316,9 @@ function saveBasic(token, obj) {
       if (r.bedNo) put(col('床號'), r.bedNo);
       if (r.residentNo) put(cNo >= 0 ? cNo : col('住民編號'), r.residentNo);
     }
+    var fam = (perm_() || {}).family;
     Object.keys(obj).forEach(function (k) {
-      if (!BASIC_EDIT.test(k)) return;
+      if (!BASIC_EDIT.test(k) || (!fam && FAMILY_RE.test(k))) return;
       var v = String(obj[k] == null ? '' : obj[k]).trim().slice(0, 500);
       if (v) put(col(k), v);
     });
@@ -331,7 +334,7 @@ function saveBasic(token, obj) {
  * 「在職」欄空白或寫 是／Y／在職／TRUE 都算在職。
  */
 function getStaff(pass) {
-  if (!isAdmin_() && !passOk_(pass || '')) throw new Error('need_pass');
+  if (!passOk_()) throw new Error('need_login');
   return staff_();
 }
 function staff_() { return cached_('staff', staffRaw_); }
@@ -356,7 +359,7 @@ function staffRaw_() {
 
 /** 公開：填表端新增一位名冊上沒有的住民。重複（同住民編號，或同姓名＋床號）會被擋下。 */
 function addResident(r, pass) {
-  if (!isAdmin_() && !passOk_(pass || '')) throw new Error('need_pass');
+  if (!passOk_()) throw new Error('need_login');
   r = r || {};
   var o = {};
   RCOLS.forEach(function (k) { o[k] = String(r[k] == null ? '' : r[k]).trim().slice(0, 100); });
@@ -390,7 +393,7 @@ function addResident(r, pass) {
 // 填表的人不用密碼：token 就是住民代碼（舊版「代碼~密碼」格式也接受）
 function residentOf_(token) {
   var t = String(token || '').split('~');
-  if (!isAdmin_() && !passOk_(t[1] || '')) throw new Error('need_pass');
+  if (!passOk_()) throw new Error('need_login');
   var r = findResident_(t[0]);
   if (!r) throw new Error('forbidden');
   return r;
@@ -406,8 +409,10 @@ function checkOwn_(parts, token) {
 /** 填表頁選好住民後呼叫：回傳該住民基本資料，以及「住民基本資料」工作表裡的那一列（預填表單）。 */
 function openResident(token) {
   var r = residentOf_(token);
+  var basic = basicFor_(r), p = perm_();
+  if (basic && !(p && p.family)) Object.keys(basic).forEach(function (k) { if (FAMILY_RE.test(k)) delete basic[k]; });
   return { rid: r.rid, name: r.name, bedNo: r.bedNo, residentNo: r.residentNo, gender: r.gender,
-           birth: r.birth, religion: r.religion, language: r.language, basic: basicFor_(r) };
+           birth: r.birth, religion: r.religion, language: r.language, basic: basic };
 }
 
 // ---------- 表單資料 ----------
@@ -432,23 +437,26 @@ function getDoc(path, token) {
   var parts = checkPath_(path);
   checkOwn_(parts, token);
   var row = docRows_().filter(function (r) { return r[0] === path; })[0];
-  return row ? row.slice(4).join('') || null : null;
+  return readable_(parts[0], row ? row.slice(4).join('') || null : null);
 }
 
 /** 寫入（整份取代）一份資料。 */
 function setDoc(path, token, json, who) {
   var parts = checkPath_(path);
   checkOwn_(parts, token);
+  var perm = perm_();
+  if (!perm || perm.kinds.indexOf(parts[0]) < 0) throw new Error('forbidden');
   if (typeof json !== 'string' || json.length > 2000000) throw new Error('bad_body');
   JSON.parse(json); // 確認是合法 JSON
   var lock = LockService.getScriptLock();
   lock.waitLock(20000);
   try {
     var sh = docs_();
-    var chunks = [];
-    for (var i = 0; i < json.length; i += CHUNK) chunks.push(json.slice(i, i + CHUNK));
     var row = findRow_(sh, path);
     var oldJson = row < 0 ? null : sh.getRange(row, 1, 1, sh.getLastColumn()).getValues()[0].slice(4).join('');
+    if (parts[0] === 'plans') json = mergePlans_(oldJson, json, perm);
+    var chunks = [];
+    for (var c = 0; c < json.length; c += CHUNK) chunks.push(json.slice(c, c + CHUNK));
     if (row < 0) row = sh.getLastRow() + 1;
     var old = sh.getLastColumn();
     var values = [path, parts[0], parts[1], new Date().toISOString()].concat(chunks);
@@ -485,7 +493,7 @@ function listKind(kind) {
 
 /** 公開：每位住民服務計畫的填寫狀態（給選住民畫面標示）：submitted／draft。沒有資料的住民不列。 */
 function getStatus(pass) {
-  if (!isAdmin_() && !passOk_(pass || '')) throw new Error('need_pass');
+  if (!passOk_()) throw new Error('need_login');
   var v = docRows_();
   return { plans: statusFrom_(v), weekly: weekFrom_(v) };
 }
@@ -525,16 +533,16 @@ function statusFrom_(vals) {
 
 // ---------- 一次拿齊：減少來回次數，進網頁比較快 ----------
 /** 進網頁時呼叫一次：身分、名冊、員工、填寫狀態；記住的住民就連同他的表單一起帶回；管理員再帶回全部資料。 */
-function boot(rid, pass) {
+function boot(rid) {
   var who = whoami();
-  if (!who.admin && !passOk_(pass || '')) return { who: who, needPass: true, locked: passLocked_() };
+  if (!who.admin && !SESSION_) return { who: who, needLogin: true };
   var vals = docRows_();
   var out = { who: who, roster: rosterPublic_(), staff: staff_(), status: statusFrom_(vals), week: {}, open: null, lists: null };
   try { out.week = weekFrom_(vals); } catch (e) {}
-  if (rid && findResident_(String(rid))) out.open = openFrom_(String(rid) + '~' + (pass || ''), vals);
+  if (rid && findResident_(String(rid))) out.open = openFrom_(String(rid), vals);
   if (who.admin) {
     out.lists = listsFrom_(vals);
-    out.passcode = prop_('passcode');
+    try { out.accounts = listAccounts(); } catch (e) { out.accounts = []; }
     try { out.log = getLog(60); } catch (e) { out.log = []; }
   }
   return out;
@@ -549,29 +557,9 @@ function listAll() {
   return o;
 }
 
-// ---------- 填表通行碼（全機構共用一組；管理頁設定，空白代表不需要） ----------
 function props_() { return PropertiesService.getScriptProperties(); }
-function passLocked_() { return Number(CacheService.getScriptCache().get('pass_fail') || 0) >= 20; }
-function passOk_(p) {
-  var code = '';
-  code = prop_('passcode');
-  if (!code) return true;
-  if (passLocked_()) return false;                       // 10 分鐘內錯太多次先暫停
-  if (String(p) === code) return true;
-  if (p) { var c = CacheService.getScriptCache(); c.put('pass_fail', String(Number(c.get('pass_fail') || 0) + 1), 600); }
-  return false;
-}
-/** 填表端：檢查通行碼是否正確。 */
-function checkPass(p) { return passOk_(p || ''); }
-/** 管理員：設定或清除通行碼。 */
-function setPasscode(code) {
-  if (!isAdmin_()) throw new Error('forbidden');
-  code = String(code || '').trim();
-  if (code && !/^\S{4,30}$/.test(code)) throw new Error('bad_pass');
-  if (code) props_().setProperty('passcode', code); else props_().deleteProperty('passcode');
-  if (PROPS_MEMO_) PROPS_MEMO_.passcode = code;
-  return code;
-}
+/** 已登入（或是 Google 管理員）才可以讀寫。舊版的通行碼參數一律忽略。 */
+function passOk_() { return isAdmin_() || !!SESSION_; }
 
 // ---------- 修改紀錄 ----------
 var LOG = '修改紀錄';
@@ -600,7 +588,7 @@ function logChange_(kind, rid, oldJson, newJson, who) {
     var ss = SpreadsheetApp.getActiveSpreadsheet(), sh = ss.getSheetByName(LOG);
     if (!sh) { sh = ss.insertSheet(LOG); sh.appendRow(['時間', '修改人', '住民', '床號', '表單', '動作', '內容']); sh.setFrozenRows(1); }
     var t = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd HH:mm:ss');
-    var by = isAdmin_() ? ((who ? who + '／' : '') + Session.getActiveUser().getEmail()) : (who || '（未填姓名）');
+    var by = SESSION_ ? SESSION_.name + '（' + SESSION_.title + '）' : isAdmin_() ? ((who ? who + '／' : '') + Session.getActiveUser().getEmail()) : (who || '（未填姓名）');
     acts.forEach(function (x) { sh.appendRow([t, String(by).slice(0, 80), r.name || rid, r.bedNo || '', KIND_NAME[kind], x[0], x[1]]); });
   } catch (e) { console.warn('修改紀錄失敗：' + e); }
 }
@@ -626,7 +614,7 @@ function openFrom_(token, vals) {
   var res = openResident(token), rid = res.rid, docs = {};
   KINDS.forEach(function (k) {
     var row = vals.filter(function (r) { return r[0] === k + '/' + rid; })[0];
-    docs[k + '/' + rid] = row ? (row.slice(4).join('') || null) : null;
+    docs[k + '/' + rid] = readable_(k, row ? (row.slice(4).join('') || null) : null);
   });
   return { resident: res, docs: docs };
 }
@@ -640,13 +628,14 @@ function listsFrom_(vals) {
 
 /** 目前開啟的人是不是管理員。 */
 function whoami() {
-  if (!isAdmin_()) return { admin: false };
-  try {
-    docs_();                       // 確認這個帳號真的打得開試算表
-    return { admin: true };
-  } catch (e) {
-    return { admin: false, noAccess: true, email: Session.getActiveUser().getEmail() };
+  if (!isAdmin_() && !SESSION_) return { admin: false };
+  if (googleAdmin_()) {
+    try { docs_(); }               // 確認這個帳號真的打得開試算表
+    catch (e) { return { admin: false, noAccess: true, email: Session.getActiveUser().getEmail() }; }
   }
+  var p = perm_();
+  return { admin: isAdmin_(), name: SESSION_ ? SESSION_.name : '', title: SESSION_ ? SESSION_.title : '管理員',
+           role: SESSION_ ? SESSION_.role : 'admin', perm: { secs: p.secs, kinds: p.kinds, family: p.family } };
 }
 
 // ---------- 試算表裡的「統計」工作表 ----------
@@ -744,4 +733,179 @@ function rebuildStats_() {
   }
   out.forEach(function (r, i) { if (r[1] === '份數' || r[1] === '數量' || r[1] === '平均') sh.getRange(i + 1, 1, 1, 3).setFontWeight('bold'); });
   sh.setColumnWidth(1, 260);
+}
+
+// ---------- 帳號登入與職位權限 ----------
+// 「帳號」工作表＝帳號對應表：帳號、姓名、職位、啟用、密碼雜湊、鹽、建立時間、最後登入。
+// 帳號由管理員在網頁「帳號管理」新增／重設密碼（試算表裡只存雜湊，不存密碼）；姓名、職位、啟用也可以直接改試算表。
+// 職位：含「護理」→護理師；含「社工」→社工；含「管理／主任／總監／院長」→管理員。
+var ACCT = '帳號';
+var ACCT_HEAD = ['帳號', '姓名', '職位', '啟用', '密碼雜湊', '鹽', '建立時間', '最後登入'];
+var SESS_HOURS = 12;                     // 登入後 12 小時內不用再輸入
+var SESSION_ = null;                     // 這次呼叫的登入者 {id, name, title, role}
+var P1_NURSE = ['s3', 's4', 's5', 's6', 's7', 's8', 's9', 's10', 's14', 's15', 'p2', 'p2t', 'p3'];
+var P1_SOCIAL = ['s1', 's2', 's11', 's12', 's13', 's15'];
+var ROLE_PERM = {
+  nurse: { secs: P1_NURSE, kinds: ['plans', 'weekly'], family: false },
+  social: { secs: P1_SOCIAL, kinds: ['plans', 'behavior'], family: true },
+  admin: { secs: '*', kinds: KINDS, family: true }
+};
+// 家屬相關的住民基本資料欄位：只有社工與管理員看得到
+var FAMILY_RE = /家屬|家庭|照顧者|決定者|簽約人|聯絡|電話|兒子數|女兒數/;
+
+function roleOf_(title) {
+  var t = String(title || '');
+  return /管理|主任|總監|院長/.test(t) ? 'admin' : /社工/.test(t) ? 'social' : /護理/.test(t) ? 'nurse' : '';
+}
+function perm_() {
+  if (isAdmin_()) return ROLE_PERM.admin;
+  return SESSION_ ? ROLE_PERM[SESSION_.role] : null;
+}
+function secOk_(perm, key) { return perm.secs === '*' || perm.secs.indexOf(String(key).split('.')[0]) >= 0; }
+var blank_ = function (v) { return v == null || v === '' || (v instanceof Array && !v.length); };
+
+/** 依職位過濾要傳給網頁的資料：沒權限的類別回 null，服務計畫只留自己職位的區段。 */
+function readable_(kind, json) {
+  var perm = perm_();
+  if (!perm) throw new Error('need_login');
+  if (perm.kinds.indexOf(kind) < 0) return null;
+  if (!json || kind !== 'plans' || perm.secs === '*') return json;
+  var o;
+  try { o = JSON.parse(json); } catch (e) { return null; }
+  var fs = (o && o.forms) || {};
+  Object.keys(fs).forEach(function (id) {
+    var d = fs[id] && fs[id].data;
+    if (d) Object.keys(d).forEach(function (k) { if (!secOk_(perm, k)) delete d[k]; });
+  });
+  return JSON.stringify(o);
+}
+/** 存檔時：別的職位的區段一律沿用舊資料；含別職位資料的計畫不能被刪掉。 */
+function mergePlans_(oldJson, newJson, perm) {
+  if (perm.secs === '*') return newJson;
+  var a = {};
+  try { a = JSON.parse(oldJson || 'null') || {}; } catch (e) {}
+  var b = JSON.parse(newJson) || {};
+  var af = a.forms || {}, bf = b.forms = b.forms || {};
+  Object.keys(bf).forEach(function (id) {
+    if (!bf[id]) return;
+    var nd = bf[id].data || {}, od = (af[id] && af[id].data) || {}, d = {};
+    Object.keys(od).forEach(function (k) { if (!secOk_(perm, k)) d[k] = od[k]; });
+    Object.keys(nd).forEach(function (k) { if (secOk_(perm, k)) d[k] = nd[k]; });
+    bf[id].data = d;
+  });
+  Object.keys(af).forEach(function (id) {
+    if (bf[id]) return;
+    var od = (af[id] && af[id].data) || {};
+    if (Object.keys(od).some(function (k) { return !secOk_(perm, k) && !blank_(od[k]); })) bf[id] = af[id];
+  });
+  return JSON.stringify(b);
+}
+
+function acctSheet_() { return sheet_(ACCT, ACCT_HEAD); }
+function accounts_() {
+  return cached_('acct', function () {
+    var sh = acctSheet_(), n = sh.getLastRow();
+    if (n < 2) return [];
+    return sh.getRange(2, 1, n - 1, ACCT_HEAD.length).getValues().map(function (r, i) {
+      return { row: i + 2, id: String(r[0]).trim().toLowerCase(), name: String(r[1]).trim(), title: String(r[2]).trim(),
+               on: !/^(否|N|NO|停用|FALSE|0)$/i.test(String(r[3]).trim()), hash: String(r[4]), salt: String(r[5]) };
+    }).filter(function (a) { return a.id; });
+  });
+}
+function acctOf_(id) { return accounts_().filter(function (a) { return a.id === id; })[0] || null; }
+function hash_(pw, salt) {
+  var h = salt + '|' + pw;
+  for (var i = 0; i < 1000; i++) {
+    h = Utilities.base64Encode(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, h + salt, Utilities.Charset.UTF_8));
+  }
+  return h;
+}
+function secret_() {
+  var s = prop_('sessSecret');
+  if (!s) {
+    s = Utilities.getUuid() + Utilities.getUuid();
+    props_().setProperty('sessSecret', s);
+    if (PROPS_MEMO_) PROPS_MEMO_.sessSecret = s;
+  }
+  return s;
+}
+function sign_(body) { return Utilities.base64EncodeWebSafe(Utilities.computeHmacSha256Signature(body, secret_())); }
+
+/** 公開：帳號密碼登入。成功回傳登入憑證（12 小時有效）；同一帳號錯 10 次鎖 10 分鐘。 */
+function login(id, pw) {
+  id = String(id || '').trim().toLowerCase();
+  pw = String(pw || '');
+  var c = CacheService.getScriptCache(), fk = 'lf_' + id, fails = Number(c.get(fk) || 0);
+  if (fails >= 10) throw new Error('locked');
+  var a = acctOf_(id);
+  if (!a || !a.on || !a.salt || !pw || hash_(pw, a.salt) !== a.hash) {
+    c.put(fk, String(fails + 1), 600);
+    throw new Error('bad_login');
+  }
+  var role = roleOf_(a.title);
+  if (!role) throw new Error('no_role');
+  c.remove(fk);
+  try { acctSheet_().getRange(a.row, 8).setValue(new Date()); } catch (e) {}
+  var exp = Date.now() + SESS_HOURS * 3600e3, body = [id, exp, a.salt.slice(0, 8)].join('|');
+  return { token: body + '|' + sign_(body), name: a.name || id, title: a.title, role: role, exp: exp };
+}
+/** 驗證登入憑證：簽章正確、沒過期、帳號仍啟用、密碼沒被重設過。 */
+function session_(tok) {
+  var p = String(tok || '').split('|');
+  if (p.length !== 4 || Number(p[1]) < Date.now() || sign_(p.slice(0, 3).join('|')) !== p[3]) return null;
+  var a = acctOf_(p[0]);
+  if (!a || !a.on || a.salt.slice(0, 8) !== p[2]) return null;
+  var role = roleOf_(a.title);
+  return role ? { id: a.id, name: a.name || a.id, title: a.title, role: role } : null;
+}
+
+/** 網頁所有呼叫都經過這裡：先確認登入身分，再執行。 */
+var API_ = {
+  boot: boot, getRosterPublic: getRosterPublic, getRoster: getRoster, setRoster: setRoster, saveBasic: saveBasic,
+  getStaff: getStaff, addResident: addResident, openResident: openResident, getDoc: getDoc, setDoc: setDoc,
+  getVersion: getVersion, listKind: listKind, getStatus: getStatus, openAll: openAll, listAll: listAll, getLog: getLog,
+  listAccounts: listAccounts, saveAccount: saveAccount
+};
+function api(tok, fn, args) {
+  if (!Object.prototype.hasOwnProperty.call(API_, fn)) throw new Error('bad_fn');
+  SESSION_ = session_(tok);
+  if (!SESSION_ && !googleAdmin_()) {
+    if (fn === 'boot') return { who: { admin: false }, needLogin: true };
+    throw new Error('need_login');
+  }
+  return API_[fn].apply(null, args || []);
+}
+
+/** 管理員：帳號列表（不含密碼雜湊）。 */
+function listAccounts() {
+  if (!isAdmin_()) throw new Error('forbidden');
+  return accounts_().map(function (a) { return { id: a.id, name: a.name, title: a.title, on: a.on, role: roleOf_(a.title), hasPw: !!a.hash }; });
+}
+/** 管理員：新增或修改帳號；有填密碼才重設（舊的登入會失效）。 */
+function saveAccount(o) {
+  if (!isAdmin_()) throw new Error('forbidden');
+  o = o || {};
+  var id = String(o.id || '').trim().toLowerCase(), name = String(o.name || '').trim().slice(0, 40),
+      title = String(o.title || '').trim().slice(0, 20), pw = String(o.pw || '');
+  if (!/^[a-z0-9_.@-]{2,40}$/.test(id)) throw new Error('bad_id');
+  if (!roleOf_(title)) throw new Error('bad_title');
+  if (pw && pw.length < 6) throw new Error('bad_pw');
+  var lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    var sh = acctSheet_(), a = acctOf_(id);
+    if (!a && !pw) throw new Error('bad_pw');
+    var row = a ? a.row : Math.max(sh.getLastRow(), 1) + 1;
+    sh.getRange(row, 1, 1, 4).setNumberFormat('@').setValues([[id, name, title, o.on === false ? '否' : '是']]);
+    if (pw) {
+      var salt = Utilities.getUuid().replace(/-/g, '');
+      sh.getRange(row, 5, 1, 2).setNumberFormat('@').setValues([[hash_(pw, salt), salt]]);
+    }
+    if (!a) sh.getRange(row, 7).setValue(new Date());
+  } finally {
+    lock.releaseLock();
+  }
+  touch_();
+  MEMO_ = {};
+  return listAccounts();
 }
