@@ -451,7 +451,7 @@ h2.sec{font-size:24px;margin:32px 0 12px;color:var(--accent)}
   if(!full){app.innerHTML='<p class="note">讀取名冊中…</p>';try{full=await call("getRoster")}catch(e){app.innerHTML='<div class="alert">讀取名冊失敗，請用管理網址開啟。</div>';return}}
   const rows=staged||full;
   const RL={admin:"管理員",nurse:"護理師",social:"社工"};
-  const passBox=`<section class="card" id="rsAcct" style="margin:0 0 16px;padding:16px"><h3 style="margin:0 0 4px">帳號管理（帳號對應表）</h3><p class="note" style="margin:0 0 8px">每個人用自己的帳號登入。職位決定看得到的內容：<b>護理師</b>＝護理區段、第二部、季評值、表A；<b>社工</b>＝基本資訊、家屬、心靈、情緒、附加備註、表B（含家屬資料）；<b>管理員</b>（主任、總監）＝全部，含管理首頁與匯出。帳號存在試算表「帳號」工作表，密碼只存加密後的雜湊。</p>
+  const passBox=`<section class="card" id="rsAcct" style="margin:0 0 16px;padding:16px"><h3 style="margin:0 0 4px">帳號管理（帳號對應表）</h3><p class="note" style="margin:0 0 8px">每個人用自己的帳號登入。職位決定看得到的內容：<b>護理師</b>＝護理區段、第二部、季評值、表A；<b>社工</b>＝基本資訊、家屬、心靈、情緒、附加備註、表B（含家屬資料）；<b>管理員</b>（主任、總監）＝全部，含管理首頁與匯出。帳號對應表就是試算表的「員工」工作表：也可以直接在員工那一列填「帳號」「密碼」（「系統職位」空白就看職稱），密碼填完會自動加密，格子改成「已設定」。</p>
    ${(SITE.accounts||[]).length?`<div class="scroll"><table><thead><tr><th>帳號</th><th>姓名</th><th>職位</th><th>權限</th><th>狀態</th><th></th></tr></thead><tbody>${SITE.accounts.map(a=>`<tr style="cursor:default"><td>${esc(a.id)}</td><td>${esc(a.name)}</td><td>${esc(a.title)}</td><td>${esc(RL[a.role]||"未設定")}</td><td>${a.on?"啟用":'<span class="note">停用</span>'}</td><td><button class="btn ghost" type="button" data-acct="${esc(a.id)}">修改</button></td></tr>`).join("")}</tbody></table></div>`:'<p class="note">還沒有帳號。先替自己建一個「管理員」帳號。</p>'}
    <form id="rsAcctF" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:8px 12px;margin-top:12px;align-items:end">
     <label class="f"><span class="lab">帳號（英數字）</span><input name="id" autocapitalize="off" autocomplete="off" maxlength="40"></label>
@@ -490,7 +490,7 @@ h2.sec{font-size:24px;margin:32px 0 12px;color:var(--accent)}
   // 先用這台平板上次的名冊畫出選住民畫面，伺服器資料回來再更新
   const pre=!saved&&sess()&&store.get("rs_boot");let pickP=null;
   if(pre){Object.assign(SITE,{roster:pre.roster||[],staff:pre.staff||[],status:pre.status||null,week:pre.week||{}});await whenDom0();bar();pickP=new Promise(r=>{pickDone=r;picker(false)})}
-  let bt;for(;;){try{bt=await call("boot",saved&&saved.rid||"")}catch(e){bt=pre?{who:{admin:false},...pre}:{who:{admin:false},roster:[]}}
+  let bt;for(;;){try{bt=await call("boot",saved&&saved.rid||"")}catch(e){if(pre)bt={who:{admin:false},...pre};else{await whenDom0();document.getElementById("rsPick")?.remove();const el=document.createElement("div");el.id="rsLogin";el.innerHTML=`<div class="in" style="max-width:560px"><h2>無法連線到伺服器</h2><p>請檢查網路後按「重新整理」。如果一直出現，請把這個畫面截圖給管理員。</p><p class="note">錯誤訊息：${esc(e&&e.message||e)}</p><p><button class="btn" type="button" style="width:100%;min-height:52px" onclick="location.reload()">重新整理</button></p></div>`;document.body.appendChild(el);await new Promise(()=>{})}}
    if(!bt.needLogin)break;if(pickP){document.getElementById("rsPick")?.remove();pickDone=null;pickP=null}store.set("rs_sess",null);await whenDom0();await askLogin()}
   const fresh={roster:bt.roster||[],staff:bt.staff||[],status:bt.status||null,week:bt.week||{}};
   if(!(bt.who||{}).admin&&bt.roster)store.set("rs_boot",fresh);

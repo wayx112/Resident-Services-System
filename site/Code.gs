@@ -103,7 +103,10 @@ function cached_(key, fn) {
   return v;
 }
 /** 試算表被人手動修改（員工、名冊、基本資料…）時也換版本號，網站下次讀到的是新資料。 */
-function onEdit() { touch_(); }
+function onEdit(e) {
+  try { if (e && e.range && e.range.getSheet().getName() === STAFF) hashPlain_(); } catch (err) {}
+  touch_();
+}
 
 // ---------- 名冊 ----------
 function readRoster_() {
@@ -736,9 +739,10 @@ function rebuildStats_() {
 }
 
 // ---------- 帳號登入與職位權限 ----------
-// 「帳號」工作表＝帳號對應表：帳號、姓名、職位、啟用、密碼雜湊、鹽、建立時間、最後登入。
-// 帳號由管理員在網頁「帳號管理」新增／重設密碼（試算表裡只存雜湊，不存密碼）；姓名、職位、啟用也可以直接改試算表。
-// 職位：含「護理」→護理師；含「社工」→社工；含「管理／主任／總監／院長」→管理員。
+// 帳號對應表＝「員工」工作表：在員工那一列填「帳號」和「密碼」就能登入。
+// 密碼一填完就自動加密（存到「密碼雜湊」「鹽」欄），密碼格改成「已設定」，試算表不留原本的密碼。
+// 權限看「系統職位」欄；空白就看「職稱」：含「護理」→護理師；含「社工」→社工；含「執行長／總監／主任／管理／院長」→管理員。
+// 「在職」填 否 就不能登入。舊的「帳號」工作表裡的帳號仍可登入。
 var ACCT = '帳號';
 var ACCT_HEAD = ['帳號', '姓名', '職位', '啟用', '密碼雜湊', '鹽', '建立時間', '最後登入'];
 var SESS_HOURS = 12;                     // 登入後 12 小時內不用再輸入
@@ -755,7 +759,7 @@ var FAMILY_RE = /家屬|家庭|照顧者|決定者|簽約人|聯絡|電話|兒�
 
 function roleOf_(title) {
   var t = String(title || '');
-  return /管理|主任|總監|院長/.test(t) ? 'admin' : /社工/.test(t) ? 'social' : /護理/.test(t) ? 'nurse' : '';
+  return /管理|主任|總監|院長|執行長/.test(t) ? 'admin' : /社工/.test(t) ? 'social' : /護理/.test(t) ? 'nurse' : '';
 }
 function perm_() {
   if (isAdmin_()) return ROLE_PERM.admin;
@@ -801,16 +805,71 @@ function mergePlans_(oldJson, newJson, perm) {
   return JSON.stringify(b);
 }
 
-function acctSheet_() { return sheet_(ACCT, ACCT_HEAD); }
+var STAFF = '員工';
+var ACOLS = ['帳號', '密碼', '系統職位', '密碼雜湊', '鹽', '最後登入'];
+var SET_ = '已設定';
+/** 員工工作表＋欄位位置（1 起算）；缺的帳號欄位自動加在最右邊。 */
+function staffSheet_() {
+  var sh = sheet_(STAFF, ['姓名', '職稱', '部門', '在職']);
+  var w = Math.max(sh.getLastColumn(), 1);
+  var H = sh.getRange(1, 1, 1, w).getValues()[0].map(function (h) { return String(h).replace(/\s+/g, ''); });
+  var miss = ACOLS.filter(function (c) { return H.indexOf(c) < 0; });
+  if (miss.length) {
+    var max = sh.getMaxColumns();
+    if (H.length + miss.length > max) sh.insertColumnsAfter(max, H.length + miss.length - max);
+    miss.forEach(function (c) { H.push(c); sh.getRange(1, H.length, 1, 1).setValues([[c]]); });
+  }
+  var col = {};
+  H.forEach(function (h, i) { if (h && !(h in col)) col[h] = i + 1; });
+  col.name = col['姓名'] || col['名字'] || 0;
+  col.title = col['職稱'] || col['職務'] || col['職類'] || col['角色'] || 0;
+  col.on = col['在職'] || col['狀態'] || 0;
+  return { sh: sh, col: col, w: H.length };
+}
+var ON_RE = /^(是|Y|YES|在職|TRUE|1|啟用)?$/i;
 function accounts_() {
   return cached_('acct', function () {
-    var sh = acctSheet_(), n = sh.getLastRow();
-    if (n < 2) return [];
-    return sh.getRange(2, 1, n - 1, ACCT_HEAD.length).getValues().map(function (r, i) {
-      return { row: i + 2, id: String(r[0]).trim().toLowerCase(), name: String(r[1]).trim(), title: String(r[2]).trim(),
-               on: !/^(否|N|NO|停用|FALSE|0)$/i.test(String(r[3]).trim()), hash: String(r[4]), salt: String(r[5]) };
-    }).filter(function (a) { return a.id; });
+    var out = [], seen = {};
+    var st = staffSheet_(), sh = st.sh, C = st.col, n = sh.getLastRow();
+    var rows = n < 2 ? [] : sh.getRange(2, 1, n - 1, st.w).getValues();
+    var v = function (r, c) { return c ? String(r[c - 1] == null ? '' : r[c - 1]).trim() : ''; };
+    rows.forEach(function (r, i) {
+      var id = v(r, C['帳號']).toLowerCase();
+      if (!id || seen[id]) return;
+      seen[id] = 1;
+      var pw = v(r, C['密碼']);
+      out.push({ sheet: STAFF, row: i + 2, lastCol: C['最後登入'], id: id, name: v(r, C.name), title: v(r, C['系統職位']) || v(r, C.title),
+                 on: ON_RE.test(v(r, C.on)), hash: v(r, C['密碼雜湊']), salt: v(r, C['鹽']), plain: pw && pw !== SET_ ? pw : '' });
+    });
+    var old = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(ACCT);
+    if (old && old.getLastRow() >= 2) {
+      old.getRange(2, 1, old.getLastRow() - 1, ACCT_HEAD.length).getValues().forEach(function (r, i) {
+        var id = String(r[0]).trim().toLowerCase();
+        if (!id || seen[id]) return;
+        seen[id] = 1;
+        out.push({ sheet: ACCT, row: i + 2, lastCol: 8, id: id, name: String(r[1]).trim(), title: String(r[2]).trim(),
+                   on: !/^(否|N|NO|停用|FALSE|0)$/i.test(String(r[3]).trim()), hash: String(r[4]), salt: String(r[5]), plain: '' });
+      });
+    }
+    return out;
   });
+}
+/** 員工表裡新填的密碼：加密存起來，密碼格改成「已設定」。 */
+function hashPlain_() {
+  var st = staffSheet_(), sh = st.sh, C = st.col, n = sh.getLastRow(), done = 0;
+  if (n < 2) return 0;
+  var pws = sh.getRange(2, C['密碼'], n - 1, 1).getValues();
+  pws.forEach(function (x, i) {
+    var pw = String(x[0] == null ? '' : x[0]).trim();
+    if (!pw || pw === SET_) return;
+    var salt = Utilities.getUuid().replace(/-/g, '');
+    sh.getRange(i + 2, C['密碼雜湊'], 1, 1).setNumberFormat('@').setValues([[hash_(pw, salt)]]);
+    sh.getRange(i + 2, C['鹽'], 1, 1).setNumberFormat('@').setValues([[salt]]);
+    sh.getRange(i + 2, C['密碼'], 1, 1).setNumberFormat('@').setValues([[SET_]]);
+    done++;
+  });
+  if (done) { MEMO_ = {}; touch_(); }
+  return done;
 }
 function acctOf_(id) { return accounts_().filter(function (a) { return a.id === id; })[0] || null; }
 function hash_(pw, salt) {
@@ -838,6 +897,7 @@ function login(id, pw) {
   var c = CacheService.getScriptCache(), fk = 'lf_' + id, fails = Number(c.get(fk) || 0);
   if (fails >= 10) throw new Error('locked');
   var a = acctOf_(id);
+  if (a && a.plain) { hashPlain_(); a = acctOf_(id); }
   if (!a || !a.on || !a.salt || !pw || hash_(pw, a.salt) !== a.hash) {
     c.put(fk, String(fails + 1), 600);
     throw new Error('bad_login');
@@ -845,7 +905,7 @@ function login(id, pw) {
   var role = roleOf_(a.title);
   if (!role) throw new Error('no_role');
   c.remove(fk);
-  try { acctSheet_().getRange(a.row, 8).setValue(new Date()); } catch (e) {}
+  try { SpreadsheetApp.getActiveSpreadsheet().getSheetByName(a.sheet).getRange(a.row, a.lastCol).setValue(new Date()); } catch (e) {}
   var exp = Date.now() + SESS_HOURS * 3600e3, body = [id, exp, a.salt.slice(0, 8)].join('|');
   return { token: body + '|' + sign_(body), name: a.name || id, title: a.title, role: role, exp: exp };
 }
@@ -879,7 +939,7 @@ function api(tok, fn, args) {
 /** 管理員：帳號列表（不含密碼雜湊）。 */
 function listAccounts() {
   if (!isAdmin_()) throw new Error('forbidden');
-  return accounts_().map(function (a) { return { id: a.id, name: a.name, title: a.title, on: a.on, role: roleOf_(a.title), hasPw: !!a.hash }; });
+  return accounts_().map(function (a) { return { id: a.id, name: a.name, title: a.title, on: a.on, role: roleOf_(a.title), hasPw: !!(a.hash || a.plain) }; });
 }
 /** 管理員：新增或修改帳號；有填密碼才重設（舊的登入會失效）。 */
 function saveAccount(o) {
@@ -893,19 +953,32 @@ function saveAccount(o) {
   var lock = LockService.getScriptLock();
   lock.waitLock(20000);
   try {
-    var sh = acctSheet_(), a = acctOf_(id);
+    var st = staffSheet_(), sh = st.sh, C = st.col, a = acctOf_(id), row = 0;
     if (!a && !pw) throw new Error('bad_pw');
-    var row = a ? a.row : Math.max(sh.getLastRow(), 1) + 1;
-    sh.getRange(row, 1, 1, 4).setNumberFormat('@').setValues([[id, name, title, o.on === false ? '否' : '是']]);
+    if (a && a.sheet === STAFF) row = a.row;
+    if (!row && name && C.name) {            // 員工表裡同名、還沒有帳號的那一列
+      var n = sh.getLastRow(), rows = n < 2 ? [] : sh.getRange(2, 1, n - 1, st.w).getValues();
+      rows.forEach(function (r, i) { if (!row && String(r[C.name - 1]).trim() === name && !String(r[C['帳號'] - 1]).trim()) row = i + 2; });
+    }
+    var isNew = !row;
+    if (!row) row = Math.max(sh.getLastRow(), 1) + 1;
+    var put = function (c, v) { if (c) sh.getRange(row, c, 1, 1).setNumberFormat('@').setValues([[v]]); };
+    put(C['帳號'], id);
+    if (name) put(C.name, name);
+    if (isNew) put(C.title, title);
+    put(C['系統職位'], title);
+    put(C.on, o.on === false ? '否' : '是');
     if (pw) {
       var salt = Utilities.getUuid().replace(/-/g, '');
-      sh.getRange(row, 5, 1, 2).setNumberFormat('@').setValues([[hash_(pw, salt), salt]]);
+      put(C['密碼雜湊'], hash_(pw, salt)); put(C['鹽'], salt); put(C['密碼'], SET_);
+    } else if (a && a.sheet === ACCT) {        // 從舊「帳號」表搬過來：沿用原本的密碼
+      put(C['密碼雜湊'], a.hash); put(C['鹽'], a.salt); put(C['密碼'], SET_);
     }
-    if (!a) sh.getRange(row, 7).setValue(new Date());
+    if (a && a.sheet === ACCT) SpreadsheetApp.getActiveSpreadsheet().getSheetByName(ACCT).getRange(a.row, 1).setValue('');
   } finally {
     lock.releaseLock();
   }
-  touch_();
   MEMO_ = {};
+  touch_();
   return listAccounts();
 }
