@@ -1343,7 +1343,7 @@ const NAV={cur:null,
   if(v==="pick")v=NAV.cur||(S.owner?"admin":"mine");
   const need={edit:()=>S.edit,detail:()=>S.detail,wkEdit:()=>S.wk,bhEdit:()=>S.bh};
   if(need[v]&&!need[v]())v={edit:"mine",detail:S.detail?.from||(S.owner?"admin":"mine"),wkEdit:"weekly",bhEdit:"behavior"}[v];
-  if(!S.owner&&["admin","daily","roster"].includes(v))v="mine";
+  if(!S.owner&&["admin","daily","roster","accounts"].includes(v))v="mine";if(v==="accounts"&&!window.SITE?.manage)v="admin";
   if(({part2:!CAN("p2"),part3:!CAN("p3"),weekly:!CANK("weekly"),wkEdit:!CANK("weekly"),behavior:!CANK("behavior"),bhEdit:!CANK("behavior")})[v])v="mine";
   NAV.cur=v;S.view=v;S.msg="";render();window.scrollTo(0,0);
  }};
@@ -1353,7 +1353,7 @@ document.getElementById("home")?.addEventListener("click",()=>document.querySele
 try{const h=NAV.H();if(h)h.setChangeHandler(e=>NAV.go(e.state));else addEventListener("popstate",e=>NAV.go(e.state))}catch(e){}
 // ---------- 畫面 ----------
 function tabs(){
- const t=[];if(S.owner)t.push(["admin","管理首頁"]);t.push(["mine","第一部 服務計畫"]);if(CAN("p2"))t.push(["part2","第二部 24小時執行表"]);if(CANK("weekly"))t.push(["weekly","第三部 表A"]);if(CANK("behavior"))t.push(["behavior","第三部 表B"]);if(CAN("p3"))t.push(["part3","第三部 季評值"]);if(S.owner&&window.SITE)t.push(["roster","住民名冊／帳號"]);
+ const t=[];if(S.owner)t.push(["admin","管理首頁"]);t.push(["mine","第一部 服務計畫"]);if(CAN("p2"))t.push(["part2","第二部 24小時執行表"]);if(CANK("weekly"))t.push(["weekly","第三部 表A"]);if(CANK("behavior"))t.push(["behavior","第三部 表B"]);if(CAN("p3"))t.push(["part3","第三部 季評值"]);if(S.owner&&window.SITE)t.push(["roster","住民名冊"]);if(S.owner&&window.SITE?.manage)t.push(["accounts","帳號管理"]);
  const cur=S.view==="edit"?({p2:"part2",p3:"part3"}[S.editPart]||"mine"):S.view==="detail"?(S.detail?.from||"admin"):S.view==="wkEdit"?"weekly":S.view==="bhEdit"?"behavior":S.view;
  $("#tabs").innerHTML=t.map(([v,l])=>`<button class="tab" role="tab" data-tab="${v}" aria-selected="${cur===v}">${l}</button>`).join("");
  // 選中分頁的橙色底線：從上一個分頁滑到新分頁
@@ -1363,7 +1363,7 @@ function tabs(){
  const prev=tabs.at;if(prev){bar.style.transition="none";put(prev[0],prev[1]);bar.offsetWidth;bar.style.transition=""}
  put(sel.offsetLeft,sel.offsetWidth);tabs.at=[sel.offsetLeft,sel.offsetWidth];
 }
-function render(){if(S.view!=="edit")flushAuto();NAV.sync();tabs();if(!S.ready&&S.view!=="edit"){$("#app").innerHTML='<p class="note">載入中…</p>';return}({admin:()=>S.owner?viewHome():viewMine(),mine:()=>S.owner?viewAdmin():viewMine(),edit:viewEdit,detail:viewDetail,weekly:()=>S.owner?viewDaily("wk"):viewWeekly(),wkEdit:viewWkEdit,behavior:()=>S.owner?viewDaily("bh"):viewBehavior(),bhEdit:viewBhEdit,daily:viewDaily,part2:()=>viewPartAll("p2"),part3:()=>viewPartAll("p3"),roster:()=>window.SITE?.renderRoster?.($("#app"))}[S.view]||viewMine)();if(S.view!==S.lastView||S.view==="detail"){S.lastView=S.view;try{window.scrollTo(0,0)}catch(e){}}}
+function render(){if(S.view!=="edit")flushAuto();NAV.sync();tabs();if(!S.ready&&S.view!=="edit"){$("#app").innerHTML='<p class="note">載入中…</p>';return}({admin:()=>S.owner?viewHome():viewMine(),mine:()=>S.owner?viewAdmin():viewMine(),edit:viewEdit,detail:viewDetail,weekly:()=>S.owner?viewDaily("wk"):viewWeekly(),wkEdit:viewWkEdit,behavior:()=>S.owner?viewDaily("bh"):viewBehavior(),bhEdit:viewBhEdit,daily:viewDaily,part2:()=>viewPartAll("p2"),part3:()=>viewPartAll("p3"),roster:()=>window.SITE?.renderRoster?.($("#app")),accounts:()=>window.SITE?.renderAcct?.($("#app"))}[S.view]||viewMine)();if(S.view!==S.lastView||S.view==="detail"){S.lastView=S.view;try{window.scrollTo(0,0)}catch(e){}}}
 
 function rowsAll(){
  const f={draft:x=>x.status!=="submitted",due:x=>{const d=daysTo(x.header?.nextReview);return d!=null&&d<=30}}[S.sf]||(()=>1);

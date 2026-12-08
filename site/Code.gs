@@ -545,7 +545,7 @@ function boot(rid) {
   if (rid && findResident_(String(rid))) out.open = openFrom_(String(rid), vals);
   if (who.admin) {
     out.lists = listsFrom_(vals);
-    try { out.accounts = listAccounts(); } catch (e) { out.accounts = []; }
+    if (canManage_()) try { out.accounts = listAccounts(); } catch (e) { out.accounts = []; }
     try { out.log = getLog(60); } catch (e) { out.log = []; }
   }
   return out;
@@ -637,7 +637,7 @@ function whoami() {
     catch (e) { return { admin: false, noAccess: true, email: Session.getActiveUser().getEmail() }; }
   }
   var p = perm_();
-  return { admin: isAdmin_(), name: SESSION_ ? SESSION_.name : '', title: SESSION_ ? SESSION_.title : '管理員',
+  return { admin: isAdmin_(), manage: canManage_(), name: SESSION_ ? SESSION_.name : '', title: SESSION_ ? SESSION_.title : '管理員',
            role: SESSION_ ? SESSION_.role : 'admin', perm: { secs: p.secs, kinds: p.kinds, family: p.family } };
 }
 
@@ -936,37 +936,62 @@ function api(tok, fn, args) {
   return API_[fn].apply(null, args || []);
 }
 
-/** 管理員：帳號列表（不含密碼雜湊）。 */
+// 帳號管理頁：只有試算表擁有者／共用編輯者（本來就能直接改試算表）和下面這些登入帳號能用
+var ACCT_MANAGERS = ['sanbarbing'];
+function canManage_() { return googleAdmin_() || !!(SESSION_ && ACCT_MANAGERS.indexOf(SESSION_.id) >= 0); }
+/** 帳號管理：員工與帳號列表（不含密碼雜湊）。 */
 function listAccounts() {
-  if (!isAdmin_()) throw new Error('forbidden');
-  return accounts_().map(function (a) { return { id: a.id, name: a.name, title: a.title, on: a.on, role: roleOf_(a.title), hasPw: !!(a.hash || a.plain) }; });
+  if (!canManage_()) throw new Error('forbidden');
+  // 員工表每一列都列出來（還沒開帳號的也列），再加上舊「帳號」表裡的帳號
+  var st = staffSheet_(), sh = st.sh, C = st.col, n = sh.getLastRow(), out = [], seen = {};
+  var rows = n < 2 ? [] : sh.getRange(2, 1, n - 1, st.w).getValues();
+  var v = function (r, c) { return c ? String(r[c - 1] == null ? '' : r[c - 1]).trim() : ''; };
+  rows.forEach(function (r, i) {
+    var id = v(r, C['帳號']).toLowerCase(), name = v(r, C.name), title = v(r, C.title), sys = v(r, C['系統職位']), pw = v(r, C['密碼']);
+    if (!id && !name) return;
+    if (id) seen[id] = 1;
+    out.push({ row: i + 2, id: id, name: name, title: title, sys: sys, dept: v(r, C['部門']), on: ON_RE.test(v(r, C.on)),
+               role: roleOf_(sys || title), hasPw: !!(v(r, C['密碼雜湊']) || (pw && pw !== SET_)), last: v(r, C['最後登入']).slice(0, 16) });
+  });
+  accounts_().forEach(function (a) {
+    if (a.sheet !== ACCT || seen[a.id]) return;
+    out.push({ id: a.id, name: a.name, title: a.title, sys: a.title, dept: '', on: a.on, role: roleOf_(a.title), hasPw: !!a.hash, last: '' });
+  });
+  return out;
 }
 /** 管理員：新增或修改帳號；有填密碼才重設（舊的登入會失效）。 */
 function saveAccount(o) {
-  if (!isAdmin_()) throw new Error('forbidden');
+  if (!canManage_()) throw new Error('forbidden');
   o = o || {};
   var id = String(o.id || '').trim().toLowerCase(), name = String(o.name || '').trim().slice(0, 40),
-      title = String(o.title || '').trim().slice(0, 20), pw = String(o.pw || '');
+      title = String(o.title || '').trim().slice(0, 20), pw = String(o.pw || ''), jobTitle = '';
   if (!/^[a-z0-9_.@-]{2,40}$/.test(id)) throw new Error('bad_id');
-  if (!roleOf_(title)) throw new Error('bad_title');
   if (pw && pw.length < 6) throw new Error('bad_pw');
   var lock = LockService.getScriptLock();
   lock.waitLock(20000);
   try {
     var st = staffSheet_(), sh = st.sh, C = st.col, a = acctOf_(id), row = 0;
     if (!a && !pw) throw new Error('bad_pw');
-    if (a && a.sheet === STAFF) row = a.row;
+    var r0 = Number(o.row) || 0;
+    if (r0 >= 2 && r0 <= sh.getLastRow() && C.name && String(sh.getRange(r0, C.name).getValues()[0][0]).trim() === name) row = r0;
+    if (!row && a && a.sheet === STAFF) row = a.row;
     if (!row && name && C.name) {            // 員工表裡同名、還沒有帳號的那一列
       var n = sh.getLastRow(), rows = n < 2 ? [] : sh.getRange(2, 1, n - 1, st.w).getValues();
       rows.forEach(function (r, i) { if (!row && String(r[C.name - 1]).trim() === name && !String(r[C['帳號'] - 1]).trim()) row = i + 2; });
     }
     var isNew = !row;
     if (!row) row = Math.max(sh.getLastRow(), 1) + 1;
+    else jobTitle = String(sh.getRange(row, C.title || 1).getValues()[0][0] || '').trim();
+    if (!roleOf_(title || jobTitle)) throw new Error('bad_title');
+    if (C['帳號']) {                         // 帳號不能和別人重複
+      var ids = sh.getLastRow() < 2 ? [] : sh.getRange(2, C['帳號'], sh.getLastRow() - 1, 1).getValues();
+      ids.forEach(function (x, i) { if (String(x[0]).trim().toLowerCase() === id && i + 2 !== row) throw new Error('dup_id'); });
+    }
     var put = function (c, v) { if (c) sh.getRange(row, c, 1, 1).setNumberFormat('@').setValues([[v]]); };
     put(C['帳號'], id);
     if (name) put(C.name, name);
     if (isNew) put(C.title, title);
-    put(C['系統職位'], title);
+    put(C['系統職位'], title === jobTitle ? '' : title);
     put(C.on, o.on === false ? '否' : '是');
     if (pw) {
       var salt = Utilities.getUuid().replace(/-/g, '');
