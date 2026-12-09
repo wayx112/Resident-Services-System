@@ -365,8 +365,8 @@ h2.sec{font-size:24px;margin:32px 0 12px;color:var(--accent)}
    <div class="rs-err" id="rsLoginErr"></div><p><button class="btn" type="submit" style="width:100%;min-height:52px">登入</button></p></form></div>`;
   document.body.appendChild(el);const id=el.querySelector("#rsLoginId"),pw=el.querySelector("#rsLoginPw"),er=el.querySelector("#rsLoginErr");(id.value?pw:id).focus();
   el.querySelector("#rsLoginF").onsubmit=async ev=>{ev.preventDefault();if(!id.value.trim()||!pw.value)return;const b=ev.target.querySelector("[type=submit]");b.disabled=true;b.textContent="登入中…";er.textContent="";
-   try{let x=await raw("login",id.value.trim(),pw.value);if(x.must)x=await mustChange(el,x,pw.value);store.set("rs_sess",x);store.set("rs_lastid",id.value.trim());el.remove();done(x)}
-   catch(e){er.textContent=/locked/.test(e.message)?"密碼錯太多次，請 10 分鐘後再試。":/no_role/.test(e.message)?"這個帳號沒有設定職位，請管理員到帳號管理設定。":/bad_login/.test(e.message)?"帳號或密碼不正確。":"無法登入，請檢查網路後再試。";pw.select();b.disabled=false;b.textContent="登入"}}})}
+   try{let x=await raw("login",id.value.trim(),pw.value);if(x.must)x=await mustChange(el,x,pw.value);store.set("rs_sess",x);touchAct();store.set("rs_lastid",id.value.trim());el.remove();done(x)}
+   catch(e){er.textContent=/locked/.test(e.message)?"密碼錯太多次，請稍後再試，或請管理員重設密碼。":/no_role/.test(e.message)?"這個帳號沒有設定職位，請管理員到帳號管理設定。":/bad_login/.test(e.message)?"帳號或密碼不正確。":"無法登入，請檢查網路後再試。";pw.select();b.disabled=false;b.textContent="登入"}}})}
  // 第一次登入（密碼是管理員設的或在試算表打的）：一定要換成自己的新密碼
  function mustChange(el,x,oldPw){return new Promise(done=>{
   el.innerHTML=`<div class="in" style="max-width:480px"><h2>請設定自己的新密碼</h2><p class="note">這是第一次登入，原本的密碼是別人設的，請換成只有你知道的密碼（至少 8 個字）。</p>
@@ -381,6 +381,11 @@ h2.sec{font-size:24px;margin:32px 0 12px;color:var(--accent)}
  const logout=async()=>{await flushOut().catch(()=>{});const n=Object.keys(outbox()).length;
   if(n&&!confirm(`還有 ${n} 份資料沒上傳（可能是沒有網路）。現在登出，這些資料會從這台平板刪除，確定要登出嗎？`))return;
   store.set("rs_outbox",null);store.set("rs_sess",null);store.set("rs_cred",null);store.set("rs_boot",null);location.reload()};
+ // 共用平板：閒置 30 分鐘自動登出。還有沒上傳的資料（沒網路）時先不登出，免得資料被刪
+ const IDLE=30*60e3,touchAct=()=>{try{localStorage.setItem("rs_act",String(Date.now()))}catch(e){}},lastAct=()=>{try{return +localStorage.getItem("rs_act")||0}catch(e){return 0}};
+ let actT=0;["pointerdown","keydown","input"].forEach(t=>addEventListener(t,()=>{if(Date.now()-actT>15e3){actT=Date.now();touchAct()}},{capture:true,passive:true}));
+ const idleOut=async()=>{if(!sess()||Date.now()-lastAct()<IDLE)return;await flushOut().catch(()=>{});if(Object.keys(outbox()).length)return;store.set("rs_sess",null);store.set("rs_cred",null);store.set("rs_boot",null);location.reload()};
+ setInterval(idleOut,60e3);document.addEventListener("visibilitychange",()=>{if(!document.hidden)idleOut()});
  // 床號「1F-5番茄-A」→ 房間「番茄」（1F），床位「A」；沒有房間的歸到「其他」
  function roomOf(bed){const p=String(bed||"").split("-").map(x=>x.trim()).filter(Boolean);
   if(p.length<2)return{key:"_none",label:"未分房",floor:"",sort:"zzzz",bed:b=>b};
@@ -538,7 +543,7 @@ h2.sec{font-size:24px;margin:32px 0 12px;color:var(--accent)}
      ${isNew?"":`<label><input type="radio" name="sys" value="" ${!a.sys?"checked":""} ${byTitle?"":"disabled"}><span>依職稱${byTitle?`（${byTitle}）`:"（這個職稱不能登入）"}</span></label>`}
      ${[["系統管理員","admin"],["管理員","admin"],["護理師","nurse"],["社工","social"]].map(([l,k])=>`<label><input type="radio" name="sys" value="${l}" ${(l==="系統管理員"?a.mgr:a.sys&&!a.mgr&&a.role===k)||isNew&&k==="nurse"?"checked":""}><span class="ac-role r-${k}">${l}</span></label>`).join("")}
     </fieldset>
-    <label class="f"><span class="lab">${a.hasPw?"重設密碼":"密碼"} <span class="hint">${a.hasPw?"不改請留空":"至少 6 個字"}</span></span><input name="pw" type="text" autocomplete="off" maxlength="60"></label>
+    <label class="f"><span class="lab">${a.hasPw?"重設密碼":"密碼"} <span class="hint">${a.hasPw?"不改請留空":"至少 8 個字"}</span></span><input name="pw" type="text" autocomplete="off" maxlength="60"></label>
     <label class="ac-on"><input type="checkbox" name="on" ${a.on?"checked":""}><span>可以登入（取消＝停用，試算表「在職」會改成「否」）</span></label>
     <div class="rs-err" id="acErr"></div>
     <div class="row"><button class="btn" type="submit">儲存</button><button class="btn ghost" type="button" id="acX">取消</button></div></form></div>`;
@@ -549,11 +554,13 @@ h2.sec{font-size:24px;margin:32px 0 12px;color:var(--accent)}
    const name=isNew?f.name.value.trim():a.name;if(!name){err.textContent="請填姓名。";return}
    b.disabled=true;b.textContent="儲存中…";err.textContent="";
    try{SITE.accounts=await call("saveAccount",{row:a.row||0,id:f.id.value,name,title:sys,pw:f.pw.value,on:f.on.checked});el.remove();SITE.renderAcct(app)}
-   catch(e){b.disabled=false;b.textContent="儲存";err.textContent=/bad_id/.test(e.message)?"帳號請用 2–40 個英文字母、數字或 . _ - @。":/dup_id/.test(e.message)?"這個帳號已經有人用了，請換一個。":/bad_pw/.test(e.message)?"密碼至少 6 個字（第一次開通一定要設密碼）。":/bad_title/.test(e.message)?"請選擇權限。":"儲存失敗，請稍後再試。"}};
+   catch(e){b.disabled=false;b.textContent="儲存";err.textContent=/bad_id/.test(e.message)?"帳號請用 2–40 個英文字母、數字或 . _ - @。":/dup_id/.test(e.message)?"這個帳號已經有人用了，請換一個。":/bad_pw/.test(e.message)?"密碼至少 8 個字（第一次開通一定要設密碼）。":/bad_title/.test(e.message)?"請選擇權限。":"儲存失敗，請稍後再試。"}};
  }
  // ---------- 啟動 ----------
  const ready=(async()=>{
   // 進網頁只呼叫伺服器一次：身分、名冊、員工、填寫狀態，記住的住民連同表單，管理員連同全部資料
+  if(sess()&&Date.now()-lastAct()>IDLE&&!Object.keys(outbox()).length){store.set("rs_sess",null);store.set("rs_cred",null);store.set("rs_boot",null)}
+  touchAct();
   const saved=store.get("rs_cred");
   const whenDom0=()=>new Promise(r=>document.getElementById("app")?r():document.addEventListener("DOMContentLoaded",r,{once:true}));
   // 先用這台平板上次的名冊畫出選住民畫面，伺服器資料回來再更新
