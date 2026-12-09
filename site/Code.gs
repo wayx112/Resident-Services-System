@@ -33,13 +33,20 @@ function doGet() {
 
 // 執行身分＝開啟者本人時（管理網址），active 與 effective 相同；
 // 在填表網址（以擁有者身分執行），只有擁有者本人才會相同。
-var ADMIN_MEMO_ = null;
+var ADMIN_MEMO_ = null, NO_ACCESS_ = false;
 function isAdmin_() { return googleAdmin_() || !!(SESSION_ && SESSION_.role === 'admin'); }
+// 在「管理-其他」網址（任何 Google 帳號都打得開），每個人都是 active＝effective；
+// 資料有放快取，所以一定要不經快取、真的讀一次試算表，讀得到才算管理員（沒被共用的人在這裡就會被擋）
 function googleAdmin_() {
   if (ADMIN_MEMO_ != null) return ADMIN_MEMO_;
   var active = Session.getActiveUser().getEmail();
   var effective = Session.getEffectiveUser().getEmail();
-  return (ADMIN_MEMO_ = !!active && active === effective);
+  var ok = !!active && active === effective;
+  if (ok) {
+    try { SpreadsheetApp.getActiveSpreadsheet().getSheets()[0].getRange(1, 1).getValue(); }
+    catch (e) { ok = false; NO_ACCESS_ = true; }
+  }
+  return (ADMIN_MEMO_ = ok);
 }
 
 function sheet_(name, head) {
@@ -104,6 +111,7 @@ function cached_(key, fn) {
 }
 /** 試算表被人手動修改（員工、名冊、基本資料…）時也換版本號，網站下次讀到的是新資料。 */
 function onEdit(e) {
+  if (!e || !e.range || typeof e.range.getSheet !== 'function') return;   // 只有試算表真的被編輯時才做（網頁呼叫不算）
   try { if (e && e.range && e.range.getSheet().getName() === STAFF) hashPlain_(); } catch (err) {}
   touch_();
 }
@@ -606,9 +614,11 @@ function logChange_(kind, rid, oldJson, newJson, who) {
     if (!sh) { sh = ss.insertSheet(LOG); sh.appendRow(['時間', '修改人', '住民', '床號', '表單', '動作', '內容']); sh.setFrozenRows(1); }
     var t = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd HH:mm:ss');
     var by = SESSION_ ? SESSION_.name + '（' + SESSION_.title + '）' : isAdmin_() ? ((who ? who + '／' : '') + Session.getActiveUser().getEmail()) : (who || '（未填姓名）');
-    acts.forEach(function (x) { sh.appendRow([t, String(by).slice(0, 80), r.name || rid, r.bedNo || '', KIND_NAME[kind], x[0], x[1]]); });
+    acts.forEach(function (x) { sh.appendRow([t, String(by).slice(0, 80), r.name || rid, r.bedNo || '', KIND_NAME[kind], x[0], x[1]].map(txt_)); });
   } catch (e) { console.warn('修改紀錄失敗：' + e); }
 }
+/** 寫進試算表的文字開頭是 = + - @ 時前面加 '，才不會被當成公式。 */
+function txt_(v) { v = String(v == null ? '' : v); return /^[=+\-@]/.test(v) ? "'" + v : v; }
 function itemLabel_(kind, x) {
   x = x || {};
   if (kind === 'plans') return (x.header && (x.header.planType || '') + ' ' + (x.header.planDate || '')) || '';
@@ -645,11 +655,7 @@ function listsFrom_(vals) {
 
 /** 目前開啟的人是不是管理員。 */
 function whoami() {
-  if (!isAdmin_() && !SESSION_) return { admin: false };
-  if (googleAdmin_()) {
-    try { docs_(); }               // 確認這個帳號真的打得開試算表
-    catch (e) { return { admin: false, noAccess: true, email: Session.getActiveUser().getEmail() }; }
-  }
+  if (!isAdmin_() && !SESSION_) return NO_ACCESS_ ? { admin: false, noAccess: true, email: Session.getActiveUser().getEmail() } : { admin: false };
   var p = perm_();
   return { admin: isAdmin_(), manage: canManage_(), name: SESSION_ ? SESSION_.name : '', title: SESSION_ ? SESSION_.title : '管理員',
            role: SESSION_ ? SESSION_.role : 'admin', perm: { secs: p.secs, kinds: p.kinds, family: p.family } };
@@ -671,7 +677,7 @@ var STAT_NUM = [['s1.barthel', '巴氏量表（分）'], ['s4.spmsq', 'SPMSQ 錯
 function onOpen() {
   SpreadsheetApp.getUi().createMenu('住民服務').addItem('更新統計', 'refreshStats').addToUi();
 }
-function refreshStats() { rebuildStats_(); }
+function refreshStats() { if (!googleAdmin_()) throw new Error('forbidden'); rebuildStats_(); }
 
 function allForms_() {
   var sh = docs_();
@@ -910,12 +916,15 @@ function sign_(body) { return Utilities.base64EncodeWebSafe(Utilities.computeHma
 function login(id, pw) {
   id = nid_(id);
   pw = String(pw || '');
-  var c = CacheService.getScriptCache(), fk = 'lf_' + id, fails = Number(c.get(fk) || 0);
-  if (fails >= 10) throw new Error('locked');
+  // 同一帳號錯 5 次後，每次要等的時間加倍（2、4、8…最多 60 分鐘），6 小時沒錯才歸零，猜密碼一天只能試幾十次
+  var c = CacheService.getScriptCache(), fk = 'lf_' + id, f = {};
+  try { f = JSON.parse(c.get(fk) || '{}') || {}; } catch (e) {}
+  var fails = Number(f.n) || 0;
+  if (fails >= 5 && Date.now() - (Number(f.t) || 0) < Math.min(Math.pow(2, fails - 4), 60) * 60e3) throw new Error('locked');
   var a = acctOf_(id);
   if (a && a.plain) { hashPlain_(); a = acctOf_(id); }
   if (!a || !a.on || !a.salt || !pw || hash_(pw, a.salt) !== a.hash) {
-    c.put(fk, String(fails + 1), 600);
+    c.put(fk, JSON.stringify({ n: fails + 1, t: Date.now() }), 21600);
     throw new Error('bad_login');
   }
   var role = roleOf_(a.title);
@@ -1004,7 +1013,7 @@ function saveAccount(o) {
   var id = nid_(o.id), name = String(o.name || '').trim().slice(0, 40),
       title = String(o.title || '').trim().slice(0, 20), pw = String(o.pw || ''), jobTitle = '';
   if (!/^[a-z0-9_.@-]{2,40}$/.test(id)) throw new Error('bad_id');
-  if (pw && pw.length < 6) throw new Error('bad_pw');
+  if (pw && pw.length < 8) throw new Error('bad_pw');
   var lock = LockService.getScriptLock();
   lock.waitLock(20000);
   try {
@@ -1034,6 +1043,7 @@ function saveAccount(o) {
     if (pw) {
       var salt = Utilities.getUuid().replace(/-/g, '');
       put(C['密碼雜湊'], hash_(pw, salt)); put(C['鹽'], salt); put(C['密碼'], PEND_);
+      try { CacheService.getScriptCache().remove('lf_' + id); } catch (e) {}   // 管理員重設密碼＝解除鎖定
     } else if (a && a.sheet === ACCT) {        // 從舊「帳號」表搬過來：沿用原本的密碼
       put(C['密碼雜湊'], a.hash); put(C['鹽'], a.salt); put(C['密碼'], SET_);
     }
