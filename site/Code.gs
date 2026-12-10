@@ -1006,30 +1006,32 @@ function saveAccount(o) {
   o = o || {};
   var id = nid_(o.id), name = String(o.name || '').trim().slice(0, 40),
       title = String(o.title || '').trim().slice(0, 20), pw = String(o.pw || ''), jobTitle = '';
-  if (!/^[a-z0-9_.@-]{2,40}$/.test(id)) throw new Error('bad_id');
+  // 帳號可以先空著：系統管理員可以先設好某人的權限，之後再開帳號
+  if (id && !/^[a-z0-9_.@-]{2,40}$/.test(id)) throw new Error('bad_id');
+  if (!id && pw) throw new Error('need_id');
+  if (!id && !name) throw new Error('bad_name');
   if (pw && pw.length < 6) throw new Error('bad_pw');
   var lock = LockService.getScriptLock();
   lock.waitLock(20000);
   try {
-    var st = staffSheet_(), sh = st.sh, C = st.col, a = acctOf_(id), row = 0;
-    if (!a && !pw) throw new Error('bad_pw');
+    var st = staffSheet_(), sh = st.sh, C = st.col, a = id ? acctOf_(id) : null, row = 0;
     var r0 = Number(o.row) || 0;
     if (r0 >= 2 && r0 <= sh.getLastRow() && C.name && String(sh.getRange(r0, C.name).getValues()[0][0]).trim() === name) row = r0;
     if (!row && a && a.sheet === STAFF) row = a.row;
     if (!row && name && C.name) {            // 員工表裡同名、還沒有帳號的那一列
       var n = sh.getLastRow(), rows = n < 2 ? [] : sh.getRange(2, 1, n - 1, st.w).getValues();
-      rows.forEach(function (r, i) { if (!row && String(r[C.name - 1]).trim() === name && !String(r[C['帳號'] - 1]).trim()) row = i + 2; });
+      rows.forEach(function (r, i) { if (!row && String(r[C.name - 1]).trim() === name && (!id || !String(r[C['帳號'] - 1]).trim())) row = i + 2; });
     }
     var isNew = !row;
     if (!row) row = Math.max(sh.getLastRow(), 1) + 1;
     else jobTitle = String(sh.getRange(row, C.title || 1).getValues()[0][0] || '').trim();
-    if (!roleOf_(title || jobTitle)) throw new Error('bad_title');
-    if (C['帳號']) {                         // 帳號不能和別人重複
+    if (id && !roleOf_(title || jobTitle)) throw new Error('bad_title');
+    if (id && C['帳號']) {                         // 帳號不能和別人重複
       var ids = sh.getLastRow() < 2 ? [] : sh.getRange(2, C['帳號'], sh.getLastRow() - 1, 1).getValues();
       ids.forEach(function (x, i) { if (nid_(x[0]) === id && i + 2 !== row) throw new Error('dup_id'); });
     }
     var put = function (c, v) { if (c) sh.getRange(row, c, 1, 1).setNumberFormat('@').setValues([[v]]); };
-    put(C['帳號'], id);
+    if (id) put(C['帳號'], id);
     if (name) put(C.name, name);
     if (isNew) put(C.title, title);
     put(C['系統職位'], title === jobTitle ? '' : title);

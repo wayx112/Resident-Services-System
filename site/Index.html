@@ -510,12 +510,12 @@ h2.sec{font-size:24px;margin:32px 0 12px;color:var(--accent)}
   el.innerHTML=`<div class="in"><h2>${isNew?"新增人員":esc(a.name)}</h2><p class="note">${isNew?"新增的人會加到試算表「員工」最下面。":esc([a.title,a.dept].filter(Boolean).join("・"))}</p>
    <form id="acF" novalidate>
     ${isNew?`<label class="f"><span class="lab">姓名</span><input name="name" maxlength="40" autocomplete="off"></label>`:""}
-    <label class="f"><span class="lab">帳號 <span class="hint">英文字母或數字，登入時輸入；也可以填 email，@ 後面打不打都可以登入</span></span><input name="id" value="${esc(a.id)}" autocapitalize="off" autocomplete="off" spellcheck="false" maxlength="40" placeholder="例：nurse01"></label>
+    <label class="f"><span class="lab">帳號 <span class="hint">英文字母或數字；也可以填 email，@ 後面打不打都可以登入。可以先空著，只設定權限</span></span><input name="id" value="${esc(a.id)}" autocapitalize="off" autocomplete="off" spellcheck="false" maxlength="40" placeholder="例：nurse01"></label>
     <fieldset class="ac-pick"><legend class="lab">權限</legend>
      ${isNew?"":`<label><input type="radio" name="sys" value="" ${!a.sys?"checked":""} ${byTitle?"":"disabled"}><span>依職稱${byTitle?`（${byTitle}）`:"（這個職稱不能登入）"}</span></label>`}
      ${[["系統管理員","admin"],["管理員","admin"],["護理師","nurse"],["社工","social"]].map(([l,k])=>`<label><input type="radio" name="sys" value="${l}" ${(l==="系統管理員"?a.mgr:a.sys&&!a.mgr&&a.role===k)||isNew&&k==="nurse"?"checked":""}><span class="ac-role r-${k}">${l}</span></label>`).join("")}
     </fieldset>
-    <label class="f"><span class="lab">${a.hasPw?"重設密碼":"密碼"} <span class="hint">${a.hasPw?"不改請留空":"至少 6 個字"}</span></span><input name="pw" type="text" autocomplete="off" maxlength="60"></label>
+    <label class="f"><span class="lab">${a.hasPw?"重設密碼":"密碼"} <span class="hint">${a.hasPw?"不改請留空":"至少 6 個字；還沒有帳號就先空著"}</span></span><input name="pw" type="text" autocomplete="off" maxlength="60"></label>
     <label class="ac-on"><input type="checkbox" name="on" ${a.on?"checked":""}><span>可以登入（取消＝停用，試算表「在職」會改成「否」）</span></label>
     <div class="rs-err" id="acErr"></div>
     <div class="row"><button class="btn" type="submit">儲存</button><button class="btn ghost" type="button" id="acX">取消</button></div></form></div>`;
@@ -526,7 +526,7 @@ h2.sec{font-size:24px;margin:32px 0 12px;color:var(--accent)}
    const name=isNew?f.name.value.trim():a.name;if(!name){err.textContent="請填姓名。";return}
    b.disabled=true;b.textContent="儲存中…";err.textContent="";
    try{SITE.accounts=await call("saveAccount",{row:a.row||0,id:f.id.value,name,title:sys,pw:f.pw.value,on:f.on.checked});el.remove();SITE.renderAcct(app)}
-   catch(e){b.disabled=false;b.textContent="儲存";err.textContent=/bad_id/.test(e.message)?"帳號請用 2–40 個英文字母、數字或 . _ - @。":/dup_id/.test(e.message)?"這個帳號已經有人用了，請換一個。":/bad_pw/.test(e.message)?"密碼至少 6 個字（第一次開通一定要設密碼）。":/bad_title/.test(e.message)?"請選擇權限。":"儲存失敗，請稍後再試。"}};
+   catch(e){b.disabled=false;b.textContent="儲存";err.textContent=/bad_id/.test(e.message)?"帳號請用 2–40 個英文字母、數字或 . _ - @。":/dup_id/.test(e.message)?"這個帳號已經有人用了，請換一個。":/need_id/.test(e.message)?"要設密碼，請先填帳號。":/bad_name/.test(e.message)?"請填姓名。":/bad_pw/.test(e.message)?"密碼至少 6 個字。":/bad_title/.test(e.message)?"有帳號的人要選一個能登入的權限。":"儲存失敗，請稍後再試。"}};
  }
 
  // ---------- 系統管理員：職位權限（每個職位看得到哪些區段） ----------
