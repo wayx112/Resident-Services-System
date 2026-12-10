@@ -545,7 +545,10 @@ function boot(rid) {
   if (rid && findResident_(String(rid))) out.open = openFrom_(String(rid), vals);
   if (who.admin) {
     out.lists = listsFrom_(vals);
-    if (canManage_()) try { out.accounts = listAccounts(); } catch (e) { out.accounts = []; }
+    if (canManage_()) {
+      try { out.accounts = listAccounts(); } catch (e) { out.accounts = []; }
+      try { out.rolePerm = getRolePerm(); } catch (e) {}
+    }
     try { out.log = getLog(60); } catch (e) { out.log = []; }
   }
   return out;
@@ -763,7 +766,36 @@ function roleOf_(title) {
 }
 function perm_() {
   if (isAdmin_()) return ROLE_PERM.admin;
-  return SESSION_ ? ROLE_PERM[SESSION_.role] : null;
+  return SESSION_ ? rolePerm_()[SESSION_.role] : null;
+}
+// ---------- 職位權限：系統管理員可以在「職位權限」頁修改護理師、社工看得到的內容（存在指令碼屬性 rolePerm） ----------
+var PERM_SECS = ['s1', 's2', 's3', 's4', 's5', 's6', 's7', 's8', 's9', 's10', 's11', 's12', 's13', 's14', 's15', 'p2', 'p3'];
+var PERM_KINDS = ['weekly', 'behavior'];
+function cleanPerm_(o, def) {
+  o = o || {};
+  var secs = (o.secs instanceof Array ? o.secs : def.secs).filter(function (x) { return PERM_SECS.indexOf(x) >= 0; });
+  if (secs.indexOf('p2') >= 0) secs.push('p2t');                      // 第二部的紅線與時間表一起
+  var kinds = (o.kinds instanceof Array ? o.kinds : def.kinds).filter(function (x) { return PERM_KINDS.indexOf(x) >= 0; });
+  return { secs: secs, kinds: ['plans'].concat(kinds), family: o.family == null ? def.family : !!o.family };
+}
+function rolePerm_() {
+  var saved = {};
+  try { saved = JSON.parse(prop_('rolePerm') || '{}') || {}; } catch (e) {}
+  return { nurse: cleanPerm_(saved.nurse, ROLE_PERM.nurse), social: cleanPerm_(saved.social, ROLE_PERM.social), admin: ROLE_PERM.admin };
+}
+/** 職位權限：目前設定與預設值。 */
+function getRolePerm() {
+  if (!canManage_()) throw new Error('forbidden');
+  return { cur: rolePerm_(), def: { nurse: cleanPerm_(null, ROLE_PERM.nurse), social: cleanPerm_(null, ROLE_PERM.social) } };
+}
+/** 職位權限：儲存（null＝恢復預設）。管理員一律全部，不能改。 */
+function setRolePerm(o) {
+  if (!canManage_()) throw new Error('forbidden');
+  if (o == null) props_().deleteProperty('rolePerm');
+  else props_().setProperty('rolePerm', JSON.stringify({ nurse: cleanPerm_(o.nurse, ROLE_PERM.nurse), social: cleanPerm_(o.social, ROLE_PERM.social) }));
+  PROPS_MEMO_ = null;
+  touch_();
+  return getRolePerm();
 }
 function secOk_(perm, key) { return perm.secs === '*' || perm.secs.indexOf(String(key).split('.')[0]) >= 0; }
 var blank_ = function (v) { return v == null || v === '' || (v instanceof Array && !v.length); };
@@ -924,7 +956,7 @@ var API_ = {
   boot: boot, getRosterPublic: getRosterPublic, getRoster: getRoster, setRoster: setRoster, saveBasic: saveBasic,
   getStaff: getStaff, addResident: addResident, openResident: openResident, getDoc: getDoc, setDoc: setDoc,
   getVersion: getVersion, listKind: listKind, getStatus: getStatus, openAll: openAll, listAll: listAll, getLog: getLog,
-  listAccounts: listAccounts, saveAccount: saveAccount
+  listAccounts: listAccounts, saveAccount: saveAccount, getRolePerm: getRolePerm, setRolePerm: setRolePerm
 };
 function api(tok, fn, args) {
   if (!Object.prototype.hasOwnProperty.call(API_, fn)) throw new Error('bad_fn');

@@ -48,7 +48,7 @@
  async function fireAllCols(){const ks=Object.keys(colL).filter(k=>colL[k]&&colL[k].length);if(ks.length>1){try{const o=await call("listAll");SITE.log=o.log||SITE.log;delete o.log;Object.assign(primeC,o)}catch(e){}}ks.forEach(fireCol)}
  setInterval(()=>poll(false),15000);
  document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")poll(false)});
- document.addEventListener("click",e=>{const t=e.target.closest&&e.target.closest("[data-tab]");if(t&&t.dataset.tab==="accounts")SITE.accounts=null;if(t&&/^(admin|daily)$/.test(t.dataset.tab)){fireAllCols();refreshRoster()}},true);
+ document.addEventListener("click",e=>{const t=e.target.closest&&e.target.closest("[data-tab]");if(t&&t.dataset.tab==="accounts")SITE.accounts=null;if(t&&t.dataset.tab==="perm"){SITE.rolePerm=null;pdraft=null}if(t&&/^(admin|daily)$/.test(t.dataset.tab)){fireAllCols();refreshRoster()}},true);
  async function refreshRoster(){try{SITE.roster=await call("getRosterPublic",passVal())}catch(e){}}
  const db={
   doc:path=>({path,id:path.split("/").pop(),
@@ -80,6 +80,10 @@
 .ac-role{display:inline-block;flex:none;font-size:14px;font-weight:700;border-radius:999px;padding:2px 10px;white-space:nowrap;border:1px solid}.r-admin{color:var(--accent);border-color:var(--accent)}.r-nurse{color:var(--accent2);border-color:var(--accent2)}.r-social{color:var(--ink);border-color:var(--ink)}.r-none{color:var(--mute);border-color:var(--line)}
 .ac-pick{border:0;padding:0;margin:0;display:flex;flex-wrap:wrap;gap:8px}.ac-pick legend{margin-bottom:8px}.ac-pick label{display:flex;gap:8px;align-items:center;border:1px solid var(--line);border-radius:var(--r2);padding:8px 14px;min-height:48px;cursor:pointer;background:var(--surface)}.ac-pick input{width:20px;height:20px;min-height:0}.ac-pick label:has(input:disabled){opacity:.5}
 .ac-on{display:flex;gap:10px;align-items:center;min-height:48px}.ac-on input{width:22px;height:22px;min-height:0}
+.pm-roles{display:grid;gap:8px;margin:16px 0;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))}.pm-roles>div{display:flex;gap:12px;align-items:flex-start;background:var(--surface);border:1px solid var(--line);border-radius:var(--r2);padding:12px 16px}.pm-roles p{margin:0}
+.pm-wrap{background:var(--surface);border:1px solid var(--line);border-radius:var(--r2)}.pm{width:100%;border-collapse:collapse}.pm th,.pm td{padding:6px 12px;vertical-align:middle;border-bottom:1px solid var(--line);text-align:center}.pm thead th{position:sticky;top:0;background:var(--surface);z-index:1}.pm .pm-l,.pm thead th:first-child{text-align:left}.pm-g th{text-align:left;color:var(--accent);font-size:16px;padding-top:16px;background:var(--bg)}
+.pm-c{display:inline-flex;align-items:center;justify-content:center;width:48px;height:44px;cursor:pointer}.pm-c input{width:24px;height:24px;min-height:0;accent-color:var(--accent)}.pm-fix{color:var(--mute);font-size:18px}
+.pm-bar{position:sticky;bottom:0;display:flex;gap:8px;flex-wrap:wrap;align-items:center;padding:12px 0;background:var(--bg);margin-top:8px}
 #rsPick{position:fixed;inset:0;z-index:50;background:var(--bg);overflow:auto;padding:24px max(5vw,16px) 48px}#rsPick .in{max-width:900px;margin:0 auto}#rsPick h2{font-size:26px;margin:0 0 4px}
 #rsRooms,#rsSt{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}#rsSt .chip[aria-pressed=true],#rsRooms .chip[aria-pressed=true]{background:var(--accent);color:var(--onaccent);border-color:var(--accent);font-weight:700}
 #rsList{display:grid;gap:16px;margin-top:12px}.rs-room h3{display:flex;gap:12px;align-items:baseline;margin:8px 0 8px;font-size:20px;color:var(--accent)}.rs-g{display:grid;gap:8px;grid-template-columns:repeat(auto-fill,minmax(min(100%,220px),1fr))}.rs-g button{display:flex;gap:12px;align-items:center;text-align:left;font:inherit;font-size:19px;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:var(--r2);padding:0 16px;cursor:pointer;height:64px;overflow:hidden}.rs-g .nm{flex:1 1 auto;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.rs-g button:hover{border-color:var(--accent)}#rsList .bed{min-width:2em;color:var(--mute);font-variant-numeric:tabular-nums}
@@ -283,12 +287,7 @@
   const sub=a=>a.id?(a.hasPw?`帳號 <b>${esc(a.id)}</b>`:`帳號 <b>${esc(a.id)}</b>・<span style="color:var(--coral)">還沒設密碼</span>`):"尚未開通";
   app.innerHTML=`<div class="ac-head"><div><h2>帳號管理</h2><p class="note">帳號對應表就是試算表的「員工」工作表。點一位員工就能開通帳號、設定權限或重設密碼；也可以直接在試算表填「帳號」「密碼」欄。</p></div>
     <div class="ac-stats"><div><b>${n.ok}</b><span>已開通</span></div><div><b>${n.none}</b><span>未開通</span></div><div><b>${n.off}</b><span>停用</span></div></div></div>
-   <details class="ac-help"><summary>各職位看得到什麼？</summary><div class="ac-rules">
-    <div><span class="ac-role r-admin">系統管理員</span><p>管理員的全部權限，再加上這個「帳號管理」頁。</p></div>
-    <div><span class="ac-role r-admin">管理員</span><p>主任、總監、執行長。全部內容，加上管理首頁、Excel／Word 匯出、住民名冊。</p></div>
-    <div><span class="ac-role r-nurse">護理師</span><p>第一部的護理區段（三～十、十四）、第二部 24 小時執行表、季評值、表A。看不到家屬資料。</p></div>
-    <div><span class="ac-role r-social">社工</span><p>基本資訊、服務目標、心靈、情緒、附加備註、表B，看得到家屬資料。</p></div>
-    <p class="note">十五、共同確認簽名大家都看得到。權限預設依「職稱」判斷，其他職稱（照服員、營養師…）要登入就在設定裡指定權限。</p></div></details>
+   <p class="note" style="margin:12px 0">各職位看得到哪些內容，在「職位權限」分頁設定。權限預設依「職稱」判斷；照服員、營養師等其他職稱要登入，就在個人設定裡指定權限。</p>
    <div class="ac-tools"><input id="acQ" type="search" placeholder="搜尋姓名、職稱、部門或帳號" value="${esc(aq_)}"><button class="btn" id="acNew" type="button">＋ 新增人員</button></div>
    <div class="ac-chips">${F.map(([k,l,c])=>`<button type="button" class="chip" data-af="${k}" aria-pressed="${af_===k}">${l}${c!=null?` ${c}`:""}</button>`).join("")}</div>
    <div class="ac-grid">${show.map((a,i)=>`<button type="button" class="ac-card${a.on?"":" off"}" data-ai="${L.indexOf(a)}"><span class="ac-top"><b>${esc(a.name||a.id)}</b>${pill(a)}</span><span class="note">${esc([a.title,a.dept].filter(Boolean).join("・")||"　")}</span><span class="ac-sub st-${st(a)}">${a.on?sub(a):"停用／離職"}</span></button>`).join("")||'<div class="empty"><b>沒有符合的人員</b></div>'}</div>`;
@@ -322,6 +321,34 @@
    try{SITE.accounts=await call("saveAccount",{row:a.row||0,id:f.id.value,name,title:sys,pw:f.pw.value,on:f.on.checked});el.remove();SITE.renderAcct(app)}
    catch(e){b.disabled=false;b.textContent="儲存";err.textContent=/bad_id/.test(e.message)?"帳號請用 2–40 個英文字母、數字或 . _ - @。":/dup_id/.test(e.message)?"這個帳號已經有人用了，請換一個。":/bad_pw/.test(e.message)?"密碼至少 6 個字（第一次開通一定要設密碼）。":/bad_title/.test(e.message)?"請選擇權限。":"儲存失敗，請稍後再試。"}};
  }
+
+ // ---------- 系統管理員：職位權限（每個職位看得到哪些區段） ----------
+ const PITEMS=[["第一部　個別化服務計畫",[["s1","一、基本資訊"],["s2","二、服務目標"],["s3","三、照護風險警示"],["s4","四、意識及溝通"],["s5","五、移動及位移"],["s6","六、營養及水分"],["s7","七、排泄"],["s8","八、皮膚照護"],["s9","九、個人衛生清潔"],["s10","十、日常作息及睡眠"],["s11","十一、心靈及活動"],["s12","十二、情緒及行為"],["s13","十三、附加備註"],["s14","十四、特殊護理計畫"],["s15","十五、共同確認簽名"]]],
+  ["第二部、第三部",[["p2","第二部　24 小時執行表"],["p3","第三部　季評值（PDCA）"],["k:weekly","第三部　表A 每週檢核"],["k:behavior","第三部　表B 情緒行為"]]],
+  ["其他",[["f","家屬資料（聯絡人、電話、家庭狀況）"]]]];
+ let pdraft=null,pmsg="";
+ const pHas=(p,k)=>k==="f"?!!p.family:k.startsWith("k:")?p.kinds.includes(k.slice(2)):p.secs.includes(k);
+ SITE.renderPerm=async app=>{
+  if(!SITE.rolePerm){app.innerHTML='<p class="note">讀取中…</p>';try{SITE.rolePerm=await call("getRolePerm")}catch(e){app.innerHTML='<div class="alert">讀取失敗，請重新整理。</div>';return}}
+  if(!pdraft)pdraft=JSON.parse(JSON.stringify(SITE.rolePerm.cur));
+  const dirty=JSON.stringify(pdraft)!==JSON.stringify(SITE.rolePerm.cur),isDef=JSON.stringify({n:SITE.rolePerm.cur.nurse,s:SITE.rolePerm.cur.social})===JSON.stringify({n:SITE.rolePerm.def.nurse,s:SITE.rolePerm.def.social});
+  const cell=(r,k)=>`<td><label class="pm-c"><input type="checkbox" data-r="${r}" data-k="${k}" ${pHas(pdraft[r],k)?"checked":""} aria-label="${RL[r]}：${k}"></label></td>`;
+  app.innerHTML=`<div class="ac-head"><div><h2>職位權限</h2><p class="note">勾選每個職位登入後看得到、能填寫的內容。沒勾的區段，那個職位看不到也改不到（伺服器端擋下）。改完按「儲存」，大家下次重新整理就會套用。</p></div></div>
+   <div class="pm-roles"><div><span class="ac-role r-admin">系統管理員</span><p>管理員的全部權限，再加上「帳號管理」與這一頁。在帳號管理把某人的權限設為「系統管理員」。</p></div><div><span class="ac-role r-admin">管理員</span><p>主任、總監、執行長：一律看得到全部內容、管理首頁、Excel／Word 匯出、住民名冊。</p></div></div>
+   <div class="scroll pm-wrap"><table class="pm"><thead><tr><th>內容</th><th><span class="ac-role r-nurse">護理師</span></th><th><span class="ac-role r-social">社工</span></th><th><span class="ac-role r-admin">管理員</span></th></tr></thead><tbody>
+   ${PITEMS.map(([g,items])=>`<tr class="pm-g"><th colspan="4">${g}</th></tr>`+items.map(([k,l])=>`<tr><td class="pm-l">${l}</td>${cell("nurse",k)}${cell("social",k)}<td><span class="pm-fix" title="管理員一律全部">✓</span></td></tr>`).join("")).join("")}
+   </tbody></table></div>
+   <div class="pm-bar"><button class="btn" id="pmSave" type="button" ${dirty?"":"disabled"}>儲存</button>${dirty?'<button class="btn ghost" id="pmUndo" type="button">取消變更</button>':""}${isDef&&!dirty?"":'<button class="btn ghost" id="pmDef" type="button">恢復預設</button>'}<span class="note" id="pmMsg">${dirty?"有變更還沒儲存。":esc(pmsg)}</span></div>`;
+  app.querySelectorAll("[data-r]").forEach(c=>c.onchange=()=>{const p=pdraft[c.dataset.r],k=c.dataset.k;pmsg="";
+   if(k==="f")p.family=c.checked;else if(k.startsWith("k:")){const x=k.slice(2);p.kinds=p.kinds.filter(y=>y!==x);if(c.checked)p.kinds.push(x)}else{p.secs=p.secs.filter(y=>y!==k&&!(k==="p2"&&y==="p2t"));if(c.checked)p.secs.push(...(k==="p2"?["p2","p2t"]:[k]))}
+   SITE.renderPerm(app)});
+  const sv=async o=>{const m=app.querySelector("#pmMsg");m.textContent="儲存中…";try{SITE.rolePerm=await call("setRolePerm",o);pdraft=null;pmsg=o?"已儲存。":"已恢復預設。";SITE.renderPerm(app)}catch(e){m.textContent="儲存失敗，請稍後再試。"}};
+  app.querySelector("#pmSave").onclick=()=>sv({nurse:pdraft.nurse,social:pdraft.social});
+  const u=app.querySelector("#pmUndo");if(u)u.onclick=()=>{pdraft=null;SITE.renderPerm(app)};
+  const d=app.querySelector("#pmDef");if(d)d.onclick=()=>{if(confirmBox(d))sv(null)};
+ };
+ // 「恢復預設」按兩次才執行（不用瀏覽器的確認視窗）
+ const confirmBox=b=>{if(b.dataset.sure)return true;b.dataset.sure=1;b.textContent="再按一次確認恢復預設";setTimeout(()=>{if(b.isConnected){delete b.dataset.sure;b.textContent="恢復預設"}},4000);return false};
  // ---------- 啟動 ----------
  const ready=(async()=>{
   // 進網頁只呼叫伺服器一次：身分、名冊、員工、填寫狀態，記住的住民連同表單，管理員連同全部資料
@@ -335,7 +362,7 @@
   const fresh={roster:bt.roster||[],staff:bt.staff||[],status:bt.status||null,week:bt.week||{}};
   if(!(bt.who||{}).admin&&bt.roster)store.set("rs_boot",fresh);
   const changed=pre&&JSON.stringify(fresh)!==JSON.stringify({roster:pre.roster||[],staff:pre.staff||[],status:pre.status||null,week:pre.week||{}});
-  SITE.week=bt.week||{};SITE.log=bt.log||[];SITE.accounts=bt.accounts||null;
+  SITE.week=bt.week||{};SITE.log=bt.log||[];SITE.accounts=bt.accounts||null;SITE.rolePerm=bt.rolePerm||null;
   const who=bt.who||{admin:false},roster=bt.roster||[];
   SITE.staff=bt.staff||[];SITE.status=bt.status||null;SITE.admin=!!who.admin;SITE.noAccess=!!who.noAccess;SITE.email=who.email||"";SITE.roster=roster;SITE.role=who.role||"";SITE.perm=who.perm||null;SITE.me=who.name||"";SITE.manage=!!who.manage;
   if(bt.lists)Object.assign(primeC,bt.lists);
