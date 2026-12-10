@@ -102,7 +102,7 @@
   const r=SITE.resident;
   if(SITE.noAccess){el.innerHTML=`<div class="alert" style="flex:1 1 100%;margin:0">這個 Google 帳號${SITE.email?"（"+esc(SITE.email)+"）":""}沒有管理權限。請網站擁有者把資料試算表「共用」給這個帳號（編輯者），再重新開啟。</div>`;return}
   el.innerHTML=r?`<div class="grow"><span class="note">目前填寫的住民</span><br><b>${esc(r.bedNo?r.bedNo+"　":"")}${esc(r.name)}</b></div>${missing().length?`<button class="btn ghost" id="rsFix" type="button">補齊基本資料（缺 ${missing().length} 項）</button>`:""}<button class="btn ghost" id="rsSwitch" type="button">切換住民</button>`
-   :`<div class="grow"><span class="note">${SITE.admin?"要自己填表時，請先選擇住民。":"請先選擇住民。"}</span></div><button class="btn" id="rsSwitch" type="button">選擇住民</button>`;
+   :`<div class="grow"><span class="note">${SITE.admin?"填表前請先選住民。":"請先選住民。"}</span></div><button class="btn" id="rsSwitch" type="button">選擇住民</button>`;
   const me=sess();if(me)el.insertAdjacentHTML("beforeend",`<span class="note">${esc(me.name)}（${esc(me.title)}）</span><button class="btn ghost" id="rsOut" type="button">登出</button>`);
   const lo=el.querySelector("#rsOut");if(lo)lo.onclick=logout;
   el.querySelector("#rsSwitch").onclick=()=>picker(true);
@@ -129,8 +129,8 @@
   const miss=missing();if(!miss.length)return;
   document.getElementById("rsBasic")?.remove();
   const el=document.createElement("div");el.id="rsBasic";const r=SITE.resident;
-  el.innerHTML=`<div class="in"><h2>補齊住民基本資料</h2><p style="margin:0">${esc(r.bedNo?r.bedNo+"　":"")}<b>${esc(r.name)}</b> 的基本資料還缺 ${miss.length} 項。第一次幫這位住民填表時請先補上，之後所有表單都會自動帶入，不用再填。</p>
-   <p class="note">不確定的可以先空著，按「先略過」直接填表；之後在上方「補齊基本資料」可以再補。</p>
+  el.innerHTML=`<div class="in"><h2>補齊住民基本資料</h2><p style="margin:0">${esc(r.bedNo?r.bedNo+"　":"")}<b>${esc(r.name)}</b> 的基本資料還缺 ${miss.length} 項。補上後，之後的表單會自動帶入。</p>
+   <p class="note">不確定可以先略過，之後再補。</p>
    <form id="rsBasicF" novalidate><div class="g">${miss.map(f=>`<label class="f"><span class="lab">${esc(f.l)}${f.h?` <span class="hint">${esc(f.h)}</span>`:""}</span>${f.o?`<select name="${esc(f.k)}"><option value=""></option>${f.o.map(o=>`<option>${esc(o)}</option>`).join("")}</select>`:`<input name="${esc(f.k)}" type="${f.t||"text"}" ${f.t==="number"?'inputmode="decimal"':""} maxlength="200" autocomplete="off">`}</label>`).join("")}</div>
    <div class="rs-err" id="rsBasicErr"></div>
    <div class="row"><button class="btn" type="submit">儲存並開始填表</button><button class="btn ghost" type="button" id="rsBasicSkip">先略過</button></div></form></div>`;
@@ -147,7 +147,7 @@
  SITE.onNav=()=>{const el=document.getElementById("rsPick");if(!el)return false;if(!SITE.resident&&!SITE.admin){window.__NAV?.push("pick");return true}el.remove();return false};
  let pickDone=null;
  function askLogin(){return new Promise(done=>{document.getElementById("rsLogin")?.remove();const el=document.createElement("div");el.id="rsLogin";el.className="rsFull";
-  el.innerHTML=`<div class="in" style="max-width:480px"><h2>請登入</h2><p class="note">帳號密碼請向管理員索取。登入後這台裝置 12 小時內不用再輸入；共用平板用完請按右上角「登出」。</p>
+  el.innerHTML=`<div class="in" style="max-width:480px"><h2>請登入</h2><p class="note">帳號密碼請洽管理員。共用平板用完請按「登出」。</p>
    <form id="rsLoginF"><label class="f"><span class="lab">帳號</span><input id="rsLoginId" autocomplete="username" autocapitalize="off" spellcheck="false" value="${esc(store.get("rs_lastid")||"")}" style="font-size:22px"></label>
    <label class="f" style="margin-top:12px"><span class="lab">密碼</span><input id="rsLoginPw" type="password" autocomplete="current-password" style="font-size:22px"></label>
    <div class="rs-err" id="rsLoginErr"></div><p><button class="btn" type="submit" style="width:100%;min-height:52px">登入</button></p></form></div>`;
@@ -168,11 +168,11 @@
  function picker(canClose){
   const old=document.getElementById("rsPick");if(old)old.remove();
   const el=document.createElement("div");el.id="rsPick";
-  el.innerHTML=`<div class="in"><h2>請選擇住民</h2><p class="note">選好後，這台裝置會記住，下次打開直接進入。</p>
+  el.innerHTML=`<div class="in"><h2>請選擇住民</h2>
    ${SITE.admin||sess()?"":`<div id="rsWho"><label class="f"><span class="lab">填表人（你的名字）</span><input id="rsWhoIn" value="${esc(whoName())}" placeholder="點選或輸入你的名字" autocomplete="off"></label><div class="rs-staff" id="rsWhoList"></div></div>`}
    <input id="rsQ" type="search" placeholder="搜尋姓名或床號" aria-label="搜尋住民">
    <div id="rsRooms" role="group" aria-label="依房間篩選"></div><div id="rsSt" role="group" aria-label="依填寫狀態篩選"></div><div id="rsList"></div><div id="rsErrBox"></div>
-   <button class="btn ghost" id="rsAddOpen" type="button">＋ 名冊上沒有？新增住民</button><div id="rsAddBox"></div>${canClose&&(SITE.resident||SITE.admin)?`<p><button class="btn ghost" id="rsClose" type="button">${SITE.resident?"取消，回到 "+esc(SITE.resident.name):"返回"}</button></p>`:""}</div>`;
+   <button class="btn ghost" id="rsAddOpen" type="button">＋ 新增住民</button><div id="rsAddBox"></div>${canClose&&(SITE.resident||SITE.admin)?`<p><button class="btn ghost" id="rsClose" type="button">${SITE.resident?"取消，回到 "+esc(SITE.resident.name):"返回"}</button></p>`:""}</div>`;
   document.body.appendChild(el);window.scrollTo(0,0);
   if(canClose)window.__NAV?.push("pick");
   const list=el.querySelector("#rsList"),q=el.querySelector("#rsQ");
@@ -203,7 +203,7 @@
  function addForm(el,guess){
   el.querySelector("#rsAddOpen").hidden=true;
   const box=el.querySelector("#rsAddBox"),isBed=/\d/.test(guess);
-  box.innerHTML=`<form id="rsAdd" class="card" novalidate><h3>新增住民</h3><p class="note" style="margin:-4px 0 12px">第一次填表、名冊上還沒有的住民，先在這裡建立基本資料。管理員會在名冊看到「填表端新增」的標示。</p>
+  box.innerHTML=`<form id="rsAdd" class="card" novalidate><h3>新增住民</h3><p class="note" style="margin:-4px 0 12px">名冊上沒有的住民，在這裡建立。</p>
    <div class="g"><label class="f"><span class="lab">姓名（必填）</span><input name="name" required maxlength="40" value="${isBed?"":esc(guess)}" autocomplete="off"></label>
    <label class="f"><span class="lab">床號</span><input name="bedNo" maxlength="20" value="${isBed?esc(guess):""}" autocomplete="off"></label>
    <label class="f"><span class="lab">住民編號</span><input name="residentNo" maxlength="30" autocomplete="off"></label>
@@ -256,8 +256,8 @@
  SITE.renderRoster=async app=>{
   if(!full){app.innerHTML='<p class="note">讀取名冊中…</p>';try{full=await call("getRoster")}catch(e){app.innerHTML='<div class="alert">讀取名冊失敗，請用管理網址開啟。</div>';return}}
   const rows=staged||full;
-  app.innerHTML=`<div class="bar"><div class="grow"><p style="margin:0">${staged?`<b>預覽：共 ${staged.length} 位住民，尚未儲存。</b>`:`目前名冊共 <b>${full.length}</b> 位住民。填表的人會從這份名單選名字。`}</p>
-   <p class="note" style="margin:4px 0 0">Excel 第一列放欄位名稱：姓名（必填）、床號、住民編號、性別、出生日期、宗教、主要語言。也可以直接上傳凱琳系統匯出的住民資料（.xls），會自動對應欄位。上傳會整份取代名冊，已填的表單依住民編號或姓名＋床號接回。</p></div></div>
+  app.innerHTML=`<div class="bar"><div class="grow"><p style="margin:0">${staged?`<b>預覽：共 ${staged.length} 位住民，尚未儲存。</b>`:`目前名冊共 <b>${full.length}</b> 位住民。`}</p>
+   <p class="note" style="margin:4px 0 0">Excel 第一列為欄位名稱（姓名必填），也可以直接上傳凱琳匯出的 .xls。上傳會取代整份名冊，已填的表單會自動接回。</p></div></div>
    <div class="bar">${staged?'<button class="btn" id="rsSave" type="button">儲存這份名冊</button><button class="btn ghost" id="rsCancel" type="button">取消</button>':'<label class="btn" for="rsFile" style="display:inline-flex;align-items:center">上傳住民 Excel</label><input id="rsFile" type="file" accept=".xlsx,.xls,.csv" hidden><button class="btn ghost" id="rsTpl" type="button">下載空白範本</button>'}</div>
    ${staged&&added().length?`<div class="alert"><label style="display:flex;gap:8px;align-items:center;min-height:44px"><input type="checkbox" id="rsKeep" ${keep?"checked":""} style="width:22px;height:22px;min-height:0">保留填表端新增、但這份 Excel 裡沒有的 ${added().length} 位住民（${added().map(r=>esc(r.name)).join("、")}）</label><span class="note">取消勾選，儲存後他們會從名單移除（已填的表單仍留在試算表）。</span></div>`:""}
    ${rmsg?`<p class="note">${esc(rmsg)}</p>`:""}
@@ -285,9 +285,9 @@
   const show=L.filter(a=>(!af_||(RL[af_]?a.role===af_&&a.on:af_==="none"?["none","nopw"].includes(st(a)):st(a)===af_))&&(!aq_||(a.name+a.title+a.dept+a.id).includes(aq_)));
   const pill=a=>a.mgr?'<span class="ac-role r-admin">系統管理員</span>':a.role?`<span class="ac-role r-${a.role}">${RL[a.role]}</span>`:'<span class="ac-role r-none">不能登入</span>';
   const sub=a=>a.id?(a.hasPw?`帳號 <b>${esc(a.id)}</b>`:`帳號 <b>${esc(a.id)}</b>・<span style="color:var(--coral)">還沒設密碼</span>`):"尚未開通";
-  app.innerHTML=`<div class="ac-head"><div><h2>帳號管理</h2><p class="note">帳號對應表就是試算表的「員工」工作表。點一位員工就能開通帳號、設定權限或重設密碼；也可以直接在試算表填「帳號」「密碼」欄。</p></div>
+  app.innerHTML=`<div class="ac-head"><div><h2>帳號管理</h2><p class="note">名單來自試算表「員工」工作表。點一個人可開通帳號、改權限或重設密碼。</p></div>
     <div class="ac-stats"><div><b>${n.ok}</b><span>已開通</span></div><div><b>${n.none}</b><span>未開通</span></div><div><b>${n.off}</b><span>停用</span></div></div></div>
-   <p class="note" style="margin:12px 0">各職位看得到哪些內容，在「職位權限」分頁設定。權限預設依「職稱」判斷；照服員、營養師等其他職稱要登入，就在個人設定裡指定權限。</p>
+   <p class="note" style="margin:12px 0">權限依職稱自動判斷。照服員、營養師等其他職稱，請點進個人設定指定。</p>
    <div class="ac-tools"><input id="acQ" type="search" placeholder="搜尋姓名、職稱、部門或帳號" value="${esc(aq_)}"><button class="btn" id="acNew" type="button">＋ 新增人員</button></div>
    <div class="ac-chips">${F.map(([k,l,c])=>`<button type="button" class="chip" data-af="${k}" aria-pressed="${af_===k}">${l}${c!=null?` ${c}`:""}</button>`).join("")}</div>
    <div class="ac-grid">${show.map((a,i)=>`<button type="button" class="ac-card${a.on?"":" off"}" data-ai="${L.indexOf(a)}"><span class="ac-top"><b>${esc(a.name||a.id)}</b>${pill(a)}</span><span class="note">${esc([a.title,a.dept].filter(Boolean).join("・")||"　")}</span><span class="ac-sub st-${st(a)}">${a.on?sub(a):"停用／離職"}</span></button>`).join("")||'<div class="empty"><b>沒有符合的人員</b></div>'}</div>`;
@@ -303,13 +303,13 @@
   el.innerHTML=`<div class="in"><h2>${isNew?"新增人員":esc(a.name)}</h2><p class="note">${isNew?"新增的人會加到試算表「員工」最下面。":esc([a.title,a.dept].filter(Boolean).join("・"))}</p>
    <form id="acF" novalidate>
     ${isNew?`<label class="f"><span class="lab">姓名</span><input name="name" maxlength="40" autocomplete="off"></label>`:""}
-    <label class="f"><span class="lab">帳號 <span class="hint">英文字母或數字；也可以填 email，@ 後面打不打都可以登入。可以先空著，只設定權限</span></span><input name="id" value="${esc(a.id)}" autocapitalize="off" autocomplete="off" spellcheck="false" maxlength="40" placeholder="例：nurse01"></label>
+    <label class="f"><span class="lab">帳號 <span class="hint">英數字或 email，可先空著</span></span><input name="id" value="${esc(a.id)}" autocapitalize="off" autocomplete="off" spellcheck="false" maxlength="40" placeholder="例：nurse01"></label>
     <fieldset class="ac-pick"><legend class="lab">權限</legend>
      ${isNew?"":`<label><input type="radio" name="sys" value="" ${!a.sys?"checked":""} ${byTitle?"":"disabled"}><span>依職稱${byTitle?`（${byTitle}）`:"（這個職稱不能登入）"}</span></label>`}
      ${[["系統管理員","admin"],["管理員","admin"],["護理師","nurse"],["社工","social"]].map(([l,k])=>`<label><input type="radio" name="sys" value="${l}" ${(l==="系統管理員"?a.mgr:a.sys&&!a.mgr&&a.role===k)||isNew&&k==="nurse"?"checked":""}><span class="ac-role r-${k}">${l}</span></label>`).join("")}
     </fieldset>
     <label class="f"><span class="lab">${a.hasPw?"重設密碼":"密碼"} <span class="hint">${a.hasPw?"不改請留空":"至少 6 個字；還沒有帳號就先空著"}</span></span><input name="pw" type="text" autocomplete="off" maxlength="60"></label>
-    <label class="ac-on"><input type="checkbox" name="on" ${a.on?"checked":""}><span>可以登入（取消＝停用，試算表「在職」會改成「否」）</span></label>
+    <label class="ac-on"><input type="checkbox" name="on" ${a.on?"checked":""}><span>可以登入</span></label>
     <div class="rs-err" id="acErr"></div>
     <div class="row"><button class="btn" type="submit">儲存</button><button class="btn ghost" type="button" id="acX">取消</button></div></form></div>`;
   document.body.appendChild(el);window.scrollTo(0,0);
@@ -333,11 +333,11 @@
   if(!pdraft)pdraft=JSON.parse(JSON.stringify(SITE.rolePerm.cur));
   const dirty=JSON.stringify(pdraft)!==JSON.stringify(SITE.rolePerm.cur),isDef=JSON.stringify({n:SITE.rolePerm.cur.nurse,s:SITE.rolePerm.cur.social})===JSON.stringify({n:SITE.rolePerm.def.nurse,s:SITE.rolePerm.def.social});
   const cell=(r,k)=>`<td><label class="pm-c"><input type="checkbox" data-r="${r}" data-k="${k}" ${pHas(pdraft[r],k)?"checked":""} aria-label="${RL[r]}：${k}"></label></td>`;
-  app.innerHTML=`<div class="ac-head"><div><h2>職位權限</h2><p class="note">勾選每個職位登入後看得到、能填寫的內容。沒勾的區段，那個職位看不到也改不到（伺服器端擋下）。改完按「儲存」，大家下次重新整理就會套用。</p></div></div>
-   <div class="pm-roles"><div><span class="ac-role r-admin">系統管理員</span><p>管理員的全部權限，再加上「帳號管理」與這一頁。在帳號管理把某人的權限設為「系統管理員」。</p></div><div><span class="ac-role r-admin">管理員</span><p>主任、總監、執行長：一律看得到全部內容、管理首頁、Excel／Word 匯出、住民名冊。</p></div></div>
-   <div class="scroll pm-wrap"><table class="pm"><thead><tr><th>內容</th><th><span class="ac-role r-nurse">護理師</span></th><th><span class="ac-role r-social">社工</span></th><th><span class="ac-role r-admin">管理員</span></th></tr></thead><tbody>
+  app.innerHTML=`<div class="ac-head"><div><h2>職位權限</h2><p class="note">勾選各職位能看、能填的區段。儲存後，重新整理頁面就會套用。</p></div></div>
+   <div class="scroll pm-wrap" style="margin-top:16px"><table class="pm"><thead><tr><th>內容</th><th><span class="ac-role r-nurse">護理師</span></th><th><span class="ac-role r-social">社工</span></th><th><span class="ac-role r-admin">管理員</span></th></tr></thead><tbody>
    ${PITEMS.map(([g,items])=>`<tr class="pm-g"><th colspan="4">${g}</th></tr>`+items.map(([k,l])=>`<tr><td class="pm-l">${l}</td>${cell("nurse",k)}${cell("social",k)}<td><span class="pm-fix" title="管理員一律全部">✓</span></td></tr>`).join("")).join("")}
    </tbody></table></div>
+   <p class="note" style="margin:8px 0 0">管理員（主任、總監、執行長）固定可看全部並匯出。系統管理員另外可以管理帳號和這一頁。</p>
    <div class="pm-bar"><button class="btn" id="pmSave" type="button" ${dirty?"":"disabled"}>儲存</button>${dirty?'<button class="btn ghost" id="pmUndo" type="button">取消變更</button>':""}${isDef&&!dirty?"":'<button class="btn ghost" id="pmDef" type="button">恢復預設</button>'}<span class="note" id="pmMsg">${dirty?"有變更還沒儲存。":esc(pmsg)}</span></div>`;
   app.querySelectorAll("[data-r]").forEach(c=>c.onchange=()=>{const p=pdraft[c.dataset.r],k=c.dataset.k;pmsg="";
    if(k==="f")p.family=c.checked;else if(k.startsWith("k:")){const x=k.slice(2);p.kinds=p.kinds.filter(y=>y!==x);if(c.checked)p.kinds.push(x)}else{p.secs=p.secs.filter(y=>y!==k&&!(k==="p2"&&y==="p2t"));if(c.checked)p.secs.push(...(k==="p2"?["p2","p2t"]:[k]))}

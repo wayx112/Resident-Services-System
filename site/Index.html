@@ -309,7 +309,7 @@ h2.sec{font-size:24px;margin:32px 0 12px;color:var(--accent)}
   const r=SITE.resident;
   if(SITE.noAccess){el.innerHTML=`<div class="alert" style="flex:1 1 100%;margin:0">這個 Google 帳號${SITE.email?"（"+esc(SITE.email)+"）":""}沒有管理權限。請網站擁有者把資料試算表「共用」給這個帳號（編輯者），再重新開啟。</div>`;return}
   el.innerHTML=r?`<div class="grow"><span class="note">目前填寫的住民</span><br><b>${esc(r.bedNo?r.bedNo+"　":"")}${esc(r.name)}</b></div>${missing().length?`<button class="btn ghost" id="rsFix" type="button">補齊基本資料（缺 ${missing().length} 項）</button>`:""}<button class="btn ghost" id="rsSwitch" type="button">切換住民</button>`
-   :`<div class="grow"><span class="note">${SITE.admin?"要自己填表時，請先選擇住民。":"請先選擇住民。"}</span></div><button class="btn" id="rsSwitch" type="button">選擇住民</button>`;
+   :`<div class="grow"><span class="note">${SITE.admin?"填表前請先選住民。":"請先選住民。"}</span></div><button class="btn" id="rsSwitch" type="button">選擇住民</button>`;
   const me=sess();if(me)el.insertAdjacentHTML("beforeend",`<span class="note">${esc(me.name)}（${esc(me.title)}）</span><button class="btn ghost" id="rsOut" type="button">登出</button>`);
   const lo=el.querySelector("#rsOut");if(lo)lo.onclick=logout;
   el.querySelector("#rsSwitch").onclick=()=>picker(true);
@@ -336,8 +336,8 @@ h2.sec{font-size:24px;margin:32px 0 12px;color:var(--accent)}
   const miss=missing();if(!miss.length)return;
   document.getElementById("rsBasic")?.remove();
   const el=document.createElement("div");el.id="rsBasic";const r=SITE.resident;
-  el.innerHTML=`<div class="in"><h2>補齊住民基本資料</h2><p style="margin:0">${esc(r.bedNo?r.bedNo+"　":"")}<b>${esc(r.name)}</b> 的基本資料還缺 ${miss.length} 項。第一次幫這位住民填表時請先補上，之後所有表單都會自動帶入，不用再填。</p>
-   <p class="note">不確定的可以先空著，按「先略過」直接填表；之後在上方「補齊基本資料」可以再補。</p>
+  el.innerHTML=`<div class="in"><h2>補齊住民基本資料</h2><p style="margin:0">${esc(r.bedNo?r.bedNo+"　":"")}<b>${esc(r.name)}</b> 的基本資料還缺 ${miss.length} 項。補上後，之後的表單會自動帶入。</p>
+   <p class="note">不確定可以先略過，之後再補。</p>
    <form id="rsBasicF" novalidate><div class="g">${miss.map(f=>`<label class="f"><span class="lab">${esc(f.l)}${f.h?` <span class="hint">${esc(f.h)}</span>`:""}</span>${f.o?`<select name="${esc(f.k)}"><option value=""></option>${f.o.map(o=>`<option>${esc(o)}</option>`).join("")}</select>`:`<input name="${esc(f.k)}" type="${f.t||"text"}" ${f.t==="number"?'inputmode="decimal"':""} maxlength="200" autocomplete="off">`}</label>`).join("")}</div>
    <div class="rs-err" id="rsBasicErr"></div>
    <div class="row"><button class="btn" type="submit">儲存並開始填表</button><button class="btn ghost" type="button" id="rsBasicSkip">先略過</button></div></form></div>`;
@@ -354,7 +354,7 @@ h2.sec{font-size:24px;margin:32px 0 12px;color:var(--accent)}
  SITE.onNav=()=>{const el=document.getElementById("rsPick");if(!el)return false;if(!SITE.resident&&!SITE.admin){window.__NAV?.push("pick");return true}el.remove();return false};
  let pickDone=null;
  function askLogin(){return new Promise(done=>{document.getElementById("rsLogin")?.remove();const el=document.createElement("div");el.id="rsLogin";el.className="rsFull";
-  el.innerHTML=`<div class="in" style="max-width:480px"><h2>請登入</h2><p class="note">帳號密碼請向管理員索取。登入後這台裝置 12 小時內不用再輸入；共用平板用完請按右上角「登出」。</p>
+  el.innerHTML=`<div class="in" style="max-width:480px"><h2>請登入</h2><p class="note">帳號密碼請洽管理員。共用平板用完請按「登出」。</p>
    <form id="rsLoginF"><label class="f"><span class="lab">帳號</span><input id="rsLoginId" autocomplete="username" autocapitalize="off" spellcheck="false" value="${esc(store.get("rs_lastid")||"")}" style="font-size:22px"></label>
    <label class="f" style="margin-top:12px"><span class="lab">密碼</span><input id="rsLoginPw" type="password" autocomplete="current-password" style="font-size:22px"></label>
    <div class="rs-err" id="rsLoginErr"></div><p><button class="btn" type="submit" style="width:100%;min-height:52px">登入</button></p></form></div>`;
@@ -375,11 +375,11 @@ h2.sec{font-size:24px;margin:32px 0 12px;color:var(--accent)}
  function picker(canClose){
   const old=document.getElementById("rsPick");if(old)old.remove();
   const el=document.createElement("div");el.id="rsPick";
-  el.innerHTML=`<div class="in"><h2>請選擇住民</h2><p class="note">選好後，這台裝置會記住，下次打開直接進入。</p>
+  el.innerHTML=`<div class="in"><h2>請選擇住民</h2>
    ${SITE.admin||sess()?"":`<div id="rsWho"><label class="f"><span class="lab">填表人（你的名字）</span><input id="rsWhoIn" value="${esc(whoName())}" placeholder="點選或輸入你的名字" autocomplete="off"></label><div class="rs-staff" id="rsWhoList"></div></div>`}
    <input id="rsQ" type="search" placeholder="搜尋姓名或床號" aria-label="搜尋住民">
    <div id="rsRooms" role="group" aria-label="依房間篩選"></div><div id="rsSt" role="group" aria-label="依填寫狀態篩選"></div><div id="rsList"></div><div id="rsErrBox"></div>
-   <button class="btn ghost" id="rsAddOpen" type="button">＋ 名冊上沒有？新增住民</button><div id="rsAddBox"></div>${canClose&&(SITE.resident||SITE.admin)?`<p><button class="btn ghost" id="rsClose" type="button">${SITE.resident?"取消，回到 "+esc(SITE.resident.name):"返回"}</button></p>`:""}</div>`;
+   <button class="btn ghost" id="rsAddOpen" type="button">＋ 新增住民</button><div id="rsAddBox"></div>${canClose&&(SITE.resident||SITE.admin)?`<p><button class="btn ghost" id="rsClose" type="button">${SITE.resident?"取消，回到 "+esc(SITE.resident.name):"返回"}</button></p>`:""}</div>`;
   document.body.appendChild(el);window.scrollTo(0,0);
   if(canClose)window.__NAV?.push("pick");
   const list=el.querySelector("#rsList"),q=el.querySelector("#rsQ");
@@ -410,7 +410,7 @@ h2.sec{font-size:24px;margin:32px 0 12px;color:var(--accent)}
  function addForm(el,guess){
   el.querySelector("#rsAddOpen").hidden=true;
   const box=el.querySelector("#rsAddBox"),isBed=/\d/.test(guess);
-  box.innerHTML=`<form id="rsAdd" class="card" novalidate><h3>新增住民</h3><p class="note" style="margin:-4px 0 12px">第一次填表、名冊上還沒有的住民，先在這裡建立基本資料。管理員會在名冊看到「填表端新增」的標示。</p>
+  box.innerHTML=`<form id="rsAdd" class="card" novalidate><h3>新增住民</h3><p class="note" style="margin:-4px 0 12px">名冊上沒有的住民，在這裡建立。</p>
    <div class="g"><label class="f"><span class="lab">姓名（必填）</span><input name="name" required maxlength="40" value="${isBed?"":esc(guess)}" autocomplete="off"></label>
    <label class="f"><span class="lab">床號</span><input name="bedNo" maxlength="20" value="${isBed?esc(guess):""}" autocomplete="off"></label>
    <label class="f"><span class="lab">住民編號</span><input name="residentNo" maxlength="30" autocomplete="off"></label>
@@ -463,8 +463,8 @@ h2.sec{font-size:24px;margin:32px 0 12px;color:var(--accent)}
  SITE.renderRoster=async app=>{
   if(!full){app.innerHTML='<p class="note">讀取名冊中…</p>';try{full=await call("getRoster")}catch(e){app.innerHTML='<div class="alert">讀取名冊失敗，請用管理網址開啟。</div>';return}}
   const rows=staged||full;
-  app.innerHTML=`<div class="bar"><div class="grow"><p style="margin:0">${staged?`<b>預覽：共 ${staged.length} 位住民，尚未儲存。</b>`:`目前名冊共 <b>${full.length}</b> 位住民。填表的人會從這份名單選名字。`}</p>
-   <p class="note" style="margin:4px 0 0">Excel 第一列放欄位名稱：姓名（必填）、床號、住民編號、性別、出生日期、宗教、主要語言。也可以直接上傳凱琳系統匯出的住民資料（.xls），會自動對應欄位。上傳會整份取代名冊，已填的表單依住民編號或姓名＋床號接回。</p></div></div>
+  app.innerHTML=`<div class="bar"><div class="grow"><p style="margin:0">${staged?`<b>預覽：共 ${staged.length} 位住民，尚未儲存。</b>`:`目前名冊共 <b>${full.length}</b> 位住民。`}</p>
+   <p class="note" style="margin:4px 0 0">Excel 第一列為欄位名稱（姓名必填），也可以直接上傳凱琳匯出的 .xls。上傳會取代整份名冊，已填的表單會自動接回。</p></div></div>
    <div class="bar">${staged?'<button class="btn" id="rsSave" type="button">儲存這份名冊</button><button class="btn ghost" id="rsCancel" type="button">取消</button>':'<label class="btn" for="rsFile" style="display:inline-flex;align-items:center">上傳住民 Excel</label><input id="rsFile" type="file" accept=".xlsx,.xls,.csv" hidden><button class="btn ghost" id="rsTpl" type="button">下載空白範本</button>'}</div>
    ${staged&&added().length?`<div class="alert"><label style="display:flex;gap:8px;align-items:center;min-height:44px"><input type="checkbox" id="rsKeep" ${keep?"checked":""} style="width:22px;height:22px;min-height:0">保留填表端新增、但這份 Excel 裡沒有的 ${added().length} 位住民（${added().map(r=>esc(r.name)).join("、")}）</label><span class="note">取消勾選，儲存後他們會從名單移除（已填的表單仍留在試算表）。</span></div>`:""}
    ${rmsg?`<p class="note">${esc(rmsg)}</p>`:""}
@@ -492,9 +492,9 @@ h2.sec{font-size:24px;margin:32px 0 12px;color:var(--accent)}
   const show=L.filter(a=>(!af_||(RL[af_]?a.role===af_&&a.on:af_==="none"?["none","nopw"].includes(st(a)):st(a)===af_))&&(!aq_||(a.name+a.title+a.dept+a.id).includes(aq_)));
   const pill=a=>a.mgr?'<span class="ac-role r-admin">系統管理員</span>':a.role?`<span class="ac-role r-${a.role}">${RL[a.role]}</span>`:'<span class="ac-role r-none">不能登入</span>';
   const sub=a=>a.id?(a.hasPw?`帳號 <b>${esc(a.id)}</b>`:`帳號 <b>${esc(a.id)}</b>・<span style="color:var(--coral)">還沒設密碼</span>`):"尚未開通";
-  app.innerHTML=`<div class="ac-head"><div><h2>帳號管理</h2><p class="note">帳號對應表就是試算表的「員工」工作表。點一位員工就能開通帳號、設定權限或重設密碼；也可以直接在試算表填「帳號」「密碼」欄。</p></div>
+  app.innerHTML=`<div class="ac-head"><div><h2>帳號管理</h2><p class="note">名單來自試算表「員工」工作表。點一個人可開通帳號、改權限或重設密碼。</p></div>
     <div class="ac-stats"><div><b>${n.ok}</b><span>已開通</span></div><div><b>${n.none}</b><span>未開通</span></div><div><b>${n.off}</b><span>停用</span></div></div></div>
-   <p class="note" style="margin:12px 0">各職位看得到哪些內容，在「職位權限」分頁設定。權限預設依「職稱」判斷；照服員、營養師等其他職稱要登入，就在個人設定裡指定權限。</p>
+   <p class="note" style="margin:12px 0">權限依職稱自動判斷。照服員、營養師等其他職稱，請點進個人設定指定。</p>
    <div class="ac-tools"><input id="acQ" type="search" placeholder="搜尋姓名、職稱、部門或帳號" value="${esc(aq_)}"><button class="btn" id="acNew" type="button">＋ 新增人員</button></div>
    <div class="ac-chips">${F.map(([k,l,c])=>`<button type="button" class="chip" data-af="${k}" aria-pressed="${af_===k}">${l}${c!=null?` ${c}`:""}</button>`).join("")}</div>
    <div class="ac-grid">${show.map((a,i)=>`<button type="button" class="ac-card${a.on?"":" off"}" data-ai="${L.indexOf(a)}"><span class="ac-top"><b>${esc(a.name||a.id)}</b>${pill(a)}</span><span class="note">${esc([a.title,a.dept].filter(Boolean).join("・")||"　")}</span><span class="ac-sub st-${st(a)}">${a.on?sub(a):"停用／離職"}</span></button>`).join("")||'<div class="empty"><b>沒有符合的人員</b></div>'}</div>`;
@@ -510,13 +510,13 @@ h2.sec{font-size:24px;margin:32px 0 12px;color:var(--accent)}
   el.innerHTML=`<div class="in"><h2>${isNew?"新增人員":esc(a.name)}</h2><p class="note">${isNew?"新增的人會加到試算表「員工」最下面。":esc([a.title,a.dept].filter(Boolean).join("・"))}</p>
    <form id="acF" novalidate>
     ${isNew?`<label class="f"><span class="lab">姓名</span><input name="name" maxlength="40" autocomplete="off"></label>`:""}
-    <label class="f"><span class="lab">帳號 <span class="hint">英文字母或數字；也可以填 email，@ 後面打不打都可以登入。可以先空著，只設定權限</span></span><input name="id" value="${esc(a.id)}" autocapitalize="off" autocomplete="off" spellcheck="false" maxlength="40" placeholder="例：nurse01"></label>
+    <label class="f"><span class="lab">帳號 <span class="hint">英數字或 email，可先空著</span></span><input name="id" value="${esc(a.id)}" autocapitalize="off" autocomplete="off" spellcheck="false" maxlength="40" placeholder="例：nurse01"></label>
     <fieldset class="ac-pick"><legend class="lab">權限</legend>
      ${isNew?"":`<label><input type="radio" name="sys" value="" ${!a.sys?"checked":""} ${byTitle?"":"disabled"}><span>依職稱${byTitle?`（${byTitle}）`:"（這個職稱不能登入）"}</span></label>`}
      ${[["系統管理員","admin"],["管理員","admin"],["護理師","nurse"],["社工","social"]].map(([l,k])=>`<label><input type="radio" name="sys" value="${l}" ${(l==="系統管理員"?a.mgr:a.sys&&!a.mgr&&a.role===k)||isNew&&k==="nurse"?"checked":""}><span class="ac-role r-${k}">${l}</span></label>`).join("")}
     </fieldset>
     <label class="f"><span class="lab">${a.hasPw?"重設密碼":"密碼"} <span class="hint">${a.hasPw?"不改請留空":"至少 6 個字；還沒有帳號就先空著"}</span></span><input name="pw" type="text" autocomplete="off" maxlength="60"></label>
-    <label class="ac-on"><input type="checkbox" name="on" ${a.on?"checked":""}><span>可以登入（取消＝停用，試算表「在職」會改成「否」）</span></label>
+    <label class="ac-on"><input type="checkbox" name="on" ${a.on?"checked":""}><span>可以登入</span></label>
     <div class="rs-err" id="acErr"></div>
     <div class="row"><button class="btn" type="submit">儲存</button><button class="btn ghost" type="button" id="acX">取消</button></div></form></div>`;
   document.body.appendChild(el);window.scrollTo(0,0);
@@ -540,11 +540,11 @@ h2.sec{font-size:24px;margin:32px 0 12px;color:var(--accent)}
   if(!pdraft)pdraft=JSON.parse(JSON.stringify(SITE.rolePerm.cur));
   const dirty=JSON.stringify(pdraft)!==JSON.stringify(SITE.rolePerm.cur),isDef=JSON.stringify({n:SITE.rolePerm.cur.nurse,s:SITE.rolePerm.cur.social})===JSON.stringify({n:SITE.rolePerm.def.nurse,s:SITE.rolePerm.def.social});
   const cell=(r,k)=>`<td><label class="pm-c"><input type="checkbox" data-r="${r}" data-k="${k}" ${pHas(pdraft[r],k)?"checked":""} aria-label="${RL[r]}：${k}"></label></td>`;
-  app.innerHTML=`<div class="ac-head"><div><h2>職位權限</h2><p class="note">勾選每個職位登入後看得到、能填寫的內容。沒勾的區段，那個職位看不到也改不到（伺服器端擋下）。改完按「儲存」，大家下次重新整理就會套用。</p></div></div>
-   <div class="pm-roles"><div><span class="ac-role r-admin">系統管理員</span><p>管理員的全部權限，再加上「帳號管理」與這一頁。在帳號管理把某人的權限設為「系統管理員」。</p></div><div><span class="ac-role r-admin">管理員</span><p>主任、總監、執行長：一律看得到全部內容、管理首頁、Excel／Word 匯出、住民名冊。</p></div></div>
-   <div class="scroll pm-wrap"><table class="pm"><thead><tr><th>內容</th><th><span class="ac-role r-nurse">護理師</span></th><th><span class="ac-role r-social">社工</span></th><th><span class="ac-role r-admin">管理員</span></th></tr></thead><tbody>
+  app.innerHTML=`<div class="ac-head"><div><h2>職位權限</h2><p class="note">勾選各職位能看、能填的區段。儲存後，重新整理頁面就會套用。</p></div></div>
+   <div class="scroll pm-wrap" style="margin-top:16px"><table class="pm"><thead><tr><th>內容</th><th><span class="ac-role r-nurse">護理師</span></th><th><span class="ac-role r-social">社工</span></th><th><span class="ac-role r-admin">管理員</span></th></tr></thead><tbody>
    ${PITEMS.map(([g,items])=>`<tr class="pm-g"><th colspan="4">${g}</th></tr>`+items.map(([k,l])=>`<tr><td class="pm-l">${l}</td>${cell("nurse",k)}${cell("social",k)}<td><span class="pm-fix" title="管理員一律全部">✓</span></td></tr>`).join("")).join("")}
    </tbody></table></div>
+   <p class="note" style="margin:8px 0 0">管理員（主任、總監、執行長）固定可看全部並匯出。系統管理員另外可以管理帳號和這一頁。</p>
    <div class="pm-bar"><button class="btn" id="pmSave" type="button" ${dirty?"":"disabled"}>儲存</button>${dirty?'<button class="btn ghost" id="pmUndo" type="button">取消變更</button>':""}${isDef&&!dirty?"":'<button class="btn ghost" id="pmDef" type="button">恢復預設</button>'}<span class="note" id="pmMsg">${dirty?"有變更還沒儲存。":esc(pmsg)}</span></div>`;
   app.querySelectorAll("[data-r]").forEach(c=>c.onchange=()=>{const p=pdraft[c.dataset.r],k=c.dataset.k;pmsg="";
    if(k==="f")p.family=c.checked;else if(k.startsWith("k:")){const x=k.slice(2);p.kinds=p.kinds.filter(y=>y!==x);if(c.checked)p.kinds.push(x)}else{p.secs=p.secs.filter(y=>y!==k&&!(k==="p2"&&y==="p2t"));if(c.checked)p.secs.push(...(k==="p2"?["p2","p2t"]:[k]))}
@@ -965,7 +965,7 @@ const I18N_T=`住民服務計畫|Resident Care Plan|Kế hoạch chăm sóc cư 
 填寫中|In progress|Đang điền
 已填完|Complete|Đã điền xong
 已填|Filled|Đã điền
-＋ 名冊上沒有？新增住民|＋ Not on the list? Add resident|＋ Không có trong danh sách? Thêm cư dân
+＋ 新增住民|＋ Add resident|＋ Thêm cư dân
 回到首頁|Home|Trang chủ
 回到頁面頂端|Back to top|Lên đầu trang
 點選或輸入你的名字|Tap or type your name|Chọn hoặc nhập tên bạn
@@ -988,9 +988,9 @@ const I18N_T=`住民服務計畫|Resident Care Plan|Kế hoạch chăm sóc cư 
 取消|Cancel|Hủy
 目前填寫的住民|Current resident|Cư dân hiện tại
 切換住民|Switch resident|Đổi cư dân
-每位住民每 3 個月評值修訂一次。填寫內容會自動儲存，送出後管理員即可看到。|Each resident is reviewed every 3 months. Your entries save automatically; admins see them after you submit.|Mỗi cư dân được đánh giá lại mỗi 3 tháng. Nội dung tự động lưu; quản trị viên thấy sau khi bạn gửi.
+每 3 個月評值修訂一次。|Review and revise every 3 months.|Đánh giá và chỉnh sửa mỗi 3 tháng.
 ＋ 新增服務計畫|＋ New care plan|＋ Kế hoạch mới
-你還沒有填寫任何服務計畫|No care plans yet|Chưa có kế hoạch nào
+還沒有服務計畫|No care plans yet|Chưa có kế hoạch nào
 按「新增服務計畫」開始。一份計畫包含第一部（個別化服務計畫十五項）、第二部（24 小時日常照顧執行表）、第三部（PDCA 季評值），可以先存草稿分次完成。|Tap "New care plan" to start. A plan has Part 1 (15 care items), Part 2 (24-hour care) and Part 3 (PDCA quarterly review). You can save a draft and finish later.|Nhấn "Kế hoạch mới" để bắt đầu. Kế hoạch gồm Phần 1 (15 mục), Phần 2 (chăm sóc 24 giờ) và Phần 3 (đánh giá quý PDCA). Có thể lưu nháp và hoàn thành sau.
 住民與計畫資料|Resident & plan|Cư dân & kế hoạch
 一、基本資訊|1. Basic information|1. Thông tin cơ bản
@@ -1315,7 +1315,7 @@ Braden 評估日|Braden date|Ngày đánh giá Braden
 營養師／復健治療師|Dietitian / therapist|Chuyên viên dinh dưỡng / trị liệu
 住民或主要家屬|Resident or family|Cư dân hoặc gia đình
 關係|Relationship|Quan hệ
-填寫內容會自動儲存成草稿，填完按「送出」。|Entries save as a draft automatically. Tap "Submit" when done.|Nội dung tự lưu nháp. Nhấn "Gửi" khi xong.
+自動存草稿，填完按「送出」。|Saved as a draft automatically. Tap Submit when done.|Tự lưu nháp. Xong thì nhấn Gửi.
 返回|Back|Quay lại
 送出|Submit|Gửi
 點選或輸入姓名|Tap or type a name|Chọn hoặc nhập tên
@@ -1366,7 +1366,7 @@ Braden 評估日|Braden date|Ngày đánh giá Braden
 夜間尿布、皮膚防護與床欄保護設定|Night diaper, skin protection & bed rails|Tã đêm, bảo vệ da & thanh chắn giường
 18:30–05:00 夜間巡查（每幾小時）|18:30–05:00 Night rounds (every N hours)|18:30–05:00 Tuần tra đêm (mỗi N giờ)
 夜間醒來安撫原則|Calming when waking at night|Cách xoa dịu khi thức giấc đêm
-填寫內容會自動儲存。|Entries save automatically.|Nội dung tự động lưu.
+自動儲存。|Saved automatically.|Tự động lưu.
 儲存|Save|Lưu
 第三部｜3 個月 PDCA 季評值彙整|Part 3 · 3-month PDCA review|Phần 3 · Đánh giá PDCA 3 tháng
 第三部　PDCA 季評值彙整|Part 3  PDCA Quarterly Review|Phần 3  Đánh giá quý PDCA
@@ -1406,7 +1406,7 @@ Braden 評估日|Braden date|Ngày đánh giá Braden
 異常說明與交班處置|Notes & handover|Ghi chú & giao ca
 ＋ 新增項目|＋ Add item|＋ Thêm mục
 刪除最後一項|Remove last item|Xóa mục cuối
-本週已有紀錄，已為你開啟。|This week already has a record, so it was opened.|Tuần này đã có bản ghi, đã mở cho bạn.
+本週已有紀錄。|This week already has a record.|Tuần này đã có bản ghi.
 刪除|Delete|Xóa
 【表 B】情緒支持及行為照護追蹤小卡|[Form B] Mood & behavior tracking card|[Mẫu B] Thẻ theo dõi cảm xúc & hành vi
 凡出現不斷哭泣或躁動不安即記錄一筆。|Record each episode of persistent crying or agitation.|Ghi lại mỗi khi khóc liên tục hoặc kích động.
@@ -1454,7 +1454,7 @@ Braden 評估日|Braden date|Ngày đánh giá Braden
 全部 Word（ZIP）|All Word (ZIP)|Tất cả Word (ZIP)
 住民填寫狀態|Resident status|Trạng thái cư dân
 依名冊，每位住民的服務計畫|Care plan status for each resident on the roster|Kế hoạch của từng cư dân theo danh sách
-點上面的分類可以看名單。|Tap a category above to see the list.|Chạm vào nhóm ở trên để xem danh sách.
+點分類看名單。|Tap a category to see names.|Chạm nhóm để xem danh sách.
 還沒有人填寫服務計畫|No care plans yet|Chưa có kế hoạch nào
 最近修改紀錄|Recent changes|Thay đổi gần đây
 時間|Time|Thời gian
@@ -1562,10 +1562,10 @@ Excel 第一列放欄位名稱：姓名（必填）、床號、住民編號、�
 表A 本週已填|Form A this week|Mẫu A tuần này
 表B 期間紀錄|Form B in period|Mẫu B trong kỳ
 季評值 已填|Quarterly done|Đánh giá quý xong
-點統計列可只看需要處理的。|Tap a stat to show only what needs attention.|Chạm vào một thống kê để chỉ xem mục cần xử lý.
-目前只顯示需要處理的，再點一次統計列可看全部。|Showing only what needs attention. Tap the stat again to show all.|Đang chỉ hiện mục cần xử lý. Chạm lại để xem tất cả.
-全部住民各部的進度。點一列可看完整服務計畫；要填寫或看明細，到上方對應的分頁。|Progress of every part for all residents. Tap a row for the full care plan; use the tabs above for details.|Tiến độ từng phần của mọi cư dân. Chạm một dòng để xem kế hoạch; dùng các thẻ phía trên để xem chi tiết.
-期間內有更新的服務計畫，點一列可檢視完整內容。|Care plans updated in this period. Tap a row to view.|Kế hoạch cập nhật trong kỳ. Chạm một dòng để xem.
+點數字可只看待處理。|Tap a number to show only what needs attention.|Chạm số để chỉ xem mục cần xử lý.
+只顯示待處理。再點一次看全部。|Showing items that need attention. Tap again to show all.|Đang xem mục cần xử lý. Chạm lần nữa để xem tất cả.
+點一列看完整服務計畫。|Tap a row to see the full care plan.|Chạm một dòng để xem toàn bộ kế hoạch.
+期間內更新的計畫。點一列看內容。|Plans updated in this period. Tap a row to open.|Kế hoạch cập nhật trong kỳ. Chạm một dòng để mở.
 期間內全部住民的表A 檢核表。|Form A sheets for all residents in this period.|Mẫu A của mọi cư dân trong kỳ.
 期間內全部住民的表B 紀錄。|Form B records for all residents in this period.|Bản ghi Mẫu B của mọi cư dân trong kỳ.
 第一部　個別化服務計畫|Part 1  Individualized Care Plan|Phần 1  Kế hoạch cá nhân hóa
@@ -1762,29 +1762,28 @@ function viewAdmin(){
  const stOf=r=>{const fs=all.filter(x=>(r.rid&&x.uid===r.rid)||((x.resident?.name||"")===r.name&&(x.resident?.bedNo||"")===(r.bedNo||"")));return fs.some(x=>x.status==="submitted")?"sub":fs.length?"draft":"none"};
  const stList=(roster||[]).map(r=>({...r,st:stOf(r)})),stN=k=>stList.filter(r=>r.st===k).length,stLab={none:"還沒填",draft:"草稿中",sub:"已送出"};
  const stBlock=roster&&roster.length?`<section class="sheet stbox"><h2>住民填寫狀態<small>依名冊，每位住民的服務計畫</small></h2><div class="stchips" role="group" aria-label="篩選填寫狀態">${["none","draft","sub"].map(k=>`<button type="button" class="chip st-${k}" data-stf="${k}" aria-pressed="${S.stf===k}">${stLab[k]} ${stN(k)}</button>`).join("")}</div>
-  ${S.stf?`<div class="stlist">${stList.filter(r=>r.st===S.stf).map(r=>`<span class="stname">${esc(r.bedNo?r.bedNo+" ":"")}<b>${esc(r.name)}</b></span>`).join("")||'<span class="note">沒有。</span>'}</div>`:'<p class="note" style="margin:8px 16px 0">點上面的分類可以看名單。</p>'}</section>`:"";
+  ${S.stf?`<div class="stlist">${stList.filter(r=>r.st===S.stf).map(r=>`<span class="stname">${esc(r.bedNo?r.bedNo+" ":"")}<b>${esc(r.name)}</b></span>`).join("")||'<span class="note">沒有。</span>'}</div>`:'<p class="note" style="margin:8px 16px 0">點分類看名單。</p>'}</section>`:"";
  const inP=all.filter(x=>inR(x.updatedAt||x.header?.planDate)),subN=inP.filter(x=>x.status==="submitted").length,dueN=inP.filter(x=>{const d=daysTo(x.header?.nextReview);return d!=null&&d<=30}).length;
- app.innerHTML=`${adminTop({title:"第一部　個別化服務計畫",sub:"期間內有更新的服務計畫，點一列可檢視完整內容。",add:["p1","服務計畫"],
+ app.innerHTML=`${adminTop({title:"第一部　個別化服務計畫",sub:"期間內更新的計畫。點一列看內容。",add:["p1","服務計畫"],
   exp:`<button class="btn ghost" id="wordAll"${rows.length?"":" disabled"}>全部 Word（ZIP）</button><button class="btn" id="xlsx"${rows.length?"":" disabled"}>匯出 Excel</button>`,
   stats:[{l:"已送出",n:subN,of:inP.length,k:"draft"},{l:"30 天內需評值",n:dueN,warn:dueN>0,k:"due"},{l:"還沒有計畫的住民",n:noPlan,warn:noPlan>0}]})}
  ${all.length?`<div class="scroll"><table class="stack"><thead><tr><th>床號</th><th>住民姓名</th><th>年齡</th><th>計畫類別</th><th>擬訂日期</th><th>下次評值</th><th>狀態</th><th>填表人</th><th>最後更新</th></tr></thead><tbody>
  ${rows.map(x=>`<tr${(d=>d!=null&&d<=30?' class="due"':"")(daysTo(x.header?.nextReview))} data-open="${esc(x.uid)}|${esc(x.id)}" data-from="mine"><td data-l="床號" class="nw">${esc(x.resident?.bedNo||"—")}</td><td data-l="住民姓名"><b>${esc(x.resident?.name||"（未填姓名）")}</b></td><td data-l="年齡" class="nw">${esc(age(x.resident?.birth))}</td><td data-l="計畫類別">${esc(x.header?.planType||"")}</td><td data-l="擬訂日期" class="nw">${esc(x.header?.planDate||"")}</td><td data-l="下次評值">${dueCell(x)}</td><td data-l="狀態">${x.status==="submitted"?'<span class="pill ok">已送出</span>':'<span class="pill">草稿</span>'}</td><td data-l="填表人">${esc(S.names[x.uid]||"")}</td><td data-l="最後更新" class="nw">${esc((x.updatedAt||"").slice(0,16).replace("T"," "))}</td></tr>`).join("")}
  </tbody></table></div>${rows.length?"":'<p class="note">沒有符合搜尋的資料。</p>'}`
- :`<div class="empty"><b>還沒有人填寫服務計畫</b>把填表網址給填表的人，他們送出後會出現在這裡。你也可以到「第一部 服務計畫」自己先填一份。</div>`}
- ${window.SITE?.log?.length?`<details class="sheet logbox"><summary><b>最近修改紀錄</b> <span class="note">（最新 ${window.SITE.log.length} 筆，完整紀錄在試算表「修改紀錄」工作表）</span></summary><div class="scroll"><table class="stack"><thead><tr><th>時間</th><th>修改人</th><th>住民</th><th>表單</th><th>動作</th><th>內容</th></tr></thead><tbody>${window.SITE.log.map(r=>`<tr><td data-l="時間" class="nw">${esc(r[0])}</td><td data-l="修改人">${esc(r[1])}</td><td data-l="住民">${esc(r[3]?r[3]+" ":"")}${esc(r[2])}</td><td data-l="表單">${esc(r[4])}</td><td data-l="動作">${esc(r[5])}</td><td data-l="內容">${esc(r[6])}</td></tr>`).join("")}</tbody></table></div></details>`:""}
- <p class="note">只有管理員（你和被你共用資料試算表的帳號）看得到這個總覽。填表的人只看得到所選住民的表單。</p>`;
+ :`<div class="empty"><b>還沒有人填寫服務計畫</b>送出的計畫會出現在這裡。</div>`}
+ ${window.SITE?.log?.length?`<details class="sheet logbox"><summary><b>最近修改紀錄</b> <span class="note">（最新 ${window.SITE.log.length} 筆，完整紀錄在試算表「修改紀錄」工作表）</span></summary><div class="scroll"><table class="stack"><thead><tr><th>時間</th><th>修改人</th><th>住民</th><th>表單</th><th>動作</th><th>內容</th></tr></thead><tbody>${window.SITE.log.map(r=>`<tr><td data-l="時間" class="nw">${esc(r[0])}</td><td data-l="修改人">${esc(r[1])}</td><td data-l="住民">${esc(r[3]?r[3]+" ":"")}${esc(r[2])}</td><td data-l="表單">${esc(r[4])}</td><td data-l="動作">${esc(r[5])}</td><td data-l="內容">${esc(r[6])}</td></tr>`).join("")}</tbody></table></div></details>`:""}`;
 }
 function viewMine(){
  const app=$("#app"),list=Object.values(S.mine).sort((a,b)=>(b.updatedAt||"").localeCompare(a.updatedAt||""));
  if(!S.db||!S.uid){app.innerHTML=`<div class="alert"><b>目前無法填寫。</b>請先登入 claude.ai，並請管理員把你加入這個頁面的分享名單（需有可編輯資料的權限）後重新開啟。</div>`;return}
  if(!S.mineLoaded){app.innerHTML='<p class="note">正在讀取你的表單…</p>';return}
  app.innerHTML=`${S.msg?`<p class="note">${esc(S.msg)}</p>`:""}${S.canWrite?"":`<div class="alert"><b>你目前只有檢視權限，無法送出。</b>請管理員把你在分享名單中的權限調高後再試。</div>`}
- <div class="bar"><div class="grow"><p style="margin:0">每位住民每 3 個月評值修訂一次。填寫內容會自動儲存，送出後管理員即可看到。</p></div><button class="btn" id="new"${S.canWrite?"":" disabled"}>＋ 新增服務計畫</button></div>
+ <div class="bar"><div class="grow"><p style="margin:0">每 3 個月評值修訂一次。</p></div><button class="btn" id="new"${S.canWrite?"":" disabled"}>＋ 新增服務計畫</button></div>
  ${list.length?`<div class="cards">${list.map(x=>`<div class="card"><h3>${esc(x.resident?.name||"（未填姓名）")}</h3>
   <div class="note">床號 ${esc(x.resident?.bedNo||"—")}・${esc(x.header?.planType||"")}・擬訂 ${esc(x.header?.planDate||"—")}</div>
   <div>${x.status==="submitted"?'<span class="pill ok">已送出</span>':'<span class="pill">草稿</span>'} <span class="note">已完成 ${SECTIONS.filter(s=>CAN(s.id)&&s.id.startsWith("s")).filter(s=>{const[n,t]=progress(x,s);return t&&n>=t}).length}／${SECTIONS.filter(s=>CAN(s.id)&&s.id.startsWith("s")).length} 項</span></div>
   <div class="row"><button class="btn ghost" data-edit="${esc(x.id)}">${S.canWrite?"編輯":"檢視"}</button><button class="btn ghost" data-view="${esc(x.id)}">檢視</button>${S.canWrite&&canDelPlan(x)?`<button class="btn danger" data-delmine="${esc(x.id)}">刪除</button>`:""}</div></div>`).join("")}</div>`
- :`<div class="empty"><b>你還沒有填寫任何服務計畫</b>按「新增服務計畫」開始。一份計畫包含第一部（個別化服務計畫十五項）、第二部（24 小時日常照顧執行表）、第三部（PDCA 季評值），可以先存草稿分次完成。</div>`}`;
+ :`<div class="empty"><b>還沒有服務計畫</b>按「新增服務計畫」開始，可以分次填完。</div>`}`;
 }
 // 第一部、第二部、第三部分開成三個分頁，資料都存在同一份服務計畫（Word 匯出三部合一）
 const PART_TITLE={p1:"第一部　個別化服務計畫",p2:"第二部　24 小時日常照顧執行表",p3:"第三部　PDCA 季評值彙整"};
@@ -1824,7 +1823,7 @@ function viewEdit(){
  app.innerHTML=`<form id="planForm" novalidate><div class="formgrid"><nav class="toc" id="toc">${p1?'<button type="button" data-go="sec-res">住民與計畫資料</button>':""}${(btn=>p1?P1_GROUPS.filter(([g])=>p1Order(secs).some(o=>o.grp===g)).map(([g])=>`<details class="tocg"><summary class="tocgrp">${g}</summary>${p1Order(secs).filter(o=>o.grp===g).map(btn).join("")}</details>`).join(""):secs.map(s=>btn({s})).join(""))(({s,n})=>`<button type="button" data-go="sec-${s.id}" data-toc="${s.id}">${esc(n?secName(s,n):s.title)}</button>`)}</nav><div>
   ${latest}${p1&&S.prefilled?`<div class="alert" style="margin:0 0 16px">已從住民基本資料預填 ${S.prefilled} 個欄位，請逐項確認，有變動直接修改。</div>`:p1&&window.SITE?.resident?.basic&&S.canWrite?`<div class="bar" style="margin:0 0 16px"><span class="note grow">這份表單建立時還沒有住民基本資料。</span><button type="button" class="btn ghost" id="refill">帶入住民基本資料（只補空白欄位）</button></div>`:""}${p1?`<section class="sheet" id="sec-res"><h2>住民與計畫資料</h2><div class="fields">${RES.map(f=>input(f,"r."+f.k,x.resident?.[f.k])).join("")}${HEAD.map(f=>input(f,"h."+f.k,x.header?.[f.k])).join("")}</div></section>`:""}
   ${(p1?p1Order(secs):secs.map(s=>({s}))).map(({s,g,n})=>`${g?`<h2 class="sec grp1">${g}</h2>`:""}<section class="sheet" id="sec-${s.id}"><h2 class="fold-h">${esc(n?secName(s,n):s.title)}${s.sub?`<small>${esc(s.sub)}</small>`:""}</h2>${s.id==="p2"&&S.canWrite?'<p><button type="button" class="btn ghost" id="p2fill">從服務計畫帶入（只補空白）</button></p>':""}${s.id==="p3"&&S.canWrite?'<p><button type="button" class="btn ghost" id="pdca">從表A／表B 計算</button> <span class="note" id="pdcaMsg"></span></p>':""}${s.id==="s15"?signRows(s,x):s.id==="p2t"?p2Table(s,x):`<div class="fields">${s.fields.filter(f=>FOK(s.id+"."+f.k)).map(f=>input(f,s.id+"."+f.k,x.data?.[s.id+"."+f.k])).join("")}</div>`}</section>`).join("")}
-  <div class="actions"><span class="msg" id="saveMsg">${!p1?"填寫內容會自動儲存。":x.status==="submitted"?"這份已送出。修改會自動儲存，按「送出」確認更新。":"填寫內容會自動儲存成草稿，填完按「送出」。"}</span>
+  <div class="actions"><span class="msg" id="saveMsg">${!p1?"自動儲存。":x.status==="submitted"?"這份已送出。修改會自動儲存，按「送出」確認更新。":"自動存草稿，填完按「送出」。"}</span>
    <button type="button" class="btn ghost" id="cancel">返回</button>
    ${p1&&S.mine[x.id]&&canDelPlan(S.mine[x.id])?'<button type="button" class="btn danger" id="del">刪除</button>':""}
    <button type="submit" class="btn" id="submit">${p1?"送出":"儲存"}</button></div>
@@ -2136,7 +2135,7 @@ function viewPartAll(part){
  let room=null;const body=shown.map(r=>{const rm=roomOf(r.bedNo),h=rm!==room?`<tr class="grp"><th colspan="${cols.length+5}">${esc(rm)}</th></tr>`:"";room=rm;
   return h+`<tr${r.x?` data-open="${esc(r.x.uid)}|${esc(r.x.id)}" data-from="${part==="p2"?"part2":"part3"}"`:""}><td data-l="床號" class="nw">${esc(r.bedNo||"—")}</td><td data-l="住民姓名"><b>${esc(r.name)}</b></td><td data-l="狀態">${pill(r)}</td>${cols.map(([l,fn])=>`<td data-l="${l}">${esc(fn(r))||'<span class="note">—</span>'}</td>`).join("")}<td data-l="最後更新" class="nw">${esc((r.x?.updatedAt||"").slice(0,16).replace("T"," "))}</td><td>${window.SITE&&r.rid?`<button class="btn ghost" type="button" data-addp="${esc(r.rid)}" data-part="${part}">${r.st==="none"?"填寫":"加入新資料"}</button>`:""}</td></tr>`}).join("");
  const sum=k=>rows.reduce((a,r)=>a+(+r.x?.data?.[k]||0),0),doc=rows.filter(r=>r.x?.data?.["p3.next"]==="醫師評估").length;
- app.innerHTML=`${adminTop({title:esc(PART_TITLE[part]),sub:`每位住民期間內最新一份服務計畫的${part==="p2"?"第二部":"第三部"}，點一列可檢視完整內容。`,add:[part,part==="p2"?"第二部":"第三部"],
+ app.innerHTML=`${adminTop({title:esc(PART_TITLE[part]),sub:"點一列看完整內容。",add:[part,part==="p2"?"第二部":"第三部"],
   exp:`<button class="btn" id="pxlsx" data-part="${part}"${shown.length?"":" disabled"}>匯出 Excel</button>`,
   stats:part==="p2"?[{l:"已填完",n:done,of:N,k:"todo"},{l:"沒有服務計畫",n:noX,warn:noX>0}]
    :[{l:"季評值已填",n:done,of:N,k:"todo"},{l:"需醫師評估",n:doc,warn:doc>0,k:"doc"},{l:"跌倒／壓傷事件",n:sum("p3.events"),t:sum("p3.events")+" 件",warn:sum("p3.events")>0,k:"ev"}]})}
@@ -2173,7 +2172,7 @@ function viewHome(){
  const c3=r=>r.p3?.st==="done"?pill("ok",esc(r.p3.x?.data?.["p3.next"]||"已填")):pill("","還沒填");
  let room=null;const body=rows.map(r=>{const rm=roomOf(r.bedNo),h=rm!==room?`<tr class="grp"><th colspan="7">${esc(rm)}</th></tr>`:"";room=rm;
   return h+`<tr${r.x?` data-open="${esc(r.x.uid)}|${esc(r.x.id)}"`:""}><td data-l="床號" class="nw">${esc(r.bedNo||"—")}</td><td data-l="住民"><b>${esc(r.name)}</b></td><td data-l="第一部 服務計畫">${c1(r)}</td><td data-l="第二部 24小時">${c2(r)}</td><td data-l="表A">${cA(r)}</td><td data-l="表B（期間）">${cB(r)}</td><td data-l="季評值">${c3(r)}</td></tr>`}).join("");
- app.innerHTML=`${adminTop({title:"管理首頁",sub:"全部住民各部的進度。點一列可看完整服務計畫；要填寫或看明細，到上方對應的分頁。",
+ app.innerHTML=`${adminTop({title:"管理首頁",sub:"點一列看完整服務計畫。",
   exp:`<button class="btn" id="xlsx"${S.all.length?"":" disabled"}>匯出 Excel</button>`,
   stats:[{l:"第一部 已送出",n:N-c(F.p1),of:N,k:"p1"},{l:"第二部 已填完",n:N-c(F.p2),of:N,k:"p2"},{l:"表A 本週已填",n:N-c(F.wk),of:N,k:"wk"},
    {l:"表B 期間紀錄",n:bhN,t:`${bhN} 筆${perN?`（${perN} 位持續）`:""}`,warn:perN>0,k:"bh"},{l:"季評值 已填",n:N-c(F.p3),of:N,k:"p3"},{l:"30 天內需評值",n:dueN,t:dueN+" 位",warn:dueN>0,k:"due"}]})}
@@ -2204,7 +2203,7 @@ function openWk(id){
  const f=S.wkMine[id];
  const sr=siteRes();
  S.wk=f?JSON.parse(JSON.stringify(f)):{id:newId(),_new:1,resident:sr||{},weekStart:mondayOf(today()),rows:(sr?wkLabelsFor(sr):WK_DEFAULT).map(l=>({label:l,marks:Array(7).fill(""),note:""}))};
- if(sr&&S.wk._new){const ex=wkFind(sr,S.wk.weekStart,S.wk.id);if(ex){S.wk=JSON.parse(JSON.stringify(ex));S.wkMsg="本週已有紀錄，已為你開啟。";S.view="wkEdit";render();return}}
+ if(sr&&S.wk._new){const ex=wkFind(sr,S.wk.weekStart,S.wk.id);if(ex){S.wk=JSON.parse(JSON.stringify(ex));S.wkMsg="本週已有紀錄。";S.view="wkEdit";render();return}}
  S.wkMsg="";S.view="wkEdit";render();
 }
 function viewWkEdit(){
@@ -2334,7 +2333,7 @@ function adminTop(o){const [from,to]=dRange(),r=window.SITE?.resident;
  <div class="bar atop-f"><div class="f"><label for="dFrom">起</label><input id="dFrom" type="date" value="${esc(from)}"></div><div class="f"><label for="dTo">迄</label><input id="dTo" type="date" value="${esc(to)}"></div><div class="f grow"><label for="dq">搜尋</label><input id="dq" type="search" placeholder="姓名、床號或填表人" value="${esc(S.dq)}"></div>${o.exp}</div>
  <div class="meters">${o.stats.map(m=>{const pct=m.of?Math.round(m.n/m.of*100):null,b=m.k!=null,tag=b?"button":"div";
   return `<${tag} class="meter${m.warn?" warn":""}"${b?` type="button" data-sf="${m.k}" aria-pressed="${S.sf===m.k}"`:""}><span class="ml">${m.l}</span><span class="mb">${pct!=null?`<i style="width:${pct}%"></i>`:""}</span><span class="mv">${m.t??(m.of!=null?`${m.n}／${m.of}`:m.n)}</span></${tag}>`}).join("")}</div>
- ${o.stats.some(m=>m.k!=null)?`<p class="note" style="margin:-8px 0 12px">${S.sf?"目前只顯示需要處理的，再點一次統計列可看全部。":"點統計列可只看需要處理的。"}</p>`:""}
+ ${o.stats.some(m=>m.k!=null)?`<p class="note" style="margin:-8px 0 12px">${S.sf?"只顯示待處理。再點一次看全部。":"點數字可只看待處理。"}</p>`:""}
  ${S.msg||S.dMsg?`<p class="note" id="msg">${esc(S.msg||S.dMsg)}</p>`:""}`}
 
 function dRows(){
@@ -2352,9 +2351,9 @@ function viewDaily(kind){
  const persist=bh.filter(x=>x.response==="持續").length;
  const N=(window.SITE?.roster||[]).length||res.size,wk0=mondayOf(today()),thisWk=new Set(S.wkAll.filter(x=>x.weekStart===wk0).map(x=>resKey(x.resident))).size,xN=wk.filter(hasX).length;
  if(S.sf==="x")wk=wk.filter(hasX);if(S.sf==="persist")bh=bh.filter(x=>x.response==="持續");
- app.innerHTML=`${kind==="bh"?adminTop({title:"第三部　表B 情緒行為追蹤",sub:"期間內全部住民的表B 紀錄。",add:["bh","表B 紀錄"],exp:`<button class="btn" data-d-xlsx${wk.length||bh.length?"":" disabled"}>匯出 Excel</button>`,
+ app.innerHTML=`${kind==="bh"?adminTop({title:"第三部　表B 情緒行為追蹤",add:["bh","表B 紀錄"],exp:`<button class="btn" data-d-xlsx${wk.length||bh.length?"":" disabled"}>匯出 Excel</button>`,
    stats:[{l:"期間紀錄",n:bh.length,t:bh.length+" 筆"},{l:"安撫後仍持續",n:persist,t:persist+" 筆",warn:persist>0,k:"persist"},{l:"有紀錄的住民",n:new Set(bh.map(x=>resKey(x.resident))).size,of:N}]})
-  :adminTop({title:"第三部　表A 每週核心指標",sub:"期間內全部住民的表A 檢核表。",add:["wk","本週表A"],exp:`<button class="btn" data-d-xlsx${wk.length||bh.length?"":" disabled"}>匯出 Excel</button>`,
+  :adminTop({title:"第三部　表A 每週核心指標",add:["wk","本週表A"],exp:`<button class="btn" data-d-xlsx${wk.length||bh.length?"":" disabled"}>匯出 Excel</button>`,
    stats:[{l:"本週已填",n:thisWk,of:N},{l:"有 ✕ 的檢核表",n:xN,t:xN+" 張",warn:xN>0,k:"x"},{l:"✕ 格數",n:bad,t:`${bad}／${marks.filter(v=>v).length}`,warn:bad>0}]})}
  ${kind==="bh"?"":`<h2 class="sec">表A 每週核心指標</h2>
  ${wk.length?`<div class="scroll"><table class="stack"><thead><tr><th>住民</th><th>紀錄週期</th><th>✓</th><th>✕</th><th>異常項目與說明</th><th>填表人</th></tr></thead><tbody>
@@ -2364,8 +2363,7 @@ function viewDaily(kind){
  ${kind==="wk"?"":`<h2 class="sec">表B 情緒行為追蹤</h2>
  ${bh.length?`<div class="scroll"><table class="stack"><thead><tr><th>日期／時段</th><th>住民</th><th>情緒行為表現</th><th>持續時間</th><th>可能誘發因素</th><th>採行安撫措施</th><th>安撫後反應</th><th>是否回報</th><th>紀錄人員</th></tr></thead><tbody>
  ${bh.map(x=>`<tr><td data-l="日期／時段" class="nw">${esc(x.date)} ${esc(x.time)}</td><td data-l="住民"><b>${esc(resLabel(x.resident))}</b></td><td data-l="情緒行為表現">${esc(others(x.behaviors,x.behaviorOther))}</td><td data-l="持續時間">${esc(x.duration)}</td><td data-l="可能誘發因素">${esc(others(x.triggers,x.triggerOther))}</td><td data-l="採行安撫措施">${esc(others(x.interventions,x.interventionOther))}</td><td data-l="安撫後反應">${x.response==="持續"?'<span class="pill due">持續</span>':esc(x.response)}</td><td data-l="是否回報">${esc(reportedText(x))}</td><td data-l="紀錄人員">${esc(x.recorder||S.names[x.uid]||"")}</td></tr>`).join("")}
- </tbody></table></div>`:'<p class="note">此區間沒有表B 紀錄。</p>'}`}
- <p class="note">只有你（此頁擁有者）看得到這個總覽。其他人只看得到自己填的紀錄。</p>`;
+ </tbody></table></div>`:'<p class="note">此區間沒有表B 紀錄。</p>'}`}`;
 }
 function addDailySheets(wb,wk,bh){
  const a=[["住民姓名","床號","週起日（週一）","檢核項目",...WEEKDAYS,"✕ 次數","異常說明與交班處置","填表人","最後更新"]];
