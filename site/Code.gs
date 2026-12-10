@@ -477,7 +477,7 @@ function setDoc(path, token, json, who) {
 // ---------- 變更時間：管理頁每 15 秒問一次，有變才重新載入 ----------
 function touch_() {
   MEMO_ = {};
-  var v = String(Date.now());
+  var v = Date.now() + '.' + Math.floor(Math.random() * 1e6);   // 加亂數：同一毫秒內兩次寫入也會換版本號
   if (PROPS_MEMO_) PROPS_MEMO_.lastChange = v;
   try { PropertiesService.getScriptProperties().setProperty('lastChange', v); } catch (e) {}
 }
@@ -660,7 +660,7 @@ var STAT_NUM = [['s1.barthel', '巴氏量表（分）'], ['s4.spmsq', 'SPMSQ 錯
 function onOpen() {
   SpreadsheetApp.getUi().createMenu('住民服務').addItem('更新統計', 'refreshStats').addToUi();
 }
-function refreshStats() { rebuildStats_(); }
+function refreshStats() { if (!isAdmin_()) throw new Error('forbidden'); rebuildStats_(); }
 
 function allForms_() {
   var sh = docs_();
@@ -797,7 +797,13 @@ function setRolePerm(o) {
   touch_();
   return getRolePerm();
 }
-function secOk_(perm, key) { return perm.secs === '*' || perm.secs.indexOf(String(key).split('.')[0]) >= 0; }
+// 服務計畫裡的家屬資料欄位：職位沒有「家屬資料」權限時，就算看得到那個區段也看不到、改不到這幾格
+var FAMILY_KEYS = ['s1.contact', 's1.phone', 's1.family', 's15.family', 's15.relation', 's15.familyDate'];
+function secOk_(perm, key) {
+  if (perm.secs === '*') return true;
+  if (!perm.family && FAMILY_KEYS.indexOf(String(key)) >= 0) return false;
+  return perm.secs.indexOf(String(key).split('.')[0]) >= 0;
+}
 var blank_ = function (v) { return v == null || v === '' || (v instanceof Array && !v.length); };
 
 /** 依職位過濾要傳給網頁的資料：沒權限的類別回 null，服務計畫只留自己職位的區段。 */
@@ -927,11 +933,13 @@ function login(id, pw) {
   id = nid_(id);
   pw = String(pw || '');
   var c = CacheService.getScriptCache(), fk = 'lf_' + id, fails = Number(c.get(fk) || 0);
-  if (fails >= 10) throw new Error('locked');
+  var all = Number(c.get('lf_all') || 0);
+  if (fails >= 10 || all >= 200) throw new Error('locked');   // 同一帳號錯 10 次、或全站 10 分鐘內錯 200 次，先暫停
   var a = acctOf_(id);
   if (a && a.plain) { hashPlain_(); a = acctOf_(id); }
   if (!a || !a.on || !a.salt || !pw || hash_(pw, a.salt) !== a.hash) {
     c.put(fk, String(fails + 1), 600);
+    c.put('lf_all', String(all + 1), 600);
     throw new Error('bad_login');
   }
   var role = roleOf_(a.title);
