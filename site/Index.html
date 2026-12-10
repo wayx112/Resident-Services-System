@@ -213,7 +213,7 @@ h2.sec{font-size:24px;margin:32px 0 12px;color:var(--accent)}
  const CUR="current";
  // 所有呼叫都帶登入憑證經過伺服器的 api()；憑證過期就先跳出登入畫面，登入後自動重試一次
  const sess=()=>{const x=store.get("rs_sess");return x&&x.exp>Date.now()?x:null};
- const raw=(fn,...a)=>new Promise((res,rej)=>google.script.run.withSuccessHandler(res).withFailureHandler(e=>{const m=String(e&&e.message||e);rej({code:/forbidden|bad_path|no_resident|exists|too_many|need_login|bad_\w+|locked|no_role/.test(m)?"invalid_argument":"unavailable",message:m})})[fn](...a));
+ const raw=(fn,...a)=>new Promise((res,rej)=>google.script.run.withSuccessHandler(res).withFailureHandler(e=>{const m=String(e&&e.message||e);rej({code:/forbidden|bad_path|no_resident|exists|too_many|need_login|bad_\w+|locked|no_role|conflict/.test(m)?"invalid_argument":"unavailable",message:m})})[fn](...a));
  let relog=null;
  const call=async(fn,...a)=>{try{return await raw("api",(sess()||{}).token||"",fn,a)}catch(e){if(!/need_login/.test(e.message)||fn==="boot")throw e;store.set("rs_sess",null);relog=relog||askLogin().finally(()=>{relog=null});await relog;return raw("api",(sess()||{}).token||"",fn,a)}};
  const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
@@ -235,18 +235,26 @@ h2.sec{font-size:24px;margin:32px 0 12px;color:var(--accent)}
  // ---------- 離線：存不上去的資料先放在這台平板，連線後自動上傳 ----------
  const isNet=e=>!navigator.onLine||/network|connection|failed to fetch|HTTP 0|timeout/i.test(String(e&&e.message||e));
  const outbox=()=>store.get("rs_outbox")||{};
+ // ---------- 多人同時編輯：記住每份資料讀到的版本；存檔時若別人先存過，就三方合併（只蓋掉自己有改的欄位）再存 ----------
+ const vers={},bases={};
+ const same=(a,b)=>JSON.stringify(a)===JSON.stringify(b),isObj=x=>!!x&&typeof x==="object"&&!Array.isArray(x);
+ function merge3(b,m,s){if(same(m,b))return s;if(same(s,b))return m;if(isObj(m)&&isObj(s)){const o={},bb=isObj(b)?b:{};new Set([...Object.keys(m),...Object.keys(s)]).forEach(k=>{const v=merge3(bb[k],m[k],s[k]);if(v!==undefined)o[k]=v});return o}return m}
+ const seen=(rp,j)=>{const o=j?JSON.parse(j):null;if(o&&typeof o==="object"){vers[rp]=String(o._v||"");delete o._v}else vers[rp]="";bases[rp]=o;return o};
+ async function put(rp,json,tok,who,base,bj){
+  for(let i=0;;i++){try{const v=await call("setDoc",rp,tok,json,who,base);if(typeof v==="string"){vers[rp]=v;bases[rp]=JSON.parse(json)}return}
+   catch(e){if(!/conflict/.test(e.message)||i>2)throw e;const s=seen(rp,await call("getDoc",rp,tok));json=JSON.stringify(merge3(bj,JSON.parse(json),s));bj=s;base=vers[rp]}}}
  function offBar(){let el=document.getElementById("rsOff");const n=Object.keys(outbox()).length;
   if(!n&&navigator.onLine){if(el)el.remove();return}
   if(!el){el=document.createElement("div");el.id="rsOff";document.body.appendChild(el)}
   el.textContent=navigator.onLine?`有 ${n} 份資料還沒上傳，正在重試…`:`目前離線${n?`：${n} 份資料先存在這台平板，連線後會自動上傳`:"，填寫的內容會先存在這台平板"}`}
  async function flushOut(){const ob=outbox();const ks=Object.keys(ob);if(!ks.length||!navigator.onLine){offBar();return}
-  for(const rp of ks){try{await call("setDoc",rp,ob[rp].token,ob[rp].json,ob[rp].who);const cur=outbox();delete cur[rp];store.set("rs_outbox",cur)}catch(e){if(isNet(e))break}}
+  for(const rp of ks){try{await put(rp,ob[rp].json,ob[rp].token,ob[rp].who,ob[rp].base,ob[rp].bj);const cur=outbox();delete cur[rp];store.set("rs_outbox",cur)}catch(e){if(isNet(e))break}}
   offBar();Object.keys(docL).forEach(fireDoc)}
  window.addEventListener("online",flushOut);window.addEventListener("offline",offBar);setInterval(flushOut,20000);
  const primeOpen=o=>{if(o&&o.docs)Object.assign(primeD,o.docs)};
  async function fireDoc(path){const L=docL[path];if(!L||!L.length)return;const rp=real(path);
   if(!rp){const s=snapOf(path.split("/")[1],null);L.forEach(l=>l.next(s));return}
-  try{const ob=outbox()[rp];const j=ob?ob.json:rp in primeD?primeD[rp]:await call("getDoc",rp,token());delete primeD[rp];const s=snapOf(path.split("/")[1],j?JSON.parse(j):null);L.forEach(l=>l.next(s))}catch(e){L.forEach(l=>l.err&&l.err(e))}}
+  try{const ob=outbox()[rp];let o;if(ob)o=JSON.parse(ob.json);else{const j=rp in primeD?primeD[rp]:await call("getDoc",rp,token());o=seen(rp,j)}delete primeD[rp];const s=snapOf(path.split("/")[1],o);L.forEach(l=>l.next(s))}catch(e){L.forEach(l=>l.err&&l.err(e))}}
  async function fireCol(kind){const L=colL[kind];if(!L||!L.length)return;try{const rows=primeC[kind]||await call("listKind",kind);delete primeC[kind];const docs=rows.map(r=>snapOf(r.id,r.json?JSON.parse(r.json):null));const q={docs,size:docs.length,empty:!docs.length,docChanges:()=>[],metadata:{fromCache:false,hasPendingWrites:false}};L.forEach(l=>l.next(q))}catch(e){L.forEach(l=>l.err&&l.err(e))}}
  // 管理頁：每 15 秒問一次「最後變更時間」，填表端有存檔、送出、刪除、新增住民時才重新載入；分頁在背景時暫停
  let ver=null;
@@ -259,9 +267,10 @@ h2.sec{font-size:24px;margin:32px 0 12px;color:var(--accent)}
  async function refreshRoster(){try{SITE.roster=await call("getRosterPublic",passVal())}catch(e){}}
  const db={
   doc:path=>({path,id:path.split("/").pop(),
-   get:async()=>{const rp=real(path);if(!rp)return snapOf(CUR,null);const j=await call("getDoc",rp,token());return snapOf(path.split("/")[1],j?JSON.parse(j):null)},
+   get:async()=>{const rp=real(path);if(!rp)return snapOf(CUR,null);const j=await call("getDoc",rp,token());return snapOf(path.split("/")[1],seen(rp,j))},
    set:async data=>{const rp=real(path);if(!rp)throw{code:"invalid_argument",message:"no_resident"};const json=JSON.stringify(data);
-    try{await call("setDoc",rp,token(),json,whoName())}catch(e){if(!isNet(e))throw e;const ob=outbox();ob[rp]={json,token:token(),who:whoName(),t:Date.now()};store.set("rs_outbox",ob);offBar();return}
+    const base=vers[rp],bj=bases[rp];
+    try{await put(rp,json,token(),whoName(),base,bj)}catch(e){if(!isNet(e))throw e;const ob=outbox();ob[rp]=ob[rp]?{...ob[rp],json,t:Date.now()}:{json,token:token(),who:whoName(),base,bj,t:Date.now()};store.set("rs_outbox",ob);offBar();return}
     fireDoc(path);fireCol(path.split("/")[0])},
    onSnapshot:(next,err)=>{(docL[path]=docL[path]||[]).push({next,err});fireDoc(path);return()=>{docL[path]=docL[path].filter(l=>l.next!==next)}}}),
   collection:kind=>{const q={path:kind,where:()=>q,orderBy:()=>q,limit:()=>q,
@@ -360,9 +369,22 @@ h2.sec{font-size:24px;margin:32px 0 12px;color:var(--accent)}
    <div class="rs-err" id="rsLoginErr"></div><p><button class="btn" type="submit" style="width:100%;min-height:52px">登入</button></p></form></div>`;
   document.body.appendChild(el);const id=el.querySelector("#rsLoginId"),pw=el.querySelector("#rsLoginPw"),er=el.querySelector("#rsLoginErr");(id.value?pw:id).focus();
   el.querySelector("#rsLoginF").onsubmit=async ev=>{ev.preventDefault();if(!id.value.trim()||!pw.value)return;const b=ev.target.querySelector("[type=submit]");b.disabled=true;b.textContent="登入中…";er.textContent="";
-   try{const x=await raw("login",id.value.trim(),pw.value);store.set("rs_sess",x);store.set("rs_lastid",id.value.trim());el.remove();done(x)}
+   try{let x=await raw("login",id.value.trim(),pw.value);if(x.must)x=await mustChange(el,x,pw.value);store.set("rs_sess",x);store.set("rs_lastid",id.value.trim());el.remove();done(x)}
    catch(e){er.textContent=/locked/.test(e.message)?"密碼錯太多次，請 10 分鐘後再試。":/no_role/.test(e.message)?"這個帳號沒有設定職位，請管理員到帳號管理設定。":/bad_login/.test(e.message)?"帳號或密碼不正確。":"無法登入，請檢查網路後再試。";pw.select();b.disabled=false;b.textContent="登入"}}})}
- const logout=()=>{store.set("rs_sess",null);store.set("rs_cred",null);store.set("rs_boot",null);location.reload()};
+ // 第一次登入（密碼是管理員設的或在試算表打的）：一定要換成自己的新密碼
+ function mustChange(el,x,oldPw){return new Promise(done=>{
+  el.innerHTML=`<div class="in" style="max-width:480px"><h2>請設定自己的新密碼</h2><p class="note">這是第一次登入，原本的密碼是別人設的，請換成只有你知道的密碼（至少 8 個字）。</p>
+   <form id="rsPwF"><label class="f"><span class="lab">新密碼</span><input id="rsPw1" type="password" autocomplete="new-password" style="font-size:22px"></label>
+   <label class="f" style="margin-top:12px"><span class="lab">再輸入一次</span><input id="rsPw2" type="password" autocomplete="new-password" style="font-size:22px"></label>
+   <div class="rs-err" id="rsPwErr"></div><p><button class="btn" type="submit" style="width:100%;min-height:52px">設定並登入</button></p></form></div>`;
+  const p1=el.querySelector("#rsPw1"),p2=el.querySelector("#rsPw2"),er=el.querySelector("#rsPwErr");p1.focus();
+  el.querySelector("#rsPwF").onsubmit=async ev=>{ev.preventDefault();er.textContent="";
+   if(p1.value.length<8){er.textContent="新密碼至少要 8 個字。";return}if(p1.value!==p2.value){er.textContent="兩次輸入的密碼不一樣。";return}if(p1.value===oldPw){er.textContent="新密碼不能和原本的一樣。";return}
+   const b=ev.target.querySelector("[type=submit]");b.disabled=true;b.textContent="設定中…";
+   try{done(await raw("changePw",x.token,oldPw,p1.value))}catch(e){er.textContent="設定失敗，請檢查網路後再試。";b.disabled=false;b.textContent="設定並登入"}}})}
+ const logout=async()=>{await flushOut().catch(()=>{});const n=Object.keys(outbox()).length;
+  if(n&&!confirm(`還有 ${n} 份資料沒上傳（可能是沒有網路）。現在登出，這些資料會從這台平板刪除，確定要登出嗎？`))return;
+  store.set("rs_outbox",null);store.set("rs_sess",null);store.set("rs_cred",null);store.set("rs_boot",null);location.reload()};
  // 床號「1F-5番茄-A」→ 房間「番茄」（1F），床位「A」；沒有房間的歸到「其他」
  function roomOf(bed){const p=String(bed||"").split("-").map(x=>x.trim()).filter(Boolean);
   if(p.length<2)return{key:"_none",label:"未分房",floor:"",sort:"zzzz",bed:b=>b};
@@ -505,7 +527,7 @@ h2.sec{font-size:24px;margin:32px 0 12px;color:var(--accent)}
  };
  function acctEdit(app,a){
   document.getElementById("acEdit")?.remove();const isNew=!a;a=a||{name:"",title:"",sys:"",id:"",on:true,hasPw:false};
-  const rt=t=>/管理|主任|總監|院長|執行長/.test(t)?"admin":/社工/.test(t)?"social":/護理/.test(t)?"nurse":"",byTitle=isNew?"":RL[rt(a.title)]||"";
+  const rt=t=>/^(系統管理員|管理員|執行長|院長|總監|主任|機構主任)$/.test(String(t||"").replace(/\s+/g,""))?"admin":/社工/.test(t)?"social":/護理/.test(t)?"nurse":"",byTitle=isNew?"":RL[rt(a.title)]||"";
   const el=document.createElement("div");el.id="acEdit";
   el.innerHTML=`<div class="in"><h2>${isNew?"新增人員":esc(a.name)}</h2><p class="note">${isNew?"新增的人會加到試算表「員工」最下面。":esc([a.title,a.dept].filter(Boolean).join("・"))}</p>
    <form id="acF" novalidate>
