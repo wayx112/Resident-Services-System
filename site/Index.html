@@ -1456,6 +1456,9 @@ Braden 評估日|Braden date|Ngày đánh giá Braden
 依名冊，每位住民的服務計畫|Care plan status for each resident on the roster|Kế hoạch của từng cư dân theo danh sách
 點分類看名單。|Tap a category to see names.|Chạm nhóm để xem danh sách.
 還沒有人填寫服務計畫|No care plans yet|Chưa có kế hoạch nào
+點一列看完整內容。|Tap a row to see the full record.|Chạm một dòng để xem đầy đủ.
+送出的計畫會出現在這裡。|Submitted plans appear here.|Kế hoạch đã gửi sẽ hiện ở đây.
+按「新增服務計畫」開始，可以分次填完。|Tap “New care plan” to start. You can finish it in several sittings.|Nhấn “Kế hoạch mới” để bắt đầu. Có thể điền nhiều lần.
 最近修改紀錄|Recent changes|Thay đổi gần đây
 時間|Time|Thời gian
 修改人|Changed by|Người sửa
@@ -2329,7 +2332,7 @@ function dRange(){const to=S.dTo||today(),from=S.dFrom||plusDays(today(),-91);re
 const inR=v=>{const [f,t]=dRange(),d=String(v||"").slice(0,10);return d>=f&&d<=t};
 const hitQ=(...v)=>{const q=(S.dq||"").trim();return !q||v.some(x=>String(x||"").includes(q))};
 function adminTop(o){const [from,to]=dRange(),r=window.SITE?.resident;
- return `<div class="atop-h"><div><b>${o.title}</b><br><span class="note">${o.sub}</span></div>${r&&o.add?`<button class="btn" type="button" data-addp="${esc(r.rid)}" data-part="${o.add[0]}">＋ 新增 ${esc(r.name)} 的${o.add[1]}</button>`:""}</div>
+ return `<div class="atop-h"><div><b>${o.title}</b>${o.sub?`<br><span class="note">${o.sub}</span>`:""}</div>${r&&o.add?`<button class="btn" type="button" data-addp="${esc(r.rid)}" data-part="${o.add[0]}">＋ 新增 ${esc(r.name)} 的${o.add[1]}</button>`:""}</div>
  <div class="bar atop-f"><div class="f"><label for="dFrom">起</label><input id="dFrom" type="date" value="${esc(from)}"></div><div class="f"><label for="dTo">迄</label><input id="dTo" type="date" value="${esc(to)}"></div><div class="f grow"><label for="dq">搜尋</label><input id="dq" type="search" placeholder="姓名、床號或填表人" value="${esc(S.dq)}"></div>${o.exp}</div>
  <div class="meters">${o.stats.map(m=>{const pct=m.of?Math.round(m.n/m.of*100):null,b=m.k!=null,tag=b?"button":"div";
   return `<${tag} class="meter${m.warn?" warn":""}"${b?` type="button" data-sf="${m.k}" aria-pressed="${S.sf===m.k}"`:""}><span class="ml">${m.l}</span><span class="mb">${pct!=null?`<i style="width:${pct}%"></i>`:""}</span><span class="mv">${m.t??(m.of!=null?`${m.n}／${m.of}`:m.n)}</span></${tag}>`}).join("")}</div>
