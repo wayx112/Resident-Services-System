@@ -13,12 +13,12 @@
    一個元件只寫一次：按鈕 .btn、小按鈕 .chip、容器 .sheet/.card/.empty、欄位 .f、勾選 .opts、分頁 .tab */
 :root{color-scheme:light dark;
  /* 亮色：雙福寶識別原色（Care Rose #E07B7F、活力橙 #F5A65B、背景 #FAF8F5、文字 #333333） */
- --bg:#faf8f5;--surface:#ffffff;--soft:#f4ece7;--ink:#333333;--mute:#6e6460;--line:#e8ddd6;--accent:#e07b7f;--accent2:#f5a65b;--onaccent:#333333;--lime:#fbe4e5;--coral:#b3261e;--coralbg:#fde7e4;
+ --bg:#faf8f5;--surface:#ffffff;--soft:#f4ece7;--ink:#333333;--mute:#6e6460;--line:#e8ddd6;--accent:#e07b7f;--accent2:#f5a65b;--onaccent:#ffffff;--ok:#e3f1e6;--okink:#2d6a3e;--lime:#fbe4e5;--coral:#b3261e;--coralbg:#fde7e4;
  --rose:#e07b7f;--sun:#f5a65b;
- --r1:6px;--r2:10px;--tap:44px;
+ --r1:10px;--r2:14px;--tap:44px;
  --font:"Lato","Noto Sans TC","Noto Sans CJK TC","Source Han Sans TC","思源黑體","Microsoft JhengHei","微軟正黑體","PingFang TC",system-ui,sans-serif}
-@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#1a1716;--surface:#221d1c;--soft:#2a2422;--ink:#efe9e5;--mute:#b3a9a4;--line:#3d3532;--accent:#f2a7aa;--accent2:#f5b57a;--onaccent:#1a1716;--lime:#4a2c2e;--coral:#ff8a80;--coralbg:#3d1f1c}}
-:root[data-theme=dark]{--bg:#1a1716;--surface:#221d1c;--soft:#2a2422;--ink:#efe9e5;--mute:#b3a9a4;--line:#3d3532;--accent:#f2a7aa;--accent2:#f5b57a;--onaccent:#1a1716;--lime:#4a2c2e;--coral:#ff8a80;--coralbg:#3d1f1c}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#1a1716;--surface:#221d1c;--soft:#2a2422;--ink:#efe9e5;--mute:#b3a9a4;--line:#3d3532;--accent:#f2a7aa;--accent2:#f5b57a;--onaccent:#1a1716;--lime:#4a2c2e;--coral:#ff8a80;--coralbg:#3d1f1c;--ok:#203a27;--okink:#9fd8ad}}
+:root[data-theme=dark]{--bg:#1a1716;--surface:#221d1c;--soft:#2a2422;--ink:#efe9e5;--mute:#b3a9a4;--line:#3d3532;--accent:#f2a7aa;--accent2:#f5b57a;--onaccent:#1a1716;--lime:#4a2c2e;--coral:#ff8a80;--coralbg:#3d1f1c;--ok:#203a27;--okink:#9fd8ad}
 :root[data-theme=light]{color-scheme:light}
 :root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
@@ -187,6 +187,30 @@ h2.sec{font-size:24px;margin:32px 0 12px;color:var(--accent)}
  .wk th:first-child,.wk td:first-child{min-width:10em}.mk{width:40px;height:40px}
 }
 @media print{header.band,.actions,.bar,.toc,.assist{display:none}.sheet{break-inside:avoid}}
+/* 例行表單網站風格（12/14）：整條玫瑰粉頁首、白色粗標題、膠囊形分頁與小按鈕、圓角 14 的白卡片、橙色焦點框 */
+header.band{background:var(--rose);background-image:none;border-bottom:0;color:#fff;padding-bottom:16px}
+header.band h1{color:#fff;font-size:clamp(28px,4.4vw,40px);line-height:1.1}
+header.band .org{color:#fff;opacity:.92}
+.brand .titles{border-left-color:rgb(255 255 255 / .45)}
+.home{background:#fff;border-radius:12px;padding:6px 10px}.home:focus-visible{outline-color:#fff}
+header.band .prefs summary{background:rgb(255 255 255 / .18);border-color:transparent;color:#fff}
+header.band .prefs[open] summary{background:#fff;color:var(--rose)}
+.tabs{gap:8px;margin:0;padding:2px 0}.tabbar{display:none}
+.tab{border:0;border-radius:999px;background:rgb(255 255 255 / .18);color:#fff;font-size:16px;padding:0 16px;min-height:40px}
+.tab:hover{color:#fff;background:rgb(255 255 255 / .3)}
+.tab[aria-selected=true]{background:#fff;color:#b2474c}
+.chip,.btn,.seg{border-radius:999px}.chip{padding:8px 14px;background:var(--surface)}
+.chip[aria-pressed=true],.subtabs .chip[aria-pressed=true]{background:var(--rose);border-color:var(--rose);color:#fff;font-weight:700}
+.btn.ghost{background:var(--surface)}
+.figs{border:0;gap:10px}
+.fig,.fig+.fig{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px 16px}
+.fig b{color:var(--accent)}.fig.warn b{color:var(--coral)}
+.meters{background:var(--surface);border:1px solid var(--line);border-radius:var(--r2);padding:8px}.meter[aria-pressed=true]{box-shadow:inset 0 0 0 2px var(--rose)}
+.pill{border-radius:6px}.pill.ok{background:var(--ok);color:var(--okink)}.pill.due{background:var(--coralbg)}
+:focus-visible{outline:3px solid var(--accent2);outline-offset:2px}
+input:focus,select:focus,textarea:focus{outline:3px solid var(--accent2);outline-offset:1px}
+@media(max-width:600px){.fig,.fig+.fig,.fig:nth-child(3),.fig:nth-child(n+3){border:1px solid var(--line);padding:10px 12px}}
+@media print{header.band{background:none;color:#333}}
 </style>
 
 <header class="band"><div class="wrap">
