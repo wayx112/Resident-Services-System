@@ -241,6 +241,7 @@ h2.sec{color:var(--ink)}.modal-in{border-radius:var(--r3)}.modal-in h3{color:var
 .seg button:hover{color:var(--ink)}
 .seg button[aria-pressed=true]{background:transparent;box-shadow:none}
 @media (prefers-reduced-motion:reduce){.seg::before{transition:none}}
+::view-transition-old(root),::view-transition-new(root){animation-duration:.32s;animation-timing-function:var(--ease)}
 .prefs-who{margin:0;font-size:16px;color:var(--mute)}.prefs-row{display:flex;gap:8px;flex-wrap:wrap}
 @media(max-width:600px){.fig,.fig+.fig,.fig:nth-child(3),.fig:nth-child(n+3){border:1px solid var(--cardline);padding:12px 14px}.stack tr{padding-block:10px}}
 </style>
@@ -1771,7 +1772,7 @@ function applyPrefs(){
 applyPrefs();document.addEventListener("DOMContentLoaded",applyPrefs);
 {const go=()=>{I18N.start();I18N.set(PREF.get("lang","zh"))};document.readyState==="loading"?document.addEventListener("DOMContentLoaded",go):go()}
 document.addEventListener("click",e=>{
- const b=e.target.closest(".seg[data-pref] button");if(b){const k=b.closest(".seg").dataset.pref;PREF.set(k,b.dataset.v);applyPrefs();if(k==="lang"){I18N.set(b.dataset.v);try{tabs()}catch(e){}}return}
+ const b=e.target.closest(".seg[data-pref] button");if(b){const k=b.closest(".seg").dataset.pref;PREF.set(k,b.dataset.v);if(k==="theme"&&document.startViewTransition&&!matchMedia("(prefers-reduced-motion:reduce)").matches)document.startViewTransition(applyPrefs);else applyPrefs();if(k==="lang"){I18N.set(b.dataset.v);try{tabs()}catch(e){}}return}
  const pr=$("#prefs");if(pr?.open&&!e.target.closest("#prefs"))pr.open=false;
  if(e.target.closest("#totop"))window.scrollTo({top:0,behavior:"smooth"});
 });
