@@ -103,8 +103,14 @@
   if(SITE.noAccess){el.innerHTML=`<div class="alert" style="flex:1 1 100%;margin:0">這個 Google 帳號${SITE.email?"（"+esc(SITE.email)+"）":""}沒有管理權限。請網站擁有者把資料試算表「共用」給這個帳號（編輯者），再重新開啟。</div>`;return}
   el.innerHTML=r?`<div class="grow"><span class="note">目前填寫的住民</span><br><b>${esc(r.bedNo?r.bedNo+"　":"")}${esc(r.name)}</b></div>${missing().length?`<button class="btn ghost" id="rsFix" type="button">補齊基本資料（缺 ${missing().length} 項）</button>`:""}<button class="btn ghost" id="rsSwitch" type="button">切換住民</button>`
    :`<div class="grow"><span class="note">${SITE.admin?"填表前請先選住民。":"請先選住民。"}</span></div><button class="btn" id="rsSwitch" type="button">選擇住民</button>`;
-  const me=sess();if(me)el.insertAdjacentHTML("beforeend",`<span class="note">${esc(me.name)}（${esc(me.title)}）</span><button class="btn ghost" id="rsOut" type="button">登出</button>`);
-  const lo=el.querySelector("#rsOut");if(lo)lo.onclick=logout;
+  const me=sess(),pp=document.querySelector("#prefs .prefs-pop");
+  // 跟例行表單網站一樣：登入者姓名、職稱與「登出」放在右上角的設定選單裡
+  if(me&&pp&&!pp.querySelector(".prefs-who")){
+   pp.insertAdjacentHTML("afterbegin",`<p class="prefs-who">${esc(me.name)}｜${esc(me.title)}</p>`);
+   pp.insertAdjacentHTML("beforeend",`<div class="prefs-row"><button class="btn gray" id="rsOut" type="button">登出</button></div>`);
+   pp.querySelector("#rsOut").onclick=logout;
+   const sm=document.querySelector("#prefs summary");if(sm)sm.innerHTML=`<svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8" r="4"></circle><path d="M4 21c0-4 4-6 8-6s8 2 8 6"></path></svg><span>${esc(me.name)}</span>`;
+  }
   el.querySelector("#rsSwitch").onclick=()=>picker(true);
   const fx=el.querySelector("#rsFix");if(fx)fx.onclick=()=>basicForm();
  }
