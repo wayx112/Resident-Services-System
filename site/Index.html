@@ -697,7 +697,7 @@ const SECTIONS=[
  {id:"s4",title:"四、意識及溝通評估",sub:"SPMSQ & 身體評估",fields:[GOAL,
   {k:"dementia",l:"失智程度（SPMSQ）",t:"radio",o:["正常","輕度","中度","重度"]},{k:"spmsq",l:"SPMSQ 錯題數",t:"number",u:"題"},
   {k:"spmsqDate",l:"SPMSQ 評估日",t:"date"},{k:"conscious",l:"意識",t:"radio",o:["清醒","嗜睡","混亂"]},
-  {k:"vision",l:"視力",t:"radio",o:["良","差"]},{k:"hearing",l:"聽力",t:"radio",o:["良","差"]},
+  {k:"vision",l:"視力",t:"radio",o:["良","差","無法評估"]},{k:"hearing",l:"聽力",t:"radio",o:["良","差","無法評估"]},
   {k:"speech",l:"說話",t:"radio",o:["有意願","無"]},{k:"lang",l:"語言",t:"checks",o:["國語","台語","客語","原住民語","其他"]},
   {k:"express",l:"表達",t:"radio",o:["有","無"]},{k:"aid",l:"輔具",t:"radio",o:["無","眼鏡","助聽器"]},NOTE]},
  {id:"s5",title:"五、移動及位移評估",sub:"ADLs & IADLs & 大小肌肉控制評估",fields:[GOAL,
@@ -1137,6 +1137,7 @@ SPMSQ 評估日|SPMSQ date|Ngày đánh giá SPMSQ
 視力|Vision|Thị lực
 良|Good|Tốt
 差|Poor|Kém
+無法評估|Unable to assess|Không thể đánh giá
 聽力|Hearing|Thính lực
 說話|Speech|Nói
 有意願|Willing|Sẵn lòng
@@ -2069,7 +2070,7 @@ function p2fill(d,b){
  if(d["s6.thick"]==="有"||d["s6.chew"]==="不佳"||(d["s6.drinkTool"]||[]).includes("吸管"))set("p2.choke",["防嗆咳"]);
  set("p2.cog",d["s4.dementia"]?(d["s4.dementia"]==="正常"?"認知正常":d["s4.dementia"]+"失智")+(d["s4.spmsq"]?`（SPMSQ 錯 ${d["s4.spmsq"]} 題）`:""):"");
  set("p2.lang",(d["s4.lang"]||[]).join("、"));
- set("p2.senseAid",[d["s4.vision"]==="差"?"視力差":"",d["s4.hearing"]==="差"?"聽力差":"",d["s4.aid"]&&d["s4.aid"]!=="無"?d["s4.aid"]:""].filter(Boolean).join("、")||(d["s4.vision"]||d["s4.hearing"]?"視聽良好":""));
+ set("p2.senseAid",[d["s4.vision"]==="差"?"視力差":d["s4.vision"]==="無法評估"?"視力無法評估":"",d["s4.hearing"]==="差"?"聽力差":d["s4.hearing"]==="無法評估"?"聽力無法評估":"",d["s4.aid"]&&d["s4.aid"]!=="無"?d["s4.aid"]:""].filter(Boolean).join("、")||(d["s4.vision"]||d["s4.hearing"]?"視聽良好":""));
  const beh=[...(d["s12.emotion"]||[]),...(d["s12.body"]||[]).filter(x=>x!=="無")],stg=d["s12.strategy"]||[];
  set("p2.calm",beh.length||stg.length?`${beh.join("、")||"情緒行為異常"}時：${stg.join("、")||"人員陪伴安撫"}`:"");
  set("p2t.wake",d["s10.wake"]);set("p2t.wakeMove",[tr+(d["s5.crew"]&&tr==="全面協助"?"（"+d["s5.crew"]+"）":""),(d["s5.mobAid"]||[]).filter(x=>x!=="無").join("、")].filter(Boolean).join("／")||(K.come?"入住方式："+K.come:""));
